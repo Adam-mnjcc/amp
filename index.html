@@ -89,15 +89,18 @@
   @media (max-width: 520px) { .brand small { display: none; } .brand { gap: 9px; } }
   .brand b { font-size: 21px; font-weight: 700; letter-spacing: 1.5px; }
   .brand small { font-size: 10.5px; color: var(--muted); letter-spacing: .8px; text-transform: uppercase; margin-top: 4px; white-space: nowrap; }
-  nav { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; align-self: stretch; flex: 1; }
-  nav::-webkit-scrollbar { display: none; }
-  nav button { background: none; border: 0; border-bottom: 3px solid transparent; border-top: 3px solid transparent; padding: 0 12px;
-    cursor: pointer; color: var(--text); white-space: nowrap; font-weight: 500; font-size: 15px; }
-  nav button:hover { color: var(--accent); }
-  nav button.on { color: var(--accent); border-bottom-color: var(--teal); }
-  .tools { display: flex; gap: 8px; align-items: center; }
-  @media (max-width: 1180px) { .bar { gap: 10px; flex-wrap: wrap; padding-top: 8px; }
-    nav { order: 3; flex-basis: 100%; min-height: 42px; margin: 0 -16px; padding: 0 8px; } .tools { margin-left: auto; } }
+  /* one drop-down menu instead of a row of tabs (Adam 2026-11-30: the row was too busy) */
+  .menu { position: relative; }
+  #menuBtn { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+  #menuBtn .chev { font-size: 11px; opacity: .7; }
+  nav#tabs { display: none; position: absolute; right: 0; top: calc(100% + 8px); z-index: 50; flex-direction: column; min-width: 230px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 6px; box-shadow: 0 12px 32px rgba(0,0,0,.25); }
+  nav#tabs.open { display: flex; }
+  nav#tabs button { background: none; border: 0; border-radius: 8px; padding: 10px 12px; text-align: left; cursor: pointer;
+    color: var(--text); font-weight: 500; font-size: 15px; white-space: nowrap; }
+  nav#tabs button:hover { background: var(--bg); color: var(--accent); }
+  nav#tabs button.on { color: var(--accent); background: var(--bg); box-shadow: inset 3px 0 0 var(--teal); }
+  .tools { display: flex; gap: 8px; align-items: center; margin-left: auto; }
 
   main { max-width: 1400px; margin: 0 auto; padding: 22px 16px 70px; }
   main.wide { max-width: none; padding: 0; }
@@ -276,7 +279,10 @@
 <header>
   <div class="bar">
     <button class="brand" data-tab="home" title="Home"><img data-logo alt="Miles Nadal JCC"><i class="rule"></i><span class="word"><b><span class="a">A</span>MP</b><small>Automated Marketing Platform</small></span></button>
-    <nav id="tabs">
+    <div class="tools">
+    <div class="menu">
+    <button class="btn small" id="menuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="tabs">☰ <span id="menuCur">Home</span> <span class="chev">▼</span></button>
+    <nav id="tabs" aria-label="Pages">
       <button data-tab="home">Home</button>
       <button data-tab="photos">Photo Finder</button>
       <button data-tab="posts">Posting Package</button>
@@ -286,7 +292,7 @@
       <button data-tab="yodeck">Yodeck</button>
       <button data-tab="notes">What's new</button>
     </nav>
-    <div class="tools">
+    </div>
       <button class="btn small" id="helpBtn">? Help</button>
       <button class="btn small" id="lockBtn" title="Forget the passcode on this device">Lock</button>
     </div>
@@ -505,12 +511,18 @@ const PHOTO_HASH = /^#(q|dept|program|year|pg|ev|portraits)=/.test(location.hash
 
 /* ---------- tabs ---------- */
 let TAB = "home";
+function menuOpen(on) { $("#tabs").classList.toggle("open", on); $("#menuBtn").setAttribute("aria-expanded", on ? "true" : "false"); }
+$("#menuBtn").addEventListener("click", e => { e.stopPropagation(); menuOpen(!$("#tabs").classList.contains("open")); });
+document.addEventListener("click", e => { if (!e.target.closest(".menu")) menuOpen(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") menuOpen(false); });
 function showTab(name) {
   if (name === "chat") { openChat(true); return; }
   if (!document.getElementById("tab-" + name)) name = "home";
   TAB = name;
   document.querySelectorAll("main > section").forEach(s => s.classList.toggle("hidden", s.id !== "tab-" + name));
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
+  $("#menuCur").textContent = (document.querySelector(`#tabs [data-tab="${name}"]`) || {}).textContent || "Menu";
+  menuOpen(false);
   document.querySelector("main").classList.toggle("wide", name === "photos");
   if (name === "photos" && !$("#photoFrame").getAttribute("src")) $("#photoFrame").src = "photos.html" + PHOTO_HASH;
   if (name === "posts") loadDays("posts");
@@ -942,6 +954,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
 const PATCH_NOTES = [
   { date: "2026-11-30", changes: [
+    "**Tidier top bar:** all the tools are now in one “☰” menu at the top right (it shows the page you're on). The home page cards work as before.",
     "**New: Yodeck page.** See every graphic on the lobby, fitness and vertical TV screens, in order, and the date each one comes down (with a ⚠️ when that's within a week).",
     "**Look for missing Yodecks:** finds graphics approved in Asana that aren't on the screens yet. Press “Put it up” next to one to add it.",
     "**Put a graphic on the screens:** pick the file, name it, set the event start date and choose Horizontal or Vertical. It shows for 12 seconds and comes down after the event starts.",
