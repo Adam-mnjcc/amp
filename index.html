@@ -932,17 +932,20 @@ document.addEventListener("change", async e => {
 });
 // A story draft typed on the Story Maker page goes to Claude as a request to apply it with the stories skill.
 document.addEventListener("submit", async e => {
-  const f = e.target.closest("[data-draft]");
+  const f = e.target.closest("[data-drafts]");
   if (!f) return;
   e.preventDefault();
-  const copy = f.copy.value.trim(), cta = f.cta.value.trim();
-  if (!copy || pending || !BACKEND) return;
+  const filled = [...f.querySelectorAll("[data-story]")].map(d => ({ name: d.dataset.story,
+    copy: d.querySelector("[name=copy]").value.trim(), cta: d.querySelector("[name=cta]").value.trim() })).filter(d => d.copy);
+  if (!filled.length) { const t = f.querySelector("textarea"); t && t.focus(); return; }
+  if (pending || !BACKEND) return;
   const id = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => (b % 36).toString(36)).join("");
-  const message = `STORY DRAFT from Adam on the Story Maker page (follow the "Drafts sent from the site" section of the stories skill).
+  const message = `STORY DRAFT from Adam on the Story Maker page (follow the "Drafts sent from the site" section of the stories skill; there ${filled.length > 1 ? `are ${filled.length} stories, do each one` : "is 1 story"}).
 Day: ${f.dataset.day}
-Story: ${f.dataset.draft}
-Copy: ${copy}
-CTA: ${cta || "(none given)"}`;
+` + filled.map(d => `---
+Story: ${d.name}
+Copy: ${d.copy}
+CTA: ${d.cta || "(none given)"}`).join("\n");
   await ask("stories_draft", { id, message: message.slice(0, 6000) });
 });
 
@@ -954,6 +957,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
 const PATCH_NOTES = [
   { date: "2026-11-30", changes: [
+    "Story Maker: the draft boxes now have one button at the bottom, “Send all drafts to Claude”, which sends every draft you typed at once. Leave a story blank to skip it.",
     "“Schedule post” and the Yodeck buttons now run by themselves within a couple of minutes, weekdays 9 to 5, while Adam's computer is on.",
     "**Tidier top bar:** all the tools are now in one “☰” menu at the top right (it shows the page you're on). The home page cards work as before.",
     "**New: Yodeck page.** See every graphic on the lobby, fitness and vertical TV screens, in order, and the date each one comes down (with a ⚠️ when that's within a week).",
@@ -962,7 +966,7 @@ const PATCH_NOTES = [
     "The three lobby screens are now arranged so the same graphic never shows on two of them at the same time.",
     "**New: “Schedule post” button** under each ready post in Posting Package. Pick “Next optimal time slot” or “Post immediately”. Claude adds alt text to every image, the right Sprout tags and the Instagram link in bio. This runs on Adam's computer within a couple of minutes (weekdays 9 to 5, while it's on).",
     "Instagram posts with a link now always go on the Sprout link in bio.",
-    "Recap posts no longer need approval: once they have words and a graphic, they're ready.",
+    "Recap posts no longer need approval: once they have words and a graphic, they're ready. They also no longer get a story the next day.",
     "This page: “What's new”, so you can see what changed and when."] },
   { date: "2026-11-27", changes: [
     "**Story Maker: one “Message for Lauren”.** Every story's title, words and button text in one box, approved ones too. Press “Copy all” and paste it into Teams.",
@@ -1226,15 +1230,19 @@ function renderStories(md) {
   // Stories still waiting for Adam's words get a box to type the draft straight into; Claude edits it to brand and updates the message.
   const day = ((head[0] || "").match(/\d{4}-\d{2}-\d{2}/) || [""])[0];
   const needs = stories.filter(s => /ADAM TO (DRAFT|PASTE)/i.test((s.f["draft copy"] || "") + (s.f["draft cta"] || "")));
-  const drafts = needs.map(s => {
-    const paste = /PASTE/i.test(s.f["draft copy"] || "");
-    return `<form class="draftform" data-draft="${esc(s.name)}" data-day="${esc(day)}" style="margin-top:12px">
-      <label class="meta" style="display:block;margin-bottom:6px"><b>${esc(s.name)}</b>: ${paste ? "paste the copy it ran with before" : "your first draft"}</label>
-      <textarea class="field" name="copy" rows="2" maxlength="600" placeholder="One sentence, about 8 to 15 words" aria-label="Story copy for ${esc(s.name)}" required></textarea>
-      <input class="field" name="cta" maxlength="60" placeholder="Button text, e.g. GET TICKETS" aria-label="Button text for ${esc(s.name)}" style="margin-top:6px">
-      <button class="btn primary" style="margin-top:8px;padding:7px 14px" data-needs-backend>Send to Claude</button>
-      <span class="meta">Claude edits it to our story style, shows you what it changed and adds it to the message.</span></form>`;
-  }).join("");
+  // One form for every story waiting for a draft, with a single button at the bottom (Adam 2026-11-30: a button per
+  // story made it look like only that story was sent).
+  const drafts = needs.length ? `<form class="draftform" data-drafts data-day="${esc(day)}" style="margin-top:12px">
+      ${needs.map(s => {
+        const paste = /PASTE/i.test(s.f["draft copy"] || "");
+        return `<div data-story="${esc(s.name)}" style="margin-bottom:12px">
+          <label class="meta" style="display:block;margin-bottom:6px"><b>${esc(s.name)}</b>: ${paste ? "paste the copy it ran with before" : "your first draft"}</label>
+          <textarea class="field" name="copy" rows="2" maxlength="600" placeholder="One sentence, about 8 to 15 words" aria-label="Story copy for ${esc(s.name)}"></textarea>
+          <input class="field" name="cta" maxlength="60" placeholder="Button text, e.g. GET TICKETS" aria-label="Button text for ${esc(s.name)}" style="margin-top:6px"></div>`;
+      }).join("")}
+      <div style="border-top:1px solid var(--line);padding-top:10px">
+        <button class="btn primary" style="padding:8px 16px" data-needs-backend data-drafts-btn>${needs.length > 1 ? `Send all ${needs.length} drafts to Claude` : "Send this draft to Claude"}</button>
+        <p class="meta" style="margin:6px 0 0">${needs.length > 1 ? "Sends every draft above in one go. Leave a story blank to skip it for now. " : ""}Claude edits them to our story style, shows you what it changed and adds them to the message.</p></div></form>` : "";
   // Lauren's approval: stories count as approved once they're sent to her (Adam 2026-11-27). The "Lauren:" line in the
   // day's file says so; the switches below change it. Older files without that line go by "Approved copy".
   const needsDraft = s => /ADAM TO (DRAFT|PASTE)/i.test((s.f["draft copy"] || "") + (s.f["draft cta"] || ""));
