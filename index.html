@@ -991,8 +991,15 @@ const schedPath = (day, post) => `data/sprout-queue/${day}--${schedSlug(post)}.j
 const schedBox = (day, post) => `<div class="sched" data-sched="${esc(post)}" data-day="${esc(day)}"></div>`;
 const SCHED_WAIT = 15 * 60 * 1000; // after this, say Adam's computer seems to be off
 let schedTimer = null;
+// The scheduler on Adam's PC only checks Monday to Friday, 9 to 5 (Toronto time).
+const schedOpen = () => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", weekday: "short", hour: "numeric", hourCycle: "h23" })
+    .formatToParts(new Date()).map(x => [x.type, x.value]));
+  return !/Sat|Sun/.test(p.weekday) && +p.hour >= 9 && +p.hour < 17;
+};
+const SCHED_HOURS = "It's picked up Monday to Friday, 9 to 5.";
 function schedForm(why) {
-  return `${why ? `<div class="note ${why.k}" style="flex-basis:100%">${esc(why.text)}</div>` : ""}
+  return `${why ? `<div class="note ${why.k}" style="flex-basis:100%">${esc(why.text)}</div>` : schedOpen() ? "" : `<p class="meta" style="flex-basis:100%;margin:0">${SCHED_HOURS} Press it now and it goes out then.</p>`}
     <select data-sched-mode aria-label="When to post"><option value="optimal">Next optimal time slot</option><option value="now">Post immediately</option></select>
     <button class="btn primary" style="padding:8px 14px" data-sched-go>Schedule post</button>`;
 }
@@ -1007,10 +1014,11 @@ async function showSched(box) {
   if (!r) box.innerHTML = schedForm();
   else if (r.status === "done") box.innerHTML = `<div class="note good" style="flex-basis:100%">✓ ${esc(r.message || "Scheduled in Sprout.")}</div>`;
   else if (r.status === "working") box.innerHTML = `<div class="note info" style="flex-basis:100%">Scheduling in Sprout now (${when}). This takes a few minutes.</div>`;
+  else if (r.status === "queued" && !schedOpen()) box.innerHTML = `<div class="note info" style="flex-basis:100%">Waiting until scheduling hours. ${SCHED_HOURS} Then it will post ${when}.</div>`;
   else if (r.status === "queued" && age < SCHED_WAIT) box.innerHTML = `<div class="note info" style="flex-basis:100%">Waiting for Adam's computer to pick this up (it checks every 5 minutes). It will post ${when}.</div>`;
   else if (r.status === "queued") box.innerHTML = schedForm({ k: "wait", text: "Adam's computer hasn't picked this up, so it may be off. Try again later, or message Adam." });
   else box.innerHTML = schedForm({ k: r.status === "needs_login" ? "wait" : "bad", text: r.message || "That didn't work. Try again, or message Adam." });
-  return !!r && (r.status === "working" || (r.status === "queued" && age < SCHED_WAIT));
+  return !!r && (r.status === "working" || (r.status === "queued" && (age < SCHED_WAIT || !schedOpen())));
 }
 async function loadSched(root) {
   if (!BACKEND) return;
@@ -1023,7 +1031,8 @@ document.addEventListener("click", async e => {
   const go = e.target.closest("[data-sched-go]");
   if (!go) return;
   const box = go.closest("[data-sched]"), mode = box.querySelector("[data-sched-mode]").value;
-  if (mode === "now" && !confirm("Post this to Facebook and Instagram right now?")) return;
+  if (mode === "now" && !confirm(schedOpen() ? "Post this to Facebook and Instagram right now?"
+    : "Scheduling runs Monday to Friday, 9 to 5, so this will post to Facebook and Instagram as soon as that starts. Go ahead?")) return;
   go.disabled = true; go.textContent = "Sending…";
   try {
     const path = schedPath(box.dataset.day, box.dataset.sched), old = await readSched(path);
@@ -1128,7 +1137,7 @@ const HELP = {
     ["Prepare today's package", "Press the button. Claude reads the day's posts in Asana and builds the package. It takes a few minutes."],
     ["Download the graphic", "Each post shows its picture with a Download button."],
     ["Copy the words", "Press “Copy Facebook” or “Copy Instagram”, then paste into the post."],
-    ["Or let Claude schedule it", "Under a ready post, pick “Next optimal time slot” or “Post immediately” and press “Schedule post”. Claude puts it in Sprout on Adam's computer with alt text and tags. It only works while Adam's computer is on."],
+    ["Or let Claude schedule it", "Under a ready post, pick “Next optimal time slot” or “Post immediately” and press “Schedule post”. Claude puts it in Sprout on Adam's computer with alt text and tags. It runs Monday to Friday, 9 to 5, while Adam's computer is on."],
     ["Mark them as posted", "Once the posts have gone out, press “Mark today's posts as posted”. That completes them in Asana."] ],
     tip: "Posts under “Not ready” are missing something, usually copy or a graphic. The note says what." },
   stories: { title: "Story Maker", lead: "The day's Instagram stories, in the order to post them.", steps: [
