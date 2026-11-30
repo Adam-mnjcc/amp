@@ -409,9 +409,9 @@
     <h3 id="ackTitle">Before Claude does this</h3>
     <p class="what" id="ackWhat"></p>
     <label class="agree"><input type="checkbox" id="ackBox"> <span>I acknowledge AI can make mistakes and I will check the final output.</span></label>
-    <label style="display:flex;flex-direction:column;gap:4px">Your name<input class="field" id="ackName" autocomplete="name" placeholder="First and last name"></label>
+    <label style="display:flex;flex-direction:column;gap:4px">Type your first name<input class="field" id="ackName" autocomplete="given-name" placeholder="First name"></label>
     <p class="meta" style="margin:8px 0 0">This is saved in AMP's accountability log with the date and time.</p>
-    <div class="row"><button class="btn" value="cancel">Cancel</button><button class="btn primary" value="ok" id="ackOk" disabled>Continue</button></div>
+    <div class="row"><button class="btn" value="cancel">Cancel</button><button class="btn primary" value="ok" id="ackOk" disabled>OK</button></div>
   </form>
 </dialog>
 
@@ -1007,13 +1007,13 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 const PATCH_NOTES = [
   { date: "2026-11-30", changes: [
     "Posting Package: once today's package is ready, the button becomes “Check again for newly approved posts”. It keeps the ready posts as they are and adds anything approved since. If a button stays greyed out, “Stop waiting” frees it (and the page forgets a job it never heard back from after 25 minutes).",
-    "**Before Claude publishes a post or changes the TV screens**, AMP asks you to tick “I acknowledge AI can make mistakes and I will check the final output” and add your name. Each one is saved in the **Accountability log** at the bottom of this page.",
+    "**Before Claude publishes a post or changes the TV screens**, AMP asks you to tick “I acknowledge AI can make mistakes and I will check the final output”, type your first name and press OK. Each one is saved in the **Accountability log** at the bottom of this page.",
     "When a post is scheduled, its box now shows the exact time for Facebook and for Instagram.",
     "**Notifications:** AMP can tell you when things are done (a package ready, a post scheduled, a graphic on the screens). Allow notifications when your browser asks. On phones they work while AMP is open in a tab (on iPhone, add AMP to your home screen first).",
     "Posts don't have to be 1080×1350 any more: Claude uses each design's own size (recap photo carousels especially) and only flags a shape Instagram can't take.",
     "Ask Claude: if you tell Claude something is approved, it's treated as approved and acted on straight away.",
     "Yodeck: similar graphics now play next to each other (welcome and J news, then membership, fitness and aquatics, children and families, arts and culture, JCares), and every graphic has a clear name.",
-    "Yodeck: new “Remove expired items” button. It only takes graphics that have passed their end date off the screens; nothing else moves.",
+    "Yodeck: new “Remove expired items” button. It presses Yodeck's own “Remove expired items” on each playlist, so only graphics past their end date come off; nothing else moves.",
     "Story Maker: the draft boxes now have one button at the bottom, “Send all drafts to Claude”, which sends every draft you typed at once. Leave a story blank to skip it.",
     "“Schedule post” and the Yodeck buttons now run by themselves within a couple of minutes, weekdays 9 to 5, while Adam's computer is on.",
     "**Tidier top bar:** all the tools are now in one “☰” menu at the top right (it shows the page you're on). The home page cards work as before.",
@@ -1132,13 +1132,13 @@ const ACK_TEXT = "I acknowledge AI can make mistakes and I will check the final 
 function acknowledge(what) {
   const dlg = $("#ackDlg"), box = $("#ackBox"), name = $("#ackName"), ok = $("#ackOk");
   $("#ackWhat").textContent = what;
-  box.checked = false; name.value = store.get("amp.name") || "";
-  const check = () => { ok.disabled = !(box.checked && name.value.trim().length > 1); };
+  // they type their first name every time (Adam 2026-11-30: it's the point of the check), then OK
+  box.checked = false; name.value = "";
+  const check = () => { ok.disabled = !(box.checked && /^[A-Za-zÀ-ÿ'’-]{2,}$/.test(name.value.trim())); };
   box.onchange = name.oninput = check; check();
   return new Promise(resolve => {
     dlg.onclose = () => {
       if (dlg.returnValue !== "ok") return resolve(null);
-      store.set("amp.name", name.value.trim());
       notifyAsk();  // a good moment to ask for notification permission (it needs a click)
       resolve({ name: name.value.trim(), at: new Date().toISOString().replace(/\.\d+Z$/, "Z"), action: what, statement: ACK_TEXT });
     };
