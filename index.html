@@ -343,6 +343,7 @@
     <div class="daybar">
       <button class="btn primary" data-yq="missing">Look for missing Yodecks</button>
       <button class="btn" data-yq="inventory">Refresh the list</button>
+      <button class="btn" data-yq="remove_expired">Remove expired items</button>
       <a class="btn" href="https://app.yodeck.com/" target="_blank" rel="noopener">Open Yodeck ↗</a>
       <span class="meta" id="yodeckMeta"></span></div>
     <div class="jobbox" id="yodeckJob"></div>
@@ -973,6 +974,8 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 const PATCH_NOTES = [
   { date: "2026-11-30", changes: [
     "Posting Package: once today's package is ready, the button becomes “Check again for newly approved posts”. It keeps the ready posts as they are and adds anything approved since. If a button stays greyed out, “Stop waiting” frees it (and the page forgets a job it never heard back from after 25 minutes).",
+    "Yodeck: similar graphics now play next to each other (welcome and J news, then membership, fitness and aquatics, children and families, arts and culture, JCares), and every graphic has a clear name.",
+    "Yodeck: new “Remove expired items” button. It only takes graphics that have passed their end date off the screens; nothing else moves.",
     "Story Maker: the draft boxes now have one button at the bottom, “Send all drafts to Claude”, which sends every draft you typed at once. Leave a story blank to skip it.",
     "“Schedule post” and the Yodeck buttons now run by themselves within a couple of minutes, weekdays 9 to 5, while Adam's computer is on.",
     "**Tidier top bar:** all the tools are now in one “☰” menu at the top right (it shows the page you're on). The home page cards work as before.",
@@ -1171,7 +1174,8 @@ async function showYodeckJobs() {
     .filter(j => Date.now() - Date.parse(j.requested) < 2 * 864e5);
   const busy = jobs.some(j => j.status === "queued" || j.status === "working");
   $("#yodeckJob").innerHTML = jobs.map(j => {
-    const what = j.kind === "missing" ? "Looking for missing Yodecks" : j.kind === "inventory" ? "Refreshing the list" : `Putting “${esc(j.name || "")}” on the screens`;
+    const what = j.kind === "missing" ? "Looking for missing Yodecks" : j.kind === "inventory" ? "Refreshing the list"
+      : j.kind === "remove_expired" ? "Removing expired items" : `Putting “${esc(j.name || "")}” on the screens`;
     const k = j.status === "done" ? "good" : j.status === "failed" ? "bad" : j.status === "needs_login" ? "wait" : "info";
     const wait = j.status === "queued" ? " Sent. Adam's computer picks this up within a couple of minutes (weekdays 9 to 5)." : j.status === "working" ? " Working on it now." : "";
     return `<div class="note ${k}"><b>${what}.</b>${wait} ${esc(j.message || "")}</div>`;
