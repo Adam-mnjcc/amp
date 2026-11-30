@@ -806,6 +806,7 @@ async function loadDays(kind) {
     $(d.sel).onchange = () => loadDay(kind, $(d.sel).value);
     d.loaded = true;
     $(d.meta).textContent = days[0] === today() ? "" : "Nothing prepared for today yet. Showing the most recent day.";
+    renderJobs();  // button labels depend on whether today is already prepared
     loadDay(kind, days[0]);
   } catch (e) { $(d.out).innerHTML = OFFLINE; }
 }
@@ -824,7 +825,7 @@ async function loadDay(kind, day) {
 const POSTED = "Only do this once they have actually gone out. It marks them complete in Asana. Continue?";
 const JOBS = {
   posts: { kind: "posts", box: "#postJob", doing: "Claude is preparing today's posting package", usual: 240,
-    ask: () => [...$("#postDay").options].some(o => o.value === today()) ? "Today's package is already prepared. Prepare it again? Claude keeps it if nothing has changed." : "" },
+    ask: () => [...$("#postDay").options].some(o => o.value === today()) ? "Check Asana again for posts approved since this morning? Posts that are already ready stay as they are." : "" },
   posts_posted: { kind: "posts", box: "#postJob", doing: "Claude is marking today's posts as posted in Asana", usual: 90, ask: () => "Mark today's ready posts as posted? " + POSTED },
   stories_lauren: { kind: "stories", box: "#storyJob", doing: "Claude is getting today's stories ready for Lauren", usual: 180 },
   stories_posting: { kind: "stories", box: "#storyJob", doing: "Claude is getting today's stories ready to post", usual: 150 },
@@ -835,6 +836,8 @@ const JOBS = {
 };
 let pending = null, lastResult = {};
 try { pending = JSON.parse(session.get("amp.job") || "null"); if (pending && !JOBS[pending.job]) pending = null; } catch {}
+// A job the page never heard back from must not lock the buttons: forget it after 25 minutes (also on reload).
+if (pending && Date.now() - pending.start > 25 * 60000) { pending = null; session.del("amp.job"); }
 // Each device can ask Claude for work 50 times a day (buttons and chat together). Counted in this browser.
 const DAILY_LIMIT = 50, usedKey = () => "amp.used." + today();
 const usedToday = () => +(store.get(usedKey()) || 0);
@@ -864,11 +867,23 @@ function renderJobs() {
     $(box).innerHTML = mine ? `<div class="note info"><b>${JOBS[pending.job].doing}.</b>
         You can use the other tools while you wait, but keep AMP open in this tab.
         <div class="prog" role="progressbar" aria-label="Estimated progress"><i data-jobbar style="width:${g.pct}%"></i></div>
-        <div class="progline"><span data-jobstage>${g.stage}</span><span data-jobleft>${g.left}</span></div></div>`
+        <div class="progline"><span data-jobstage>${g.stage}</span><span data-jobleft>${g.left}</span></div>
+        <button class="btn small" data-stopwait style="margin-top:8px">Stop waiting</button>
+        <span class="meta"> (frees the buttons; Claude may still finish in the background)</span></div>`
       : res ? `<div class="note ${res.ok ? "good" : "bad"}"><span style="white-space:pre-line">${esc(res.text)}</span>${res.ok && res.next ? `<div style="margin-top:8px">${res.next}</div>` : ""}</div>` : "";
   }
   document.querySelectorAll("[data-prepare], #chatSend, [data-needs-backend]").forEach(b => { b.disabled = !!pending || !BACKEND; });
+  // once today's package exists, the button is for picking up posts approved since (Adam 2026-11-30)
+  const pb = document.querySelector('[data-prepare="posts"]');
+  if (pb) pb.textContent = [...$("#postDay").options].some(o => o.value === today()) ? "Check again for newly approved posts" : "Prepare today's package";
 }
+document.addEventListener("click", e => {
+  if (!e.target.closest("[data-stopwait]") || !pending) return;
+  const j = JOBS[pending.job];
+  pending = null; session.del("amp.job");
+  lastResult[j.box] = { ok: true, text: "Stopped waiting. If Claude finishes anyway, the result shows when you reload this page." };
+  renderJobs();
+});
 function finishJob(ok, text) {
   const job = pending.job, j = JOBS[job];
   pending = null; session.del("amp.job");
@@ -957,6 +972,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
 const PATCH_NOTES = [
   { date: "2026-11-30", changes: [
+    "Posting Package: once today's package is ready, the button becomes “Check again for newly approved posts”. It keeps the ready posts as they are and adds anything approved since. If a button stays greyed out, “Stop waiting” frees it (and the page forgets a job it never heard back from after 25 minutes).",
     "Story Maker: the draft boxes now have one button at the bottom, “Send all drafts to Claude”, which sends every draft you typed at once. Leave a story blank to skip it.",
     "“Schedule post” and the Yodeck buttons now run by themselves within a couple of minutes, weekdays 9 to 5, while Adam's computer is on.",
     "**Tidier top bar:** all the tools are now in one “☰” menu at the top right (it shows the page you're on). The home page cards work as before.",
