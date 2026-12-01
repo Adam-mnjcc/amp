@@ -247,6 +247,12 @@
     cursor: pointer; font-size: 14px; font-weight: 500; }
   .mtick input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
   .mtick:has(input:checked) { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+  .mset { border: 1px solid var(--line); border-radius: var(--r); padding: 2px 14px 14px; margin: 12px 0; }
+  .mchecks { list-style: none; padding: 0; margin: 8px 0; }
+  .mchecks li { padding: 3px 0; }
+  .mchecks .no { color: var(--bad); font-weight: 500; }
+  .mhand { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; }
+  .mhand > summary { cursor: pointer; font-weight: 500; }
   .jobbox { max-width: 900px; }
   .jobbox .note { margin: 0 0 14px; font-size: 15px; }
   .jobbox .note.good { background: var(--ok-soft); color: var(--ok); }
@@ -1166,6 +1172,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
 const PATCH_NOTES = [
   { date: "2026-12-01", changes: [
+    "**Meta Ads: AMP now builds the ad in Meta for you.** Section 3 is a build sheet: each ad set's audience, area and age, and the ad's words, filled in from Claude's plan and yours to change. Press “Build it in Meta as a paused draft” and AMP sets it up with our rules, adds the tracking tags, then reads it back and shows a tick for every rule. Nothing spends until someone presses **Go live**, ticks the box and types their name. “Pause it” stops it again. The nine steps for doing it by hand are still there, folded away.",
     "**Meta Ads: “Send to Asana”.** No more copying the summary. Press “Send to Asana” and Claude adds a subtask called “Ad Request” to the campaign's Asana task: due the day the ads start, assigned to whoever set the ad up, with the summary as its description. You can edit the summary first, and sending again updates the same subtask.",
     "**Meta Ads: the plan now starts from Lauren's copy and our graphic.** “Ask Claude for a plan” finds the campaign in Asana, turns Lauren's approved copy into ad copy (it only shortens or rearranges her words, and says so if there's no approved copy yet), and brings in the social graphic from Canva at full size, with a Download button. Paste the task's Asana link in the brief to point Claude at the right one.",
     "Meta Ads: a “Meta connection” box at the bottom of the page shows whether AMP can reach our ad account. It only looks; it doesn't change anything in Meta.",
@@ -2028,14 +2035,41 @@ function renderStories(md) {
    in this public page and the wording can change without touching the site. Each campaign is one file in
    data/meta-ads/campaigns/, saved as people type, so the whole team sees the same list on any device.
    AMP does not talk to Meta yet: people build and publish in Ads Manager (docs/meta-ads.md has the plan for that). ---------- */
-const META = { guide: null, list: [], cur: null, timer: null, saving: false, loadedAt: 0 };
+const META = { guide: null, account: null, list: [], cur: null, timer: null, saving: false, loadedAt: 0, state: null, job: "" };
 const META_DIRTY = new Set();   // campaigns with changes that aren't in the repo yet
 const META_DIR = "data/meta-ads/campaigns";
 const META_FORMATS = ["4:5 (1080×1350) for Feeds", "4:5 plus a tall 9:16 version for Stories and Reels", "1:1 (1080×1080)"];
 const metaBlank = () => ({ v: 1, id: "", created: "", updated: "", name: "", details: "", url: "", budget: "", start: "", end: "", who: "",
   format: META_FORMATS[0], owner: store.get("amp.meta.owner") || "", asana: "", copy: "", adsets: "", plan: "", tag: "", tagLocked: false, ticks: {} });
 const metaId = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => (b % 36).toString(36)).join("");
-const metaSets = c => { const s = (c.adsets || "").split(",").map(x => x.trim()).filter(Boolean); return s.length ? s : [""]; };
+// The ad set names: typed by hand for the nine steps, otherwise the ones on the build sheet.
+const metaSets = c => { let s = (c.adsets || "").split(",").map(x => x.trim()).filter(Boolean);
+  if (!s.length) s = ((c.build || {}).adsets || []).map(x => (x.name || "").trim()).filter(Boolean);
+  return s.length ? s : [""]; };
+// The build sheet: what AMP sends to Meta. Claude's plan fills it in; people can change every part of it.
+const META_BUTTONS = { LEARN_MORE: "Learn more", SIGN_UP: "Sign up", BOOK_TRAVEL: "Book now" };
+const metaNewSet = () => ({ name: "", place: "toronto", radius: 25, age_min: 18, include: [], exclude: [], interests: [], min_spend: "" });
+const metaBuild = c => { if (!c.build) c.build = { adsets: [metaNewSet()], ad: {} };
+  if (!Array.isArray(c.build.adsets)) c.build.adsets = []; if (!c.build.ad) c.build.ad = {}; return c.build; };
+const metaAudienceNames = () => ((META.account || {}).audiences || []).map(a => a.name);
+// Claude ends its plan with "BUILD SHEET:" and one line of JSON. Split that off and tidy it into a build sheet.
+function metaSplitPlan(text) {
+  const at = text.lastIndexOf("BUILD SHEET:");
+  if (at < 0) return { plan: text, sheet: null };
+  let sheet = null;
+  try {
+    const raw = text.slice(at + 12), j = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
+    const known = metaAudienceNames(), pick = a => (Array.isArray(a) ? a : []).map(String).filter(n => !known.length || known.includes(n));
+    const str = x => typeof x === "string" ? x : "";
+    sheet = { adsets: (Array.isArray(j.adsets) ? j.adsets : []).slice(0, 4).map(x => ({ name: str(x.name), place: x.place === "jcc" ? "jcc" : "toronto",
+        radius: +x.radius || (x.place === "jcc" ? 5 : 25), age_min: Math.min(65, Math.max(18, +x.age_min || 18)), include: pick(x.include), exclude: pick(x.exclude),
+        interests: (Array.isArray(x.interests) ? x.interests : []).map(String), min_spend: +x.min_spend || "" })),
+      ad: { name: str((j.ad || {}).name), primary: str((j.ad || {}).primary), headline: str((j.ad || {}).headline), description: str((j.ad || {}).description),
+        button: META_BUTTONS[(j.ad || {}).button] ? j.ad.button : "LEARN_MORE", display_link: str((j.ad || {}).display_link) } };
+    if (!sheet.adsets.length) sheet = null;
+  } catch (e) { sheet = null; }
+  return { plan: text.slice(0, at).trim(), sheet };
+}
 const metaKeys = c => META.guide.steps.flatMap(s => s.per === "adset" ? metaSets(c).map((_, i) => s.id + "|" + i) : [s.id]);
 const metaDone = c => metaKeys(c).filter(k => c.ticks && c.ticks[k]).length;
 // The tracking tag follows the campaign name until someone copies it; after that it stays put, so it always matches
@@ -2055,23 +2089,23 @@ function metaRequest(c, forSite) {
   return (forSite ? `META AD PLAN request from the Meta Ads page of AMP. Plan this campaign and reply with the plan. Don't change anything in Asana, Canva or Meta. The only files you may add are the graphics in step 3; never edit the campaign's own .json file (the site owns it).
 
 Do these in order:
-1. Read data/meta-ads/guide.json (our rules, custom audiences and past campaigns) and stories/docs/brand-guidelines.md (our voice).
+1. Read data/meta-ads/guide.json (our rules and past campaigns), docs/meta-ads-playbook.md (our audiences, their sizes and how we structure ad sets) and stories/docs/brand-guidelines.md (our voice).
 2. COPY. Find this campaign in the Marketing Content Calendar in Asana (${c.asana.trim() ? "its task: " + c.asana.trim() : "no link was given, so search by the campaign name"}). Read the parent task, its POST task and its "Copy Request" subtask the way the posting-package skill does (section 3). Lauren's approved social copy is the source for the ad: keep her wording and her facts, and only shorten or rearrange it to fit the ad fields. Don't write new copy when hers exists. If there is no approved copy, draft it from the brief and say plainly that it's a draft Lauren hasn't approved.
 3. GRAPHIC. The social graphic is the ad graphic by default. Take the canva.link from the "Graphics Request" task (or "Graphic:" in the POST task), never from a Canva search, and export it the way the posting-package skill does (section 4): PNG, export_quality "pro", full design size, never compressed or resized. Save it with: python3 posts/scripts/posting_package.py image --url <export url> --out ${dir}/graphic.png (add --any-size if it isn't 1080×1350). If the Graphics Request also has a tall 9:16 story version, save that as ${dir}/graphic-9x16.png. Look at the graphic and check its date, time and place against the copy and the brief. Commit and push. If no graphic can be found or exported, say why and carry on.
 ` : `I'm setting up a Meta (Facebook and Instagram) ad campaign for the Miles Nadal JCC in Toronto. Please help me plan it.
 `) + `
 Campaign: ${c.name.trim()}
-What it is: ${c.details.trim() || "(not given)"}
+What it is: ${c.details.trim().slice(0, 500) || "(not given)"}
 Landing page: ${c.url.trim()}
 Total budget: $${c.budget} CAD (one lifetime budget for the whole campaign)
 Runs: ${metaWhen(c.start) || "as soon as it's ready"} to ${metaWhen(c.end) || "(no end date given)"}
-Who it's for: ${c.who.trim() || "(not given)"}
+Who it's for: ${c.who.trim().slice(0, 400) || "(not given)"}
 Creative: ${c.format}
-Must include: ${c.copy.trim() || "(nothing given)"}
+Must include: ${c.copy.trim().slice(0, 500) || "(nothing given)"}
 
 Our rules:
 ${g.rules.map(r => "- " + r).join("\n")}
-Custom audiences we have: ${g.audiences.join("; ")}.
+Custom audiences we have: ${(metaAudienceNames().length ? metaAudienceNames() : g.audiences).join("; ")}.
 
 Reply in plain text, short enough to read on one screen, in exactly these parts:
 AD SETS: 1 to 3 (fewer when the budget is small). For each: a short name, the audience, the location and radius in miles (that's what Ads Manager shows), the minimum age and its share of the budget.
@@ -2079,12 +2113,15 @@ AD COPY: ${forSite ? "start with one line saying either “From Lauren's approve
 ${forSite ? `GRAPHIC: the file you saved and its size in pixels, or why there isn't one.
 SOURCES: the web addresses of the Asana tasks and the Canva design you used.
 ` : ""}WATCH OUT: anything in the brief that looks risky, unclear or missing.
-Canadian spelling, no Oxford comma, “The J”.`;
+${forSite ? `BUILD SHEET: on the very last line, the same plan as ONE line of JSON for the page's build sheet, in exactly this shape: {"adsets":[{"name":"","place":"toronto","radius":25,"age_min":18,"include":[],"exclude":[],"interests":[],"min_spend":0}],"ad":{"name":"","primary":"","headline":"","description":"","button":"LEARN_MORE","display_link":""}}. place is "toronto" (the whole city, radius 10 to 50 miles) or "jcc" (around 750 Spadina Ave, radius 1 to 50 miles). include and exclude take audience names from the list above, spelled exactly. button is LEARN_MORE, SIGN_UP or BOOK_TRAVEL (Book now). min_spend is dollars, 0 for none. Name ad sets like "BF26 | Warm | Toronto 18+" and the ad like "BF26 | 12 for 10 | Static 4x5".
+` : ""}Canadian spelling, no Oxford comma, “The J”.`;
 }
 function metaSummary(c) {
   const g = META.guide, sets = metaSets(c).filter(Boolean), total = metaKeys(c).length;
   return `META CAMPAIGN: ${c.name.trim() || "(no name yet)"}
-Status: ${c.published ? `Live, published ${metaWhen(c.published.at)}${c.published.by ? " by " + c.published.by : ""}` : `Not live yet (${metaDone(c)} of ${total} ticks done)`}
+Status: ${c.published ? `Live, published ${metaWhen(c.published.at)}${c.published.by ? " by " + c.published.by : ""}`
+    : c === META.cur && META.state && META.state.status === "paused" && META.state.campaign_id ? "Built in Meta as a paused draft, not live yet"
+    : `Not live yet (${metaDone(c)} of ${total} ticks done)`}
 Set up by: ${c.owner.trim() || "(not given)"}
 Ad account: ${g.account} (${g.account_id})
 Landing page: ${c.url.trim()}${c.asana.trim() ? "\nAsana task: " + c.asana.trim() : ""}
@@ -2150,8 +2187,13 @@ function metaRender() {
       <a class="btn small" href="https://claude.ai/new" target="_blank" rel="noopener">Open Claude ↗</a></details>
   </div>
 
-  <div class="card mcard"><h3>3. Build it in Ads Manager</h3>
-    <p class="meta">Nine steps. Tick each one as you go. The yellow boxes are the spots where Meta switches things back on.
+  <div class="card mcard"><h3>3. Build it in Meta</h3>
+    <p class="meta">This is exactly what AMP will set up in Meta. Claude's plan fills it in; change anything you like.
+      AMP builds it as a <b>paused draft</b>, with our rules switched on and the tracking tags added. Nothing spends until someone presses Go live.</p>
+    <div id="metaSheet"></div>
+    <div id="metaBuildBox"></div>
+    <details class="mhand"><summary>Or build it by hand in Ads Manager (nine steps)</summary>
+    <p class="meta">Tick each step as you go. The yellow boxes are the spots where Meta switches things back on.
       Stuck? Take a screenshot and ask Claude.</p>
     <label class="lab" for="mf_adsets">Your ad sets (audience groups), separated by commas</label>
     <input class="field" id="mf_adsets" data-f="adsets" value="${v("adsets")}" placeholder="e.g. Followers, Nearby">
@@ -2164,6 +2206,7 @@ function metaRender() {
     <div id="metaSteps">${metaStepsHtml()}</div>
     ${g.copying ? `<details style="border-top:1px solid var(--line);padding-top:12px"><summary style="cursor:pointer;font-weight:500">Copying an old campaign instead?</summary><p class="meta">${esc(g.copying)}</p></details>` : ""}
     <p class="meta" style="margin-bottom:0">Steps last checked against Ads Manager on ${esc(fmtDate(g.checked))}. If a screen looks different, tell ${esc(g.owner || "Adam")}.</p>
+    </details>
   </div>
 
   <div class="card mcard"><h3>4. Ad Request in Asana</h3>
@@ -2183,7 +2226,96 @@ function metaRender() {
     <div id="metaConn"></div>
     <button class="btn small" data-metacheck>Check the Meta connection</button>
   </details>`;
-  metaRefresh(); renderJobs();
+  metaSheetDraw(); metaBuildBox(); metaRefresh(); renderJobs();
+}
+// ---- the build sheet
+const metaSheetTouched = c => !!c.sheetEdited;
+function metaSheetDraw() {
+  const c = META.cur, box = $("#metaSheet"); if (!c || !box) return;
+  const b = metaBuild(c), auds = metaAudienceNames(), v = x => esc(x == null ? "" : x);
+  const picks = (i, key, chosen) => auds.length ? auds.map(n => `<label class="mtick"><input type="checkbox" data-baud="${i}|${key}|${esc(n)}"${(chosen || []).includes(n) ? " checked" : ""}> ${esc(n)}</label>`).join("")
+    : `<span class="meta">Open “Meta connection” at the bottom of the page and press the button to load our audiences.</span>`;
+  box.innerHTML = b.adsets.map((x, i) => `<div class="mset"><div class="mgrid">
+      <div><label class="lab" for="mb_${i}_name">Ad set ${i + 1}: name</label><input class="field" id="mb_${i}_name" data-b="adsets.${i}.name" value="${v(x.name)}" placeholder="e.g. BF26 | Warm | Toronto 18+"></div>
+      <div><label class="lab" for="mb_${i}_age">Minimum age</label><input class="field" id="mb_${i}_age" type="number" min="18" max="65" data-b="adsets.${i}.age_min" value="${v(x.age_min)}"></div>
+      <div><label class="lab" for="mb_${i}_place">Where</label><select class="field" id="mb_${i}_place" data-b="adsets.${i}.place">
+        <option value="toronto"${x.place !== "jcc" ? " selected" : ""}>Toronto (the whole city)</option><option value="jcc"${x.place === "jcc" ? " selected" : ""}>Around The J (750 Spadina Ave)</option></select></div>
+      <div><label class="lab" for="mb_${i}_radius">Distance, in miles</label><input class="field" id="mb_${i}_radius" type="number" min="1" max="50" data-b="adsets.${i}.radius" value="${v(x.radius)}"></div></div>
+    <span class="lab">Show it to (nothing ticked means everyone that age in that area)</span><div class="mticks">${picks(i, "include", x.include)}</div>
+    <span class="lab">Leave out</span><div class="mticks">${picks(i, "exclude", x.exclude)}</div>
+    <div class="mgrid">
+      <div><label class="lab" for="mb_${i}_int">Interests (optional, separated by commas)</label><input class="field" id="mb_${i}_int" data-b="adsets.${i}.interests" value="${v((x.interests || []).join(", "))}" placeholder="e.g. Classic rock, The Beatles"></div>
+      <div><label class="lab" for="mb_${i}_min">Minimum spend, $ (optional)</label><input class="field" id="mb_${i}_min" type="number" min="0" data-b="adsets.${i}.min_spend" value="${v(x.min_spend)}"></div></div>
+    <div style="margin-top:10px"><button class="btn small" data-bdel="${i}">Remove this ad set</button></div></div>`).join("")
+  + `<div><button class="btn small" data-badd>Add an ad set</button>${c.planSheet ? ` <button class="btn small" data-bfill>Fill it in again from Claude's plan</button>` : ""}</div>
+    <div class="mset"><div class="mgrid">
+      <div><label class="lab" for="mb_ad_name">The ad: name</label><input class="field" id="mb_ad_name" data-b="ad.name" value="${v(b.ad.name)}" placeholder="e.g. BF26 | 12 for 10 | Static 4x5"></div>
+      <div><label class="lab" for="mb_ad_button">Button</label><select class="field" id="mb_ad_button" data-b="ad.button">${Object.entries(META_BUTTONS).map(([k, t]) => `<option value="${k}"${(b.ad.button || "LEARN_MORE") === k ? " selected" : ""}>${t}</option>`).join("")}</select></div></div>
+      <label class="lab" for="mb_ad_primary">Primary text</label><textarea class="field" id="mb_ad_primary" data-b="ad.primary" style="min-height:120px">${v(b.ad.primary)}</textarea>
+      <div class="mgrid">
+      <div><label class="lab" for="mb_ad_headline">Headline</label><input class="field" id="mb_ad_headline" data-b="ad.headline" value="${v(b.ad.headline)}"></div>
+      <div><label class="lab" for="mb_ad_desc">Description (optional)</label><input class="field" id="mb_ad_desc" data-b="ad.description" value="${v(b.ad.description)}"></div>
+      <div><label class="lab" for="mb_ad_link">Display link (optional)</label><input class="field" id="mb_ad_link" data-b="ad.display_link" value="${v(b.ad.display_link)}" placeholder="e.g. mnjcc.org/blackfriday"></div>
+      <div><span class="lab">Graphic</span><p class="meta" style="margin:8px 0 0">The one under “The ad graphic” in section 2.</p></div></div></div>`;
+}
+// ---- what happened in Meta (data/meta-ads/campaigns/<id>/meta.json, written by tools/meta_ads.py) and the buttons
+async function metaLoadState(c) {
+  const st = c.id ? await readJSON(`${META_DIR}/${c.id}/meta.json`) : null;
+  if (c !== META.cur) return;
+  META.state = st; metaBuildBox(); metaRefresh();
+}
+function metaBuildBox() {
+  const c = META.cur, st = META.state || {}, box = $("#metaBuildBox"); if (!c || !box) return;
+  const drafted = !!st.campaign_id && st.status === "paused", live = st.status === "live";
+  const failed = (st.checks || []).filter(x => !x.ok);
+  let html = "";
+  if (META.job) html = `<div class="note info"><b>${esc(META.job)}</b> This takes about a minute. Stay on this page.<div class="prog auto"><i></i></div></div>`;
+  else if (st.message) {
+    html = `<div class="note ${st.status === "failed" || st.stopped ? "bad" : failed.length ? "wait" : "good"}">${esc(st.message)}</div>`;
+    if (!st.stopped && st.campaign_id) {
+      if (st.checks) html += `<details${failed.length ? " open" : ""} style="margin-top:8px"><summary style="cursor:pointer">What AMP checked in Meta: ${st.checks.length - failed.length} of ${st.checks.length} passed</summary>
+        <ul class="mchecks">${st.checks.map(x => `<li class="${x.ok ? "" : "no"}">${x.ok ? "✓" : "✗"} ${esc(x.rule)}${x.detail ? ` <span class="meta">(${esc(x.detail)})</span>` : ""}</li>`).join("")}</ul></details>`;
+      if ((st.manual || []).length && !live) html += `<p style="margin:10px 0 4px"><b>Check these yourself in Ads Manager</b> <span class="meta">(Meta doesn't let AMP control them)</span></p>
+        <ul style="margin:0;padding-left:20px">${st.manual.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+      if (st.link) html += `<p style="margin:10px 0 0"><a class="btn small" href="${esc(st.link)}" target="_blank" rel="noopener">Open it in Ads Manager ↗</a></p>`;
+    }
+    if ((st.notes || []).length) html += `<ul class="meta" style="padding-left:20px">${st.notes.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+  }
+  const off = META.job || !BACKEND ? " disabled" : "";
+  html += `<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">` + (live
+    ? `<button class="btn" data-mjob="pause"${off}>Pause it</button><span class="meta">Live since ${esc(metaWhen(st.live_at))}${st.live_by ? ", switched on by " + esc(st.live_by) : ""}.</span>`
+    : `<button class="btn ${drafted ? "" : "primary"}" data-mjob="build"${off}>${drafted ? "Build it again (replaces the draft)" : "Build it in Meta as a paused draft"}</button>`
+      + (drafted ? `<button class="btn primary" data-mjob="golive"${off}>Go live</button>` : "")) + `</div><div id="metaBuildNote"></div>`;
+  box.innerHTML = html;
+}
+async function metaJob(job) {
+  const c = META.cur, st = META.state || {}, note = t => { $("#metaBuildNote").innerHTML = `<div class="note wait">${t}</div>`; };
+  if (!c || META.job || !BACKEND) return;
+  if (!c.name.trim()) return note("Give the campaign a name first.");
+  let by = c.owner.trim();
+  if (job === "build") {
+    if (!by) return note("Fill in “Set up by” in the brief first.");
+    if (!c.tagLocked) { c.tag = metaAutoTag(c); c.tagLocked = true; }   // the tags AMP puts on the ad are the ones the page shows
+  } else if (job === "golive") {
+    const failed = (st.checks || []).filter(x => !x.ok).length;
+    const ack = await acknowledge(`Switch on “${c.name.trim()}” in Meta. It will start spending, up to $${c.budget} in total${c.end ? ", until " + metaWhen(c.end) : ""}.`
+      + (failed ? ` ${failed} of AMP's checks did not pass.` : ""));
+    if (!ack) return;
+    by = ack.name; logAck({ ...ack, kind: "meta_golive", item: c.name.trim() });
+  } else if (!confirm("Pause this campaign in Meta? It stops spending until someone presses Go live again.")) return;
+  META.job = job === "build" ? "AMP is building the campaign in Meta." : job === "golive" ? "AMP is switching the campaign on." : "AMP is pausing the campaign.";
+  metaBuildBox();
+  let ok = false;
+  try { META_DIRTY.add(c); await metaSave(c); ok = await startJob("meta-ads.yml", { job, id: c.id, by: by || "someone" }); } catch (e) { ok = false; }
+  META.job = "";
+  await metaLoadState(c);
+  if (!ok) note("That didn't finish. Wait a minute and press it again, or message Adam.");
+  const now = META.state || {};
+  if (c === META.cur && job !== "build" && (now.status === "live") !== !!c.published) {
+    if (now.status === "live") { c.published = { by: now.live_by || by, at: now.live_at || nowIso() }; c.ticks.publish = true; }
+    else { delete c.published; delete c.ticks.publish; }
+    $("#metaSteps").innerHTML = metaStepsHtml(); metaRefresh(); metaQueue(c, 500);
+  }
 }
 // The parts worked out from the brief: redrawn as people type, without touching the boxes they are typing in.
 function metaRefresh() {
@@ -2220,7 +2352,8 @@ function metaOpenCampaign(c) {
   delete lastResult["#metaJob"]; delete lastResult["#metaAsanaJob"];   // notes about the last campaign don't belong on this one
   if (c.id) store.set("amp.meta.cur", c.id); else store.del("amp.meta.cur");
   metaSaid(c.id ? "" : "A new campaign is saved once it has a name.");
-  metaPicker(); metaRender(); metaGraphics(c); metaConn(); metaPlanCheck(c);
+  META.state = null;
+  metaPicker(); metaRender(); metaGraphics(c); metaConn(); metaLoadState(c); metaPlanCheck(c);
 }
 async function loadMeta() {
   if (!BACKEND) { $("#metaDoc").innerHTML = OFFLINE; return; }
@@ -2265,7 +2398,12 @@ function metaPlanIn(reqId, ok, text) {
   const c = reqId && [META.cur, ...META.list].find(x => x && x.planReq === reqId);
   if (!c) return;
   delete c.planReq;
-  if (ok && text) { c.plan = text; c.planAt = nowIso(); if (c === META.cur && $("#mf_plan")) { $("#mf_plan").value = text; metaRefresh(); metaGraphics(c); } }
+  if (ok && text) {
+    const got = metaSplitPlan(text);
+    c.plan = got.plan; c.planAt = nowIso();
+    if (got.sheet) { c.planSheet = got.sheet; if (!c.build || !metaSheetTouched(c)) c.build = JSON.parse(JSON.stringify(got.sheet)); }
+    if (c === META.cur && $("#mf_plan")) { $("#mf_plan").value = c.plan; metaSheetDraw(); metaRefresh(); metaGraphics(c); }
+  }
   metaQueue(c, 300);
 }
 // The graphics Claude brought in from Canva for this campaign (data/meta-ads/campaigns/<id>/), at full size.
@@ -2283,6 +2421,9 @@ async function metaGraphics(c) {
 // Whether AMP can reach the ad account through Meta's API (data/meta-ads/account.json, written by meta-ads.yml).
 async function metaConn() {
   const a = await readJSON("data/meta-ads/account.json"), box = $("#metaConn");
+  const had = metaAudienceNames().length;
+  if (a) META.account = a;
+  if (metaAudienceNames().length !== had) metaSheetDraw();   // the audience tick boxes can be shown now
   if (!box) return;
   box.innerHTML = !a ? `<p class="meta">Not checked yet.</p>`
     : `<div class="note ${a.ok ? "good" : "wait"}">${esc(a.message || "")}</div>
@@ -2344,6 +2485,14 @@ async function metaAsk() {
   if (!await ask("meta_plan", { id, message: metaRequest(c, true).slice(0, 6000) }) && c.planReq === id) { delete c.planReq; metaQueue(c, 300); }
 }
 $("#metaDoc").addEventListener("input", e => {
+  const bp = e.target.dataset.b;
+  if (bp && META.cur) {
+    const c = META.cur, parts = bp.split("."), key = parts.pop(), into = parts.reduce((o, k) => o[k], metaBuild(c));
+    into[key] = key === "interests" ? e.target.value.split(",").map(x => x.trim()).filter(Boolean) : e.target.value;
+    c.sheetEdited = true;
+    if (key === "name" && $("#metaSteps")) $("#metaSteps").innerHTML = metaStepsHtml();
+    metaRefresh(); metaQueue(c, 8000); return;
+  }
   const f = e.target.dataset.f, c = META.cur;
   if (!f || !c) return;
   c[f] = e.target.value;
@@ -2353,7 +2502,13 @@ $("#metaDoc").addEventListener("input", e => {
 });
 $("#metaDoc").addEventListener("change", e => {
   const t = e.target.dataset.tick, c = META.cur;
-  if (!c || !(t || e.target.dataset.f)) return;
+  const aud = e.target.dataset.baud;
+  if (c && aud) {
+    const [i, key, ...rest] = aud.split("|"), name = rest.join("|"), set = metaBuild(c).adsets[+i];
+    set[key] = (set[key] || []).filter(n => n !== name).concat(e.target.checked ? [name] : []);
+    c.sheetEdited = true; metaQueue(c, 1000); return;
+  }
+  if (!c || !(t || e.target.dataset.f || e.target.dataset.b)) return;
   if (t) {
     if (e.target.checked) c.ticks[t] = true; else delete c.ticks[t];
     if (t === "publish") { if (e.target.checked) c.published = { by: c.owner.trim(), at: nowIso() }; else delete c.published; }
@@ -2373,6 +2528,12 @@ $("#metaDoc").addEventListener("click", e => {
   if (e.target.closest("[data-retag]")) { c.tag = metaAutoTag(c); metaRefresh(); metaQueue(c, 1000); return; }
   if (e.target.closest("#metaAsk")) metaAsk();
   if (e.target.closest("#metaSend")) metaSend();
+  const mj = e.target.closest("[data-mjob]"); if (mj) { metaJob(mj.dataset.mjob); return; }
+  const del = e.target.closest("[data-bdel]"), sheetChanged = () => { c.sheetEdited = true; metaSheetDraw(); $("#metaSteps").innerHTML = metaStepsHtml(); metaRefresh(); metaQueue(c, 1000); };
+  if (del) { metaBuild(c).adsets.splice(+del.dataset.bdel, 1); sheetChanged(); return; }
+  if (e.target.closest("[data-badd]")) { if (metaBuild(c).adsets.length < 4) metaBuild(c).adsets.push(metaNewSet()); sheetChanged(); return; }
+  if (e.target.closest("[data-bfill]") && c.planSheet && confirm("Replace everything in the build sheet with Claude's plan?")) {
+    c.build = JSON.parse(JSON.stringify(c.planSheet)); sheetChanged(); c.sheetEdited = false; return; }
   if (e.target.closest("[data-sumreset]")) { delete c.summaryEdit; metaRefresh(); metaQueue(c, 1000); return; }
   const ck = e.target.closest("[data-metacheck]");
   if (ck && BACKEND) (async () => {
@@ -2443,7 +2604,9 @@ const HELP = {
   meta: { title: "Meta Ads", lead: "Set up a Facebook and Instagram ad the MNjcc way.", steps: [
     ["Fill in the brief", "The name, the landing page, the budget, the dates and who it's for. It saves by itself once it has a name."],
     ["Ask Claude for a plan", "Claude suggests the ad sets, the budget split and the words. It takes a couple of minutes. Change anything you like in the box."],
-    ["Build it in Ads Manager", "Type your ad set names, then follow the nine steps. Tick each one as you go; steps 3 to 8 have a tick for every ad set."],
+    ["Check the build sheet", "Section 3 shows exactly what AMP will set up: each ad set's audience, area and age, and the ad's words. Claude's plan fills it in. Change anything."],
+    ["Build it in Meta", "Press “Build it in Meta as a paused draft”. AMP sets it up with our rules, checks its own work and shows what passed. Nothing spends yet."],
+    ["Look, then Go live", "Open it in Ads Manager, look at the previews and do the few checks AMP lists. Then press Go live, tick the box and type your name."],
     ["Send it to Asana", "Check the summary, change anything you like, then press “Send to Asana”. Claude adds an “Ad Request” subtask to the campaign's task, due the day the ads start and assigned to you."],
     ["Publish", "Tick “Published” once the ad is live, then press “Update it in Asana” so the task says so."] ],
     tip: "The yellow boxes are the spots where Meta switches things back on. AMP doesn't touch Meta: you build and publish the ad yourself." },
