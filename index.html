@@ -1171,6 +1171,8 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
 const PATCH_NOTES = [
   { date: "2026-12-01", changes: [
+    "**Meta Ads: interests are checked as you type.** Meta has hundreds of thousands of interests, far too many for tick boxes, so AMP keeps a list of the ones Meta really has. Type an interest and you get a ✓ with how many people it covers, or a warning with near matches to pick from. If AMP hasn't seen the word before, “Look it up in Meta” asks Meta and remembers the answer.",
+    "Meta Ads: new “Delete the draft” button removes a paused draft from Meta (only one that has never been live). Your brief and build sheet stay, so you can build it again.",
     "Meta Ads: building, going live and pausing now show under “⏳ running” at the top, on every device, and you get a notification when each one is done.",
     "Meta Ads: the nine steps for building an ad by hand are gone from the page, now that AMP builds it in Meta. You also don't have to stay on the page while it builds: the result is there when you come back.",
     "**Meta Ads: Claude learns from past ads.** Every morning AMP saves how each ad and audience did (money spent, people reached, cost for each person who reached the landing page). Claude reads it when it plans a new ad and fills in the build sheet, so it leans toward the audiences that have worked. You can see the numbers under “How our past ads did”, and you can still change anything Claude fills in.",
@@ -2040,7 +2042,7 @@ function renderStories(md) {
    in this public page and the wording can change without touching the site. Each campaign is one file in
    data/meta-ads/campaigns/, saved as people type, so the whole team sees the same list on any device.
    AMP does not talk to Meta yet: people build and publish in Ads Manager (docs/meta-ads.md has the plan for that). ---------- */
-const META = { guide: null, account: null, list: [], cur: null, timer: null, saving: false, loadedAt: 0, state: null, job: "" };
+const META = { guide: null, account: null, interests: null, list: [], cur: null, timer: null, saving: false, loadedAt: 0, state: null, job: "" };
 const META_DIRTY = new Set();   // campaigns with changes that aren't in the repo yet
 const META_DIR = "data/meta-ads/campaigns";
 const META_FORMATS = ["4:5 (1080×1350) for Feeds", "4:5 plus a tall 9:16 version for Stories and Reels", "1:1 (1080×1080)"];
@@ -2246,7 +2248,7 @@ function metaSheetDraw() {
     <span class="lab">Show it to (nothing ticked means everyone that age in that area)</span><div class="mticks">${picks(i, "include", x.include)}</div>
     <span class="lab">Leave out</span><div class="mticks">${picks(i, "exclude", x.exclude)}</div>
     <div class="mgrid">
-      <div><label class="lab" for="mb_${i}_int">Interests (optional, separated by commas)</label><input class="field" id="mb_${i}_int" data-b="adsets.${i}.interests" value="${v((x.interests || []).join(", "))}" placeholder="e.g. Classic rock, The Beatles"></div>
+      <div><label class="lab" for="mb_${i}_int">Interests (optional, separated by commas)</label><input class="field" id="mb_${i}_int" data-b="adsets.${i}.interests" value="${v((x.interests || []).join(", "))}" placeholder="e.g. Classic rock, The Beatles"><div data-bintnote="${i}"></div></div>
       <div><label class="lab" for="mb_${i}_min">Minimum spend, $ (optional)</label><input class="field" id="mb_${i}_min" type="number" min="0" data-b="adsets.${i}.min_spend" value="${v(x.min_spend)}"></div></div>
     <div style="margin-top:10px"><button class="btn small" data-bdel="${i}">Remove this ad set</button></div></div>`).join("")
   + `<div><button class="btn small" data-badd>Add an ad set</button>${c.planSheet ? ` <button class="btn small" data-bfill>Fill it in again from Claude's plan</button>` : ""}</div>
@@ -2259,6 +2261,47 @@ function metaSheetDraw() {
       <div><label class="lab" for="mb_ad_desc">Description (optional)</label><input class="field" id="mb_ad_desc" data-b="ad.description" value="${v(b.ad.description)}"></div>
       <div><label class="lab" for="mb_ad_link">Display link (optional)</label><input class="field" id="mb_ad_link" data-b="ad.display_link" value="${v(b.ad.display_link)}" placeholder="e.g. mnjcc.org/blackfriday"></div>
       <div><span class="lab">Graphic</span><p class="meta" style="margin:8px 0 0">The one under “The ad graphic” in section 2.</p></div></div></div>`;
+  metaInterestNotes();
+}
+// ---- interests. Meta has hundreds of thousands and no full list, so tick boxes won't do. AMP keeps the ones Meta
+// returned for our topics and for anything typed here (data/meta-ads/interests.json) and checks typed interests
+// against it: a tick when Meta has it, otherwise near matches to pick from, or a button to look it up in Meta.
+async function metaInterestsLoad() {
+  const d = await readJSON("data/meta-ads/interests.json");
+  if (d) META.interests = d;
+  metaInterestNotes();
+}
+function metaInterestNotes() {
+  const c = META.cur, d = META.interests; if (!c) return;
+  const all = (d && d.interests) || [], byLow = new Map(all.map(x => [x.name.toLowerCase(), x]));
+  const size = x => x.people_low ? ` (${Intl.NumberFormat("en-CA", { notation: "compact" }).format(x.people_low)}+ people)` : "";
+  document.querySelectorAll("[data-bintnote]").forEach(box => {
+    const i = +box.dataset.bintnote, set = metaBuild(c).adsets[i]; if (!set) return;
+    const terms = set.interests || [];
+    if (!terms.length) { box.innerHTML = ""; return; }
+    if (!d) { box.innerHTML = `<p class="meta">AMP hasn't loaded Meta's interests yet, so it can't check these. <button class="btn small" data-blook="">Load them</button></p>`; return; }
+    const lookup = [];
+    box.innerHTML = terms.map(t => {
+      const hit = byLow.get(t.toLowerCase());
+      if (hit) return `<div class="meta" style="margin:6px 0 0;color:var(--ok)">✓ ${esc(hit.name)}${size(hit)}</div>`;
+      const low = t.toLowerCase(), words = low.split(/\s+/).filter(w => w.length > 2);
+      let near = ((d.searched || {})[low] || []).map(n => byLow.get(n.toLowerCase())).filter(Boolean);
+      if (!near.length) near = all.filter(x => { const n = x.name.toLowerCase(); return n.includes(low) || words.some(w => n.split(/[^a-z0-9]+/).includes(w)); })
+        .sort((a, b) => (b.people_low || 0) - (a.people_low || 0));
+      const asked = low in (d.searched || {});
+      if (!asked) lookup.push(t);
+      return `<div class="note wait" style="margin-top:6px">“${esc(t)}” isn't an interest in Meta, so it would be left out. ${near.length
+        ? "Did you mean: " + near.slice(0, 5).map(x => `<button class="chip" data-bint="${i}|${esc(t)}|${esc(x.name)}">${esc(x.name)}</button>`).join(" ")
+        : asked ? "Meta has nothing like it. Take it out, or try another word." : ""}
+        ${asked ? "" : `<button class="btn small" data-blook="${esc(t)}">Look it up in Meta</button>`}</div>`;
+    }).join("");
+  });
+}
+async function metaLookup(btn, terms) {
+  if (!BACKEND) return;
+  btn.disabled = true; btn.textContent = "Asking Meta… (about a minute)";
+  try { await startJob("meta-ads.yml", { job: "interests", q: terms.slice(0, 300) }); } catch (e) {}
+  await metaInterestsLoad();
 }
 // ---- what happened in Meta (data/meta-ads/campaigns/<id>/meta.json, written by tools/meta_ads.py) and the buttons
 async function metaLoadState(c) {
@@ -2295,7 +2338,8 @@ function metaBuildBox() {
   html += `<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">` + (live
     ? `<button class="btn" data-mjob="pause"${off}>Pause it</button><span class="meta">Live since ${esc(metaWhen(st.live_at))}${st.live_by ? ", switched on by " + esc(st.live_by) : ""}.</span>`
     : `<button class="btn ${drafted ? "" : "primary"}" data-mjob="build"${off}>${drafted ? "Build it again (replaces the draft)" : "Build it in Meta as a paused draft"}</button>`
-      + (drafted ? `<button class="btn primary" data-mjob="golive"${off}>Go live</button>` : "")) + `</div><div id="metaBuildNote"></div>`;
+      + (drafted ? `<button class="btn primary" data-mjob="golive"${off}>Go live</button>` : "")
+      + (drafted && !st.live_at ? `<button class="btn" data-mjob="delete"${off}>Delete the draft</button>` : "")) + `</div><div id="metaBuildNote"></div>`;
   box.innerHTML = html;
 }
 async function metaJob(job) {
@@ -2313,15 +2357,18 @@ async function metaJob(job) {
       st.link ? { href: st.link, label: "Open the paused campaign in Ads Manager", why: "Check the settings look right before you sign off." } : null);
     if (!ack) return;
     by = ack.name; logAck({ ...ack, kind: "meta_golive", item: c.name.trim() });
+  } else if (job === "delete") {
+    if (!confirm("Delete this paused draft from Meta? Your brief and build sheet stay here, so you can build it again.")) return;
   } else if (!confirm("Pause this campaign in Meta? It stops spending until someone presses Go live again.")) return;
-  META.job = job === "build" ? "AMP is building the campaign in Meta." : job === "golive" ? "AMP is switching the campaign on." : "AMP is pausing the campaign.";
+  META.job = job === "build" ? "AMP is building the campaign in Meta." : job === "golive" ? "AMP is switching the campaign on."
+    : job === "delete" ? "AMP is deleting the draft from Meta." : "AMP is pausing the campaign.";
   metaBuildBox();
   let ok = false;
   try {
     META_DIRTY.add(c); await metaSave(c);
     // Show it under "running" at the top, on every device, with a notification when it's done
     markActive(`meta-${job}-${c.id}`, { cloud: true, job: "meta_" + job, started: nowIso(), usual: 60, page: "meta", doing: "AMP is working in Meta",
-      label: `Meta Ads: ${job === "build" ? "building" : job === "golive" ? "switching on" : "pausing"} ${c.name.trim()}`, request: `${META_DIR}/${c.id}/meta.json` });
+      label: `Meta Ads: ${job === "build" ? "building" : job === "golive" ? "switching on" : job === "delete" ? "deleting the draft of" : "pausing"} ${c.name.trim()}`, request: `${META_DIR}/${c.id}/meta.json` });
     ok = await startJob("meta-ads.yml", { job, id: c.id, by: by || "someone" });
   } catch (e) { ok = false; }
   META.job = "";
@@ -2357,7 +2404,7 @@ function metaOpenCampaign(c) {
   if (c.id) store.set("amp.meta.cur", c.id); else store.del("amp.meta.cur");
   metaSaid(c.id ? "" : "A new campaign is saved once it has a name.");
   META.state = null;
-  metaPicker(); metaRender(); metaGraphics(c); metaConn(); metaPerf(); metaLoadState(c); metaPlanCheck(c);
+  metaPicker(); metaRender(); metaGraphics(c); metaConn(); metaPerf(); metaInterestsLoad(); metaLoadState(c); metaPlanCheck(c);
 }
 async function loadMeta() {
   if (!BACKEND) { $("#metaDoc").innerHTML = OFFLINE; return; }
@@ -2508,6 +2555,7 @@ $("#metaDoc").addEventListener("input", e => {
     const c = META.cur, parts = bp.split("."), key = parts.pop(), into = parts.reduce((o, k) => o[k], metaBuild(c));
     into[key] = key === "interests" ? e.target.value.split(",").map(x => x.trim()).filter(Boolean) : e.target.value;
     c.sheetEdited = true;
+    if (key === "interests") metaInterestNotes();
     metaRefresh(); metaQueue(c, 8000); return;
   }
   const f = e.target.dataset.f, c = META.cur;
@@ -2543,6 +2591,13 @@ $("#metaDoc").addEventListener("click", e => {
   if (e.target.closest("#metaAsk") || e.target.closest("[data-bask]")) metaAsk();
   if (e.target.closest("#metaSend")) metaSend();
   const mj = e.target.closest("[data-mjob]"); if (mj) { metaJob(mj.dataset.mjob); return; }
+  const pickInt = e.target.closest("[data-bint]");
+  if (pickInt) {   // swap what was typed for the interest Meta really has
+    const [i, ...rest] = pickInt.dataset.bint.split("|"), name = rest.pop(), typed = rest.join("|"), set = metaBuild(c).adsets[+i];
+    set.interests = [...new Set((set.interests || []).map(x => x === typed ? name : x))];
+    c.sheetEdited = true; metaSheetDraw(); metaQueue(c, 1000); return;
+  }
+  const look = e.target.closest("[data-blook]"); if (look) { metaLookup(look, look.dataset.blook); return; }
   const del = e.target.closest("[data-bdel]"), sheetChanged = () => { c.sheetEdited = true; metaSheetDraw(); metaRefresh(); metaQueue(c, 1000); };
   if (del) { metaBuild(c).adsets.splice(+del.dataset.bdel, 1); sheetChanged(); return; }
   if (e.target.closest("[data-badd]")) { if (metaBuild(c).adsets.length < 4) metaBuild(c).adsets.push(metaNewSet()); sheetChanged(); return; }
