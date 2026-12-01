@@ -424,6 +424,8 @@
         <label style="display:flex;flex-direction:column;gap:4px">Event date<input class="field" type="date" name="date" required></label>
         <button class="btn primary" style="padding:8px 14px" id="dropGo">Add photos</button>
       </div>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" class="slowtag">
+        <span><b>Slow tag</b> <span class="meta">one helper at a time instead of 12: uses Claude more slowly, takes longer</span></span></label>
       <p class="meta" id="dropWhere" style="margin:8px 0 0">They go in SharePoint under 07 - Photos and Videos › year › department › event. Tagging runs on Adam's computer within a couple of minutes (weekdays 9 am to 9 pm). Stay on this page until the upload says it's done.</p>
       <div id="dropMsg"></div>
     </form>
@@ -431,6 +433,8 @@
       <h3 style="margin-top:0">Photos already in SharePoint</h3>
       <p class="meta" style="margin-top:0">If photos were put straight into SharePoint, they aren't in Photo Finder yet. Don't upload them again: look for them here and Claude tags them where they are, without making copies.</p>
       <button class="btn" id="scanGo">Look for photos that aren't in Photo Finder yet</button>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" class="slowtag">
+        <span><b>Slow tag</b> <span class="meta">for “Tag all” and “Tag these”: one helper at a time, uses Claude more slowly, takes longer</span></span></label>
       <div id="untagged"></div>
     </div>
     <div id="dropJobs"></div>
@@ -1104,6 +1108,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
 const PATCH_NOTES = [
   { date: "2026-12-01", changes: [
+    "**Slow tag** on Add photos: tick it to tag with one helper at a time instead of 12. It uses Claude more slowly (spread out rather than all at once) and takes longer. Works for uploads, “Tag these” and “Tag all”, and your choice is remembered on that device.",
     "**Tag all** on Add photos: one button tags every photo the SharePoint check found, where they are. Photo tagging also runs in the background now, so a big upload never holds up a post.",
     "**Live progress bar on Schedule post.** After you press it you see a real bar: waiting for Adam's computer (with a countdown to its next check), then each step as it happens (opening Sprout, adding photos and alt text, captions, tags, picking the time, posting, checking), how long since you sent it and when the last update came in.",
     "**Schedule all ready posts** (top of Posting Package): every ready post that isn't scheduled yet gets the next optimal time, one after another. Optimal times are now always **at least an hour apart** on each profile, so posts don't land on top of each other.",
@@ -1459,6 +1464,14 @@ async function dropBranch() {
   catch (e) { if (!/422/.test(e.message)) throw e; }   // someone else made it a moment ago
 }
 const putQueue = (path, req, msg) => putRepo(path, JSON.stringify(req, null, 2) + "\n", msg);
+// Slow tag (Adam 2026-12-01): one tagging helper at a time on Adam's PC. Both tickboxes share one setting per device.
+const SLOW_KEY = "amp.slowtag", tagSpeed = () => store.get(SLOW_KEY) === "1" ? "slow" : "fast";
+document.querySelectorAll(".slowtag").forEach(b => { b.checked = tagSpeed() === "slow"; });
+document.addEventListener("change", e => {
+  if (!e.target.classList.contains("slowtag")) return;
+  store.set(SLOW_KEY, e.target.checked ? "1" : "0");
+  document.querySelectorAll(".slowtag").forEach(b => { b.checked = e.target.checked; });
+});
 $("#dropForm").addEventListener("submit", async e => {
   e.preventDefault();
   const f = e.target, msg = $("#dropMsg"), folder = dropFolder();
@@ -1475,7 +1488,7 @@ $("#dropForm").addEventListener("submit", async e => {
     used.add(name.toLowerCase());
     return { name, path: `drop/${job}/${name}`, bytes: x.file.size };
   });
-  const req = { job, event: ev, department: f.dept.value, date: f.date.value, folder, files: list, status: "uploading",
+  const req = { job, event: ev, department: f.dept.value, date: f.date.value, folder, files: list, status: "uploading", speed: tagSpeed(),
     requested: new Date().toISOString().replace(/\.\d+Z$/, "Z"), message: "" };
   $("#dropGo").disabled = true;
   const show = (i, extra = "") => { msg.innerHTML = `<div class="note info">Uploading ${i} of ${files.length} photos at full size. Stay on this page.${extra}
@@ -1570,7 +1583,7 @@ document.addEventListener("click", async e => {
   b.disabled = true; b.textContent = "Sending…";
   const job = `existing--all--${Date.now().toString(36)}`;
   try {
-    await putQueue(`data/photo-queue/${job}.json`, { job, kind: "existing", event: `All untagged SharePoint photos (${n})`, folder: "all", date: "",
+    await putQueue(`data/photo-queue/${job}.json`, { job, kind: "existing", event: `All untagged SharePoint photos (${n})`, folder: "all", date: "", speed: tagSpeed(),
       files: UNTAGGED.folders.flatMap(f => f.files.map(path => ({ lib: f.lib, path }))), status: "queued",
       requested: new Date().toISOString().replace(/\.\d+Z$/, "Z"), message: "" }, `Add photos: tag all ${n} untagged photos already in SharePoint`);
     notifyAsk(); loadDropJobs();
@@ -1584,7 +1597,7 @@ document.addEventListener("click", async e => {
   const ev = (f.folder.split("/").pop() || "SharePoint photos");
   const job = `existing--${ev.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40)}--${Date.now().toString(36)}`;
   try {
-    await putQueue(`data/photo-queue/${job}.json`, { job, kind: "existing", event: ev, folder: label, date: "",
+    await putQueue(`data/photo-queue/${job}.json`, { job, kind: "existing", event: ev, folder: label, date: "", speed: tagSpeed(),
       files: f.files.map(path => ({ lib: f.lib, path })), status: "queued", requested: new Date().toISOString().replace(/\.\d+Z$/, "Z"), message: "" },
       `Add photos: tag ${f.count} already in SharePoint (${ev})`);
     notifyAsk(); loadDropJobs();
@@ -1608,7 +1621,7 @@ async function loadDropJobs() {
   loadUntagged(jobs);
   $("#dropJobs").innerHTML = jobs.length ? `<h3>Recent</h3>` + jobs.map(j => {
     const [k, t] = j.kind === "scan" ? [label[j.status][0], j.status === "done" ? "Checked" : label[j.status][1]] : label[j.status] || ["info", j.status];
-    const what = j.kind === "scan" ? "Looking through SharePoint" : [fmtDay(j.date), `${j.files.length} photos`, j.kind === "existing" ? "already in SharePoint" : ""].filter(Boolean).join(" · ");
+    const what = j.kind === "scan" ? "Looking through SharePoint" : [fmtDay(j.date), `${j.files.length} photos`, j.kind === "existing" ? "already in SharePoint" : "", j.speed === "slow" ? "slow tag" : ""].filter(Boolean).join(" · ");
     return `<div class="card" style="padding:12px 16px;margin:8px 0"><b>${esc(j.kind === "scan" ? "SharePoint check" : j.event)}</b> · ${what}
       <div class="note ${k}" style="margin-top:6px"><b>${t}.</b> ${esc(j.message || (j.status === "queued" ? "Adam's computer picks this up within a couple of minutes (weekdays 9 am to 9 pm)." : ""))}
       ${j.status === "done" ? `<div style="margin-top:6px"><button class="btn" data-findphotos="${esc(j.event)}">Find them in Photo Finder →</button></div>` : ""}</div></div>`;
