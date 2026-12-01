@@ -251,8 +251,6 @@
   .mchecks { list-style: none; padding: 0; margin: 8px 0; }
   .mchecks li { padding: 3px 0; }
   .mchecks .no { color: var(--bad); font-weight: 500; }
-  .mhand { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; }
-  .mhand > summary { cursor: pointer; font-weight: 500; }
   .jobbox { max-width: 900px; }
   .jobbox .note { margin: 0 0 14px; font-size: 15px; }
   .jobbox .note.good { background: var(--ok-soft); color: var(--ok); }
@@ -1173,6 +1171,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
 const PATCH_NOTES = [
   { date: "2026-12-01", changes: [
+    "Meta Ads: the nine steps for building an ad by hand are gone from the page, now that AMP builds it in Meta. You also don't have to stay on the page while it builds: the result is there when you come back.",
     "**Meta Ads: Claude learns from past ads.** Every morning AMP saves how each ad and audience did (money spent, people reached, cost for each person who reached the landing page). Claude reads it when it plans a new ad and fills in the build sheet, so it leans toward the audiences that have worked. You can see the numbers under “How our past ads did”, and you can still change anything Claude fills in.",
     "Meta Ads: the Go live sign-off now has a button to open the paused campaign in Ads Manager, so you can check the settings before you tick the box.",
     "**Meta Ads: AMP now builds the ad in Meta for you.** Section 3 is a build sheet: each ad set's audience, area and age, and the ad's words, filled in from Claude's plan and yours to change. Press “Build it in Meta as a paused draft” and AMP sets it up with our rules, adds the tracking tags, then reads it back and shows a tick for every rule. Nothing spends until someone presses **Go live**, ticks the box and types their name. “Pause it” stops it again. The nine steps for doing it by hand are still there, folded away.",
@@ -2084,7 +2083,7 @@ const metaTag = c => c.tagLocked && c.tag ? c.tag : metaAutoTag(c);
 const metaTags = c => `utm_source=meta&utm_medium=paid-social&utm_campaign=${metaTag(c)}&utm_content={{ad.name}}`;
 const metaWhen = v => { if (!v) return ""; const day = v.length === 10, d = new Date(day ? v + "T12:00" : v);
   return isNaN(d) ? v : d.toLocaleString("en-CA", day ? { dateStyle: "medium" } : { dateStyle: "medium", timeStyle: "short" }); };
-const metaStatus = c => c.published ? "Live" : metaDone(c) ? "Being built" : (c.plan || "").trim() ? "Planned" : "Brief";
+const metaStatus = c => c.published ? "Live" : (c.plan || "").trim() ? "Planned" : "Brief";
 const metaSaid = (text, bad) => { const el = $("#metaSaved"); el.textContent = text; el.style.color = bad ? "var(--bad)" : ""; };
 const metaReady = c => c.name.trim() && validUrl(c.url.trim()) && +c.budget > 0;
 
@@ -2124,11 +2123,11 @@ WATCH OUT: anything in the brief that looks risky, unclear or missing.
 Canadian spelling, no Oxford comma, “The J”.`;
 }
 function metaSummary(c) {
-  const g = META.guide, sets = metaSets(c).filter(Boolean), total = metaKeys(c).length;
+  const g = META.guide, sets = metaSets(c).filter(Boolean);
   return `META CAMPAIGN: ${c.name.trim() || "(no name yet)"}
 Status: ${c.published ? `Live, published ${metaWhen(c.published.at)}${c.published.by ? " by " + c.published.by : ""}`
     : c === META.cur && META.state && META.state.status === "paused" && META.state.campaign_id ? "Built in Meta as a paused draft, not live yet"
-    : `Not live yet (${metaDone(c)} of ${total} ticks done)`}
+    : "Not live yet"}
 Set up by: ${c.owner.trim() || "(not given)"}
 Ad account: ${g.account} (${g.account_id})
 Landing page: ${c.url.trim()}${c.asana.trim() ? "\nAsana task: " + c.asana.trim() : ""}
@@ -2200,21 +2199,7 @@ function metaRender() {
     <div id="metaSheetHint"></div>
     <div id="metaSheet"></div>
     <div id="metaBuildBox"></div>
-    <details class="mhand"><summary>Or build it by hand in Ads Manager (nine steps)</summary>
-    <p class="meta">Tick each step as you go. The yellow boxes are the spots where Meta switches things back on.
-      Stuck? Take a screenshot and ask Claude.</p>
-    <label class="lab" for="mf_adsets">Your ad sets (audience groups), separated by commas</label>
-    <input class="field" id="mf_adsets" data-f="adsets" value="${v("adsets")}" placeholder="e.g. Followers, Nearby">
-    <p class="meta">Steps 3 to 8 are done once for each ad set, so each one gets its own tick.</p>
-    <div class="copybox"><div class="copyhead"><span>Tracking tags (for step 6)</span><button class="btn small" data-mcopy="tags">Copy tracking tags</button></div>
-      <pre id="metaTags"></pre></div>
-    <div id="metaTagNote"></div>
-    <div class="prog" role="progressbar" aria-label="Steps done"><i id="metaBar" style="transition:width .2s"></i></div>
-    <p class="meta" id="metaCount"></p>
-    <div id="metaSteps">${metaStepsHtml()}</div>
-    ${g.copying ? `<details style="border-top:1px solid var(--line);padding-top:12px"><summary style="cursor:pointer;font-weight:500">Copying an old campaign instead?</summary><p class="meta">${esc(g.copying)}</p></details>` : ""}
-    <p class="meta" style="margin-bottom:0">Steps last checked against Ads Manager on ${esc(fmtDate(g.checked))}. If a screen looks different, tell ${esc(g.owner || "Adam")}.</p>
-    </details>
+    <p class="meta" style="margin:12px 0 0">AMP puts these tracking tags on the ad: <code id="metaTags" style="overflow-wrap:anywhere"></code></p>
   </div>
 
   <div class="card mcard"><h3>4. Ad Request in Asana</h3>
@@ -2278,14 +2263,22 @@ function metaSheetDraw() {
 async function metaLoadState(c) {
   const st = c.id ? await readJSON(`${META_DIR}/${c.id}/meta.json`) : null;
   if (c !== META.cur) return;
-  META.state = st; metaBuildBox(); metaRefresh();
+  META.state = st; metaBuildBox();
+  // Keep "Published" in step with Meta, including when Go live or Pause finished while nobody had the page open.
+  const live = !!st && st.status === "live";
+  if (st && st.campaign_id && live !== !!c.published) {
+    if (live) { c.published = { by: st.live_by || "", at: st.live_at || nowIso() }; c.ticks.publish = true; }
+    else if (st.paused_at) { delete c.published; delete c.ticks.publish; }
+    metaQueue(c, 500);
+  }
+  metaRefresh();
 }
 function metaBuildBox() {
   const c = META.cur, st = META.state || {}, box = $("#metaBuildBox"); if (!c || !box) return;
   const drafted = !!st.campaign_id && st.status === "paused", live = st.status === "live";
   const failed = (st.checks || []).filter(x => !x.ok);
   let html = "";
-  if (META.job) html = `<div class="note info"><b>${esc(META.job)}</b> This takes about a minute. Stay on this page.<div class="prog auto"><i></i></div></div>`;
+  if (META.job) html = `<div class="note info"><b>${esc(META.job)}</b> This takes about a minute. You can leave this page: the result will be here when you come back.<div class="prog auto"><i></i></div></div>`;
   else if (st.message) {
     html = `<div class="note ${st.status === "failed" || st.stopped ? "bad" : failed.length ? "wait" : "good"}">${esc(st.message)}</div>`;
     if (!st.stopped && st.campaign_id) {
@@ -2311,7 +2304,7 @@ async function metaJob(job) {
   let by = c.owner.trim();
   if (job === "build") {
     if (!by) return note("Fill in “Set up by” in the brief first.");
-    if (!c.tagLocked) { c.tag = metaAutoTag(c); c.tagLocked = true; }   // the tags AMP puts on the ad are the ones the page shows
+    c.tag = metaAutoTag(c); c.tagLocked = true;   // the tags AMP puts on the ad are the ones the page shows; they then stay put
   } else if (job === "golive") {
     const failed = (st.checks || []).filter(x => !x.ok).length;
     const ack = await acknowledge(`Switch on “${c.name.trim()}” in Meta. It will start spending, up to $${c.budget} in total${c.end ? ", until " + metaWhen(c.end) : ""}.`
@@ -2327,16 +2320,10 @@ async function metaJob(job) {
   META.job = "";
   await metaLoadState(c);
   if (!ok) note("That didn't finish. Wait a minute and press it again, or message Adam.");
-  const now = META.state || {};
-  if (c === META.cur && job !== "build" && (now.status === "live") !== !!c.published) {
-    if (now.status === "live") { c.published = { by: now.live_by || by, at: now.live_at || nowIso() }; c.ticks.publish = true; }
-    else { delete c.published; delete c.ticks.publish; }
-    $("#metaSteps").innerHTML = metaStepsHtml(); metaRefresh(); metaQueue(c, 500);
-  }
 }
 // The parts worked out from the brief: redrawn as people type, without touching the boxes they are typing in.
 function metaRefresh() {
-  const c = META.cur, g = META.guide, total = metaKeys(c).length, done = metaDone(c);
+  const c = META.cur, g = META.guide;
   $("#metaTags").textContent = metaTags(c);
   // The summary writes itself from the brief until someone edits it; after that their wording is kept.
   const sm = $("#mf_sum"), edited = c.summaryEdit != null;
@@ -2346,15 +2333,8 @@ function metaRefresh() {
     <button class="btn small" data-sumreset>Go back to the automatic summary</button></p>` : "";
   $("#metaSend").textContent = c.adRequest ? "Update it in Asana" : "Send to Asana";
   $("#metaAdReq").innerHTML = c.adRequest ? `<p class="meta"><a href="${esc(c.adRequest)}" target="_blank" rel="noopener">Open the Ad Request in Asana ↗</a>${c.adRequestAt ? " · sent " + esc(metaWhen(c.adRequestAt)) : ""}</p>` : "";
-  $("#metaBar").style.width = (total ? 100 * done / total : 0) + "%";
-  const nSets = metaSets(c).length;
-  $("#metaCount").textContent = c.published ? `Published ${metaWhen(c.published.at)}`
-    : `${done} of ${total} ticks done` + (nSets > 1 ? ` (9 steps, ${nSets} ad sets)`.replace("9", g.steps.length) : "");
   $("#metaBudgetNote").innerHTML = g.check_budget_over && +c.budget > g.check_budget_over
     ? `<div class="note wait">That's over $${Number(g.check_budget_over).toLocaleString("en-CA")}, more than any campaign so far. If that's right, carry on.</div>` : "";
-  $("#metaTagNote").innerHTML = c.tagLocked && c.tag !== metaAutoTag(c)
-    ? `<p class="meta">The tags are kept as they were when you copied them, so they match Ads Manager.
-       <button class="btn small" data-retag>Update them to the new name</button> (then paste them into each ad again)</p>` : "";
   if (metaReady(c)) $("#metaAskNote").innerHTML = "";
 }
 function metaPicker() {
@@ -2521,14 +2501,12 @@ $("#metaDoc").addEventListener("input", e => {
     const c = META.cur, parts = bp.split("."), key = parts.pop(), into = parts.reduce((o, k) => o[k], metaBuild(c));
     into[key] = key === "interests" ? e.target.value.split(",").map(x => x.trim()).filter(Boolean) : e.target.value;
     c.sheetEdited = true;
-    if (key === "name" && $("#metaSteps")) $("#metaSteps").innerHTML = metaStepsHtml();
     metaRefresh(); metaQueue(c, 8000); return;
   }
   const f = e.target.dataset.f, c = META.cur;
   if (!f || !c) return;
   c[f] = e.target.value;
   if (f === "owner") store.set("amp.meta.owner", e.target.value.trim());
-  if (f === "adsets") $("#metaSteps").innerHTML = metaStepsHtml();
   metaRefresh(); metaQueue(c, 8000);
 });
 $("#metaDoc").addEventListener("change", e => {
@@ -2552,15 +2530,13 @@ $("#metaDoc").addEventListener("click", e => {
   const cp = e.target.closest("[data-mcopy]");
   if (cp) {
     const what = cp.dataset.mcopy;
-    if (what === "tags" && !c.tagLocked) { c.tag = metaAutoTag(c); c.tagLocked = true; metaQueue(c, 1000); }
-    copyText(cp, what === "tags" ? metaTags(c) : metaRequest(c, false));
+    copyText(cp, metaRequest(c, false));
     return;
   }
-  if (e.target.closest("[data-retag]")) { c.tag = metaAutoTag(c); metaRefresh(); metaQueue(c, 1000); return; }
   if (e.target.closest("#metaAsk") || e.target.closest("[data-bask]")) metaAsk();
   if (e.target.closest("#metaSend")) metaSend();
   const mj = e.target.closest("[data-mjob]"); if (mj) { metaJob(mj.dataset.mjob); return; }
-  const del = e.target.closest("[data-bdel]"), sheetChanged = () => { c.sheetEdited = true; metaSheetDraw(); $("#metaSteps").innerHTML = metaStepsHtml(); metaRefresh(); metaQueue(c, 1000); };
+  const del = e.target.closest("[data-bdel]"), sheetChanged = () => { c.sheetEdited = true; metaSheetDraw(); metaRefresh(); metaQueue(c, 1000); };
   if (del) { metaBuild(c).adsets.splice(+del.dataset.bdel, 1); sheetChanged(); return; }
   if (e.target.closest("[data-badd]")) { if (metaBuild(c).adsets.length < 4) metaBuild(c).adsets.push(metaNewSet()); sheetChanged(); return; }
   if (e.target.closest("[data-bfill]") && c.planSheet && confirm("Replace everything in the build sheet with Claude's plan?")) {
@@ -2647,7 +2623,7 @@ const HELP = {
     ["Look, then Go live", "Open it in Ads Manager, look at the previews and do the few checks AMP lists. Then press Go live, tick the box and type your name."],
     ["Send it to Asana", "Check the summary, change anything you like, then press “Send to Asana”. Claude adds an “Ad Request” subtask to the campaign's task, due the day the ads start and assigned to you."],
     ["Publish", "Tick “Published” once the ad is live, then press “Update it in Asana” so the task says so."] ],
-    tip: "The yellow boxes are the spots where Meta switches things back on. AMP doesn't touch Meta: you build and publish the ad yourself." },
+    tip: "AMP builds the ad paused. Nothing spends until someone presses Go live, ticks the box and types their name." },
 };
 function showHelp() {
   const h = HELP[TAB] || HELP.home;
