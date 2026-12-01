@@ -394,6 +394,12 @@
       <p class="meta" id="dropWhere" style="margin:8px 0 0">They go in SharePoint under 07 - Photos and Videos › year › department › event. Tagging runs on Adam's computer within a couple of minutes (weekdays 9 am to 9 pm). Stay on this page until the upload says it's done.</p>
       <div id="dropMsg"></div>
     </form>
+    <div class="card" style="padding:16px;margin:12px 0">
+      <h3 style="margin-top:0">Photos already in SharePoint</h3>
+      <p class="meta" style="margin-top:0">If photos were put straight into SharePoint, they aren't in Photo Finder yet. Don't upload them again: look for them here and Claude tags them where they are, without making copies.</p>
+      <button class="btn" id="scanGo">Look for photos that aren't in Photo Finder yet</button>
+      <div id="untagged"></div>
+    </div>
     <div id="dropJobs"></div>
   </section>
 
@@ -1367,6 +1373,51 @@ $("#dropForm").addEventListener("submit", async e => {
   }
   $("#dropGo").disabled = false;
 });
+// Photos already in SharePoint (Adam 2026-12-01): a scan lists folders with photos Photo Finder doesn't have; "Tag these" tags them in place.
+let UNTAGGED = null;
+async function loadUntagged(jobs) {
+  UNTAGGED = await readJSON("data/photo-untagged.json");
+  const busy = new Set((jobs || []).filter(j => j.kind === "existing" && /queued|working/.test(j.status)).map(j => j.folder));
+  const scanning = (jobs || []).some(j => j.kind === "scan" && /queued|working/.test(j.status));
+  $("#scanGo").disabled = scanning;
+  $("#scanGo").textContent = scanning ? "Looking… (Adam's computer does this within a couple of minutes)" : "Look for photos that aren't in Photo Finder yet";
+  const u = UNTAGGED;
+  if (!u) { $("#untagged").innerHTML = ""; return; }
+  const when = new Date(u.scanned).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" });
+  $("#untagged").innerHTML = !u.folders.length ? `<p class="meta">Last checked ${when}: everything in SharePoint is in Photo Finder.</p>`
+    : `<p class="meta">Last checked ${when}: ${u.untagged} photos in ${u.folders.length} folders aren't in Photo Finder yet.</p>` +
+      u.folders.slice(0, 40).map((f, i) => {
+        const label = (f.lib.includes("- 01 -") ? "Archive › " : "") + (f.folder || "(top folder)").split("/").join(" › ");
+        const on = busy.has(label);
+        return `<div class="sched" style="align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0">
+          <span><b>${esc(label)}</b> · ${f.count} photo${f.count > 1 ? "s" : ""}</span>
+          <button class="btn" data-tagfolder="${i}" ${on ? "disabled" : ""}>${on ? "Tagging…" : "Tag these"}</button></div>`;
+      }).join("") + (u.folders.length > 40 ? `<p class="meta">And ${u.folders.length - 40} more folders: tag these first, then they'll show.</p>` : "");
+}
+$("#scanGo").addEventListener("click", async () => {
+  if (!BACKEND) return;
+  $("#scanGo").disabled = true;
+  const job = `scan--${Date.now().toString(36)}`;
+  try {
+    await putQueue(`data/photo-queue/${job}.json`, { job, kind: "scan", event: "SharePoint check", files: [], status: "queued",
+      requested: new Date().toISOString().replace(/\.\d+Z$/, "Z"), message: "" }, "Add photos: look for untagged photos in SharePoint");
+    notifyAsk(); loadDropJobs();
+  } catch (e) { $("#scanGo").disabled = false; $("#untagged").innerHTML = `<div class="note bad">Couldn't send that. Try again, or message Adam.</div>`; }
+});
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-tagfolder]"); if (!b || !UNTAGGED) return;
+  const f = UNTAGGED.folders[+b.dataset.tagfolder];
+  const label = (f.lib.includes("- 01 -") ? "Archive › " : "") + (f.folder || "(top folder)").split("/").join(" › ");
+  b.disabled = true; b.textContent = "Sending…";
+  const ev = (f.folder.split("/").pop() || "SharePoint photos");
+  const job = `existing--${ev.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40)}--${Date.now().toString(36)}`;
+  try {
+    await putQueue(`data/photo-queue/${job}.json`, { job, kind: "existing", event: ev, folder: label, date: "",
+      files: f.files.map(path => ({ lib: f.lib, path })), status: "queued", requested: new Date().toISOString().replace(/\.\d+Z$/, "Z"), message: "" },
+      `Add photos: tag ${f.count} already in SharePoint (${ev})`);
+    notifyAsk(); loadDropJobs();
+  } catch (err) { b.disabled = false; b.textContent = "Tag these"; }
+});
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-findphotos]"); if (!b) return;
   $("#photoFrame").src = "photos.html#q=" + encodeURIComponent(b.dataset.findphotos);   // fresh load so the search applies
@@ -1382,9 +1433,11 @@ async function loadDropJobs() {
   const label = { uploading: ["info", "Uploading"], queued: ["info", "Waiting for Adam's computer"], working: ["info", "Claude is tagging"],
     done: ["good", "In Photo Finder"], failed: ["bad", "Didn't work"] };
   jobs.forEach(j => { if (seen[j.job] && seen[j.job] !== j.status && /done|failed/.test(j.status)) notify(j.status === "done" ? `Photos ready: ${j.event}` : `Photos didn't go in: ${j.event}`, j.message || ""); seen[j.job] = j.status; });
-  $("#dropJobs").innerHTML = jobs.length ? `<h3>Recent uploads</h3>` + jobs.map(j => {
-    const [k, t] = label[j.status] || ["info", j.status];
-    return `<div class="card" style="padding:12px 16px;margin:8px 0"><b>${esc(j.event)}</b> · ${fmtDay(j.date)} · ${j.files.length} photos
+  loadUntagged(jobs);
+  $("#dropJobs").innerHTML = jobs.length ? `<h3>Recent</h3>` + jobs.map(j => {
+    const [k, t] = j.kind === "scan" ? [label[j.status][0], j.status === "done" ? "Checked" : label[j.status][1]] : label[j.status] || ["info", j.status];
+    const what = j.kind === "scan" ? "Looking through SharePoint" : [fmtDay(j.date), `${j.files.length} photos`, j.kind === "existing" ? "already in SharePoint" : ""].filter(Boolean).join(" · ");
+    return `<div class="card" style="padding:12px 16px;margin:8px 0"><b>${esc(j.kind === "scan" ? "SharePoint check" : j.event)}</b> · ${what}
       <div class="note ${k}" style="margin-top:6px"><b>${t}.</b> ${esc(j.message || (j.status === "queued" ? "Adam's computer picks this up within a couple of minutes (weekdays 9 am to 9 pm)." : ""))}
       ${j.status === "done" ? `<div style="margin-top:6px"><button class="btn" data-findphotos="${esc(j.event)}">Find them in Photo Finder →</button></div>` : ""}</div></div>`;
   }).join("") : "";
