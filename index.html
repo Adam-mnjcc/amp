@@ -335,9 +335,7 @@
     </nav>
     </div>
       <button class="btn small theme-btn" id="themeBtn" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">🌙</button>
-      <button class="btn small" id="helpBtn">? Help</button>
-      <button class="btn small" id="lockBtn" title="Forget the passcode on this device">Lock</button>
-    </div>
+      <button class="btn small" id="helpBtn">? Help</button>    </div>
   </div>
 </header>
 
@@ -604,7 +602,6 @@ $("#showPass").addEventListener("click", () => {
   $("#showPass").setAttribute("aria-pressed", show);
   $("#pass").focus();
 });
-$("#lockBtn").addEventListener("click", () => { store.del(PASS_KEY); session.del(SESSION_PASS); location.reload(); });
 // Old Photo Finder bookmarks (…/#q=swimming) keep working: the search is passed on to the Photo Finder tab.
 const PHOTO_HASH = /^#(q|dept|program|year|pg|ev|portraits)=/.test(location.hash) ? location.hash : "";
 
@@ -1085,6 +1082,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
 const PATCH_NOTES = [
   { date: "2026-12-01", changes: [
+    "The “Lock” button is gone. AMP still remembers the passcode on your device like before.",
     "**Light and dark mode button.** The 🌙 / ☀️ button at the top switches AMP and Photo Finder between light and dark. It remembers your choice on each device (until you pick, it follows your device's setting). The home page cards also use more of the brand colours now: Community Teal, Jewish Life Blue, Fitness Blue, Aquatics Blue, Access & Inclusion Green, Children & Families Orange and Arts & Culture Purple, in the accessible shades from mnjcc.org.",
     "**Add photos: photos already in SharePoint.** If you drop in a photo that's already in SharePoint, it isn't copied a second time (AMP checks the actual photo, not just the name). And if photos were put straight into SharePoint, press “Look for photos that aren't in Photo Finder yet”: it lists the folders, and “Tag these” tags them where they are, without copying anything.",
     "**New: Add photos.** Drop in photos from an event, pick the department and type the event name and date. AMP saves them to the SharePoint photo library at full size (in the right year, department and event folder), then Claude describes, tags and star-rates every photo so they show up in Photo Finder. The page tells you when they're in. It runs on Adam's computer (weekdays 9 am to 9 pm).",
@@ -1676,8 +1674,7 @@ const HELP = {
   home: { title: "Welcome to AMP", lead: "AMP keeps the marketing team's everyday tools in one place.", steps: [
     ["Pick a tool", "Press any card on the home page, or use the names along the top."],
     ["Do the one thing it's for", "Each tool has a short line at the top saying what to do."],
-    ["Stuck? Press Help, or ask Claude", "Help explains the page you are on. The Ask Claude button in the bottom corner answers questions and fixes things for you."] ],
-    tip: "Press “Lock” when you finish on a shared computer. It forgets the passcode on that device." },
+    ["Stuck? Press Help, or ask Claude", "Help explains the page you are on. The Ask Claude button in the bottom corner answers questions and fixes things for you."] ] },
   photos: { title: "Photo Finder", lead: "Find photos by describing them.", steps: [
     ["Type what you want to see", "Plain words work: “kids swimming”, “Hanukkah candles”, “seniors dancing”."],
     ["Narrow it down", "Use the department buttons and the drop-downs for year, program, shape and rating."],

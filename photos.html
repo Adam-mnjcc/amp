@@ -40,7 +40,7 @@
   button, input, select { font: inherit; color: inherit; }
   a { color: var(--accent); }
   .hidden { display: none !important; }
-  .embedded .brand, .embedded #lockBtn { display: none; }
+  .embedded .brand { display: none; }
 
   /* lock screen */
   #lock { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
@@ -199,7 +199,6 @@
           <input id="q" type="search" placeholder="Try “kids swimming”, “Hanukkah”, “choir”, “seniors dancing”…" autocomplete="off">
         </div>
         <button class="lockbtn mobile-only" id="fBtn" aria-expanded="false">Filters</button>
-        <button class="lockbtn" id="lockBtn" title="Forget the passcode on this device">Lock</button>
       </div>
       <div class="chips" id="depts"></div>
       <div class="chips subs hidden" id="subs"></div>
@@ -418,7 +417,7 @@ $("lockForm").addEventListener("submit", async e => {
   }
   $("unlock").disabled = false;
 });
-$("lockBtn").addEventListener("click", () => { store.del(PASS_KEY); location.reload(); });
+
 
 // ---------- search index ----------
 const norm = s => (s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[’']/g, "");
