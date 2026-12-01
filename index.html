@@ -1005,6 +1005,9 @@ const IDEAS = ["How do I make a short link?", "You forgot a story today: ", "Wha
 const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Package", stories: "Story Maker", links: "Deep Link Finder", short: "Short Link Maker", yodeck: "Yodeck", notes: "What's new" };
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
 const PATCH_NOTES = [
+  { date: "2026-12-01", changes: [
+    "**Big photo posts can now go out from AMP.** When a post has more than 10 photos (like a recap), or its notes say “Post directly”, “Schedule post” with **Post immediately** posts it straight to Instagram and the J's Facebook page instead of through Sprout. Every photo goes up full size and uncropped, with alt text on each one, and Facebook never shares it to the story. “Next optimal time slot” doesn't work for these posts, so pick Post immediately.",
+  ] },
   { date: "2026-11-30", changes: [
     "Posting Package: once today's package is ready, the button becomes “Check again for newly approved posts”. It keeps the ready posts as they are and adds anything approved since. If a button stays greyed out, “Stop waiting” frees it (and the page forgets a job it never heard back from after 25 minutes).",
     "Buttons that run on Adam's computer now work weekdays from 9 am to 9 pm (was 9 to 5).",
@@ -1211,7 +1214,7 @@ async function showSched(box) {
   if (!r) box.innerHTML = schedForm();
   else if (r.status === "done") box.innerHTML = `<div class="note good" style="flex-basis:100%">✓ ${esc(r.message || "Scheduled in Sprout.")}
       ${times ? `<div class="when">${r.mode === "now" ? "Posted" : "Scheduled for"}: ${esc(times)}</div>` : ""}${who}</div>`;
-  else if (r.status === "working") box.innerHTML = `<div class="note info" style="flex-basis:100%">Scheduling in Sprout now (${when}). This takes a few minutes.</div>`;
+  else if (r.status === "working") box.innerHTML = `<div class="note info" style="flex-basis:100%">Claude is on it now (${when}). This takes a few minutes.</div>`;
   else if (r.status === "queued") box.innerHTML = `<div class="note info" style="flex-basis:100%">Sent. Adam's computer picks this up within a couple of minutes (weekdays 9 am to 9 pm); it will post ${when}.</div>`;
   else box.innerHTML = schedForm({ k: r.status === "needs_login" ? "wait" : "bad", text: r.message || "That didn't work. Try again, or message Adam." });
   return !!r && (r.status === "working" || r.status === "queued");
