@@ -358,6 +358,7 @@
       <p>Each post has its graphic, Facebook copy, Instagram copy and tracking links. Pick a day, then copy what you need.</p></div>
     <div class="daybar"><select id="postDay" aria-label="Day"></select>
       <button class="btn primary" data-prepare="posts">Prepare today's package</button>
+      <button class="btn" id="schedAll" data-needs-backend title="Each ready post that isn't scheduled yet gets the next optimal time, one after another, at least an hour apart">Schedule all ready posts</button>
       <a class="btn" href="https://app.sproutsocial.com/publishing/" target="_blank" rel="noopener">Open Sprout ↗</a>
       <a class="btn" data-insta="app" target="_blank" rel="noopener">Open Instagram ↗</a>
       <button class="btn" data-prepare="posts_posted">Mark today's posts as posted</button><span class="meta" id="postMeta"></span></div>
@@ -942,6 +943,8 @@ const JOBS = {
   stories_lauren: { kind: "stories", box: "#storyJob", doing: "Claude is getting today's stories ready for Lauren", usual: 180 },
   stories_posting: { kind: "stories", box: "#storyJob", doing: "Claude is getting today's stories ready to post", usual: 150 },
   stories_posted: { kind: "stories", box: "#storyJob", doing: "Claude is marking today's stories as posted in Asana", usual: 120, ask: () => "Mark today's stories as posted? " + POSTED },
+  // one post at a time (Adam 2026-12-01): a targeted chat request, so no new cloud job type is needed
+  post_done: { kind: "posts", box: "#postJob", doing: "Claude is marking that post as posted in Asana", usual: 90, via: "chat" },
   // Sent as a chat request (no new cloud job needed); the answer shows on the Story Maker page.
   stories_draft: { kind: "stories", box: "#storyJob", doing: "Claude is editing your draft and adding it to the message for Lauren", usual: 150, via: "chat" },
   chat: { box: "#chatJob", doing: "Claude is working on your request", usual: 120 },
@@ -1038,6 +1041,19 @@ async function ask(job, extra = {}) {
   return true;
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-prepare]"); if (b) ask(b.dataset.prepare); });
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-postdone]"); if (!b) return;
+  const post = b.dataset.postdone.replace(/\s*\(\d{4}-\d\d-\d\d\)$/, "").replace(/^\[([^\]]+)\]\(.*\)$/, "$1"), day = b.dataset.day;
+  if (!confirm(`Mark “${post}” as posted? ${POSTED}`)) return;
+  const id = Array.from(crypto.getRandomValues(new Uint8Array(6)), x => (x % 36).toString(36)).join("");
+  await ask("post_done", { id, message: `Mark ONE post as posted (AMP "Mark as posted" button on the Posting Package page).
+Post: ${b.dataset.postdone}
+Package: posts/packages/${day}/posts.md
+1. Find that post's section in the package and the POST task it links to under "Sources in Asana" (for a standalone task, that task).
+2. Mark only that one task complete in Asana. Don't touch any other post or task.
+3. Add the line "Marked as posted in Asana (${new Date().toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" })})." under that post's title in posts.md, commit and push.
+Reply in one plain sentence saying which task you completed.` });
+});
 // The approval switches write the story's "Lauren:" line into stories/daily/<day>.md, then reload the day.
 async function setApproval(day, name, on) {
   const path = `stories/daily/${day}.md`, f = await gh(repoPath(path)), NL = "\n";
@@ -1088,6 +1104,10 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
 const PATCH_NOTES = [
   { date: "2026-12-01", changes: [
+    "**Live progress bar on Schedule post.** After you press it you see a real bar: waiting for Adam's computer (with a countdown to its next check), then each step as it happens (opening Sprout, adding photos and alt text, captions, tags, picking the time, posting, checking), how long since you sent it and when the last update came in.",
+    "**Schedule all ready posts** (top of Posting Package): every ready post that isn't scheduled yet gets the next optimal time, one after another. Optimal times are now always **at least an hour apart** on each profile, so posts don't land on top of each other.",
+    "**Mark as posted, one post at a time:** each ready post has its own button. Press it once that post has gone out and Claude completes just that post's task in Asana.",
+    "**Fewer look-alike warnings:** they're only on stories now, and only when two names are nearly identical (like Chanukah Candles Sale and Chanukah Candle Lighting), not just because they share a word.",
     "**Add photos takes whole folders.** Drop a folder on the box, or press “Choose a folder”. Its subfolders keep their names in SharePoint (e.g. Chanukah Party › Photo Booth), the event name fills in from the folder name, and videos inside are left out.",
     "**Add photos uploads faster:** it now sends 6 photos at a time and saves them all together at the end (about 2 to 3 times faster than one by one). Still at full size, and if one photo hits a hiccup only that one is sent again.",
     "The “Lock” button is gone. AMP still remembers the passcode on your device like before.",
@@ -1185,12 +1205,18 @@ const inline = s => {
 };
 function renderPackage(md, dir) {
   const lines = md.replace(/\r/g, "").split("\n");
-  let html = "", inItem = false, list = false, label = "", ready = false;
+  let html = "", inItem = false, list = false, label = "", ready = false, item = null;
   const day = (dir.match(/\d{4}-\d\d-\d\d/) || [""])[0];
   const endList = () => { if (list) { html += list === "d" ? "</ul></details>" : "</ul>"; list = false; } };
-  const endItem = () => { endList(); if (inItem) { html += "</div>"; inItem = false; } };
+  // each ready post gets its own "Mark as posted" (Adam 2026-12-01); a post already marked shows a tick instead
+  const doneBtn = () => !item || !item.ready || !day ? "" :
+    /Marked (as )?posted in Asana|\(Posted\)/i.test(item.text) ? `<div class="note good" style="margin-top:10px">✓ Marked as posted in Asana</div>`
+    : `<div style="margin-top:10px"><button class="btn small" data-postdone="${esc(item.name)}" data-day="${esc(day)}" data-needs-backend>Mark as posted</button>
+       <span class="meta"> once it has actually gone out: completes this post's task in Asana</span></div>`;
+  const endItem = () => { endList(); if (inItem) { html += doneBtn() + "</div>"; inItem = false; item = null; } };
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i];
+    if (item && !l.startsWith("### ")) item.text += "\n" + l;
     if (l.startsWith("```")) {
       const body = []; i++;
       while (i < lines.length && !lines[i].startsWith("```")) body.push(lines[i++]);
@@ -1199,6 +1225,7 @@ function renderPackage(md, dir) {
       html += `<div class="copybox"><div class="copyhead"><span>${esc(label || "Copy")}</span>${copyBtn(text, "Copy " + (label || "text"))}</div><pre>${esc(text)}</pre></div>`;
       label = "";
     } else if (l.startsWith("### ")) { endItem(); html += `<div class="card item"><h3>${inline(l.slice(4).replace(/^POST:\s*/, ""))}</h3>`; inItem = true;
+      item = { name: l.slice(4).trim(), ready, text: l };
       if (ready && day) html += schedBox(day, l.slice(4).trim()); }
     else if (l.startsWith("## ")) { endItem(); ready = /ready/i.test(l) && !/not ready/i.test(l); html += `<h2 class="sec">${inline(l.slice(3))}</h2>`; }
     else if (l.startsWith("# ")) { /* the page already has a title */ }
@@ -1210,7 +1237,8 @@ function renderPackage(md, dir) {
       const m = l.match(/^\*\*(.+?)\*\*:?\s*$/);
       if (m) { label = m[1]; continue; }
       const files = [...l.matchAll(/`([^`]+\.(png|jpe?g|gif|webp|mp4|mov|zip|pdf))`/gi)].map(x => x[1]);
-      html += /^⚠️?\s*Look-alike/i.test(l) ? `<div class="note wait">${inline(l)}</div>` : `<p>${inline(l)}</p>`;
+      if (/^⚠️?\s*Look-alike/i.test(l)) continue;   // posts don't show look-alike warnings (Adam 2026-12-01): stories only
+      html += `<p>${inline(l)}</p>`;
       if (files.length) html += `<div class="media">${files.map(f => `<div data-file="${esc(dir + "/" + f)}"><span class="empty">Loading ${esc(f)}…</span></div>`).join("")}</div>`;
     }
   }
@@ -1284,6 +1312,21 @@ async function readSched(path) {
   try { const f = await gh(repoPath(path)); return { sha: f.sha, req: JSON.parse(new TextDecoder().decode(b64(f.content.replace(/\s/g, "")))) }; }
   catch (e) { if (/404/.test(e.message)) return null; throw e; }
 }
+// Live progress (Adam 2026-12-01): Adam's PC writes data/progress/<request>.json at each step (tools/progress.py).
+const since = iso => { const s = Math.max(0, Math.round((Date.now() - new Date(iso)) / 1000)); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`; };
+function progressBox(r, p) {
+  const fresh = p && r.requested && new Date(p.at) >= new Date(r.requested);
+  let pct, line;
+  if (fresh) { pct = Math.round(100 * p.step / p.of); line = `Step ${p.step} of ${p.of}: ${esc(p.text)}`; }
+  else if (r.status === "working") { pct = 8; line = "Adam's computer picked it up"; }
+  else {
+    const nxt = 120 - Math.floor(Date.now() / 1000) % 120;   // the watcher looks every 2 minutes, on even minutes
+    pct = 3; line = `Waiting for Adam's computer: it checks every 2 minutes, next check in about ${nxt} s (weekdays 9 am to 9 pm)`;
+  }
+  return `<div class="note info" style="flex-basis:100%"><b>${r.mode === "now" ? "Posting" : "Scheduling"}: ${pct}%</b> · ${line}
+    <div class="prog" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.max(3, pct)}%"></i></div>
+    <div class="meta" style="margin-top:6px">Sent ${since(r.requested)} ago${fresh ? ` · last update ${since(p.at)} ago` : ""}</div></div>`;
+}
 async function showSched(box) {
   const path = schedPath(box.dataset.day, box.dataset.sched);
   let s; try { s = await readSched(path); } catch (e) { box.innerHTML = ""; return false; }
@@ -1302,8 +1345,7 @@ async function showSched(box) {
   if (!r) box.innerHTML = schedForm();
   else if (r.status === "done") box.innerHTML = `<div class="note good" style="flex-basis:100%">✓ ${esc(r.message || "Scheduled in Sprout.")}
       ${times ? `<div class="when">${r.mode === "now" ? "Posted" : "Scheduled for"}: ${esc(times)}</div>` : ""}${who}</div>`;
-  else if (r.status === "working") box.innerHTML = `<div class="note info" style="flex-basis:100%">Claude is on it now (${when}). This takes a few minutes.</div>`;
-  else if (r.status === "queued") box.innerHTML = `<div class="note info" style="flex-basis:100%">Sent. Adam's computer picks this up within a couple of minutes (weekdays 9 am to 9 pm); it will post ${when}.</div>`;
+  else if (r.status === "working" || r.status === "queued") box.innerHTML = progressBox(r, await readJSON("data/progress/" + path.split("/").pop()));
   else box.innerHTML = schedForm({ k: r.status === "needs_login" ? "wait" : "bad", text: r.message || "That didn't work. Try again, or message Adam." });
   return !!r && (r.status === "working" || r.status === "queued");
 }
@@ -1312,7 +1354,7 @@ async function loadSched(root) {
   const boxes = [...root.querySelectorAll("[data-sched]")];
   const busy = (await Promise.all(boxes.map(showSched))).some(Boolean);
   clearTimeout(schedTimer);
-  if (busy) schedTimer = setTimeout(() => { if (document.contains(root)) loadSched(root); }, 30000);
+  if (busy) schedTimer = setTimeout(() => { if (document.contains(root)) loadSched(root); }, 8000);   // live progress
 }
 document.addEventListener("click", async e => {
   const go = e.target.closest("[data-sched-go]");
@@ -1557,6 +1599,37 @@ async function loadDropJobs() {
   clearTimeout(dropTimer);
   if (jobs.some(j => /uploading|queued|working/.test(j.status)) && TAB === "addphotos") dropTimer = setTimeout(loadDropJobs, 30000);
 }
+
+/* ---------- Schedule all (Adam 2026-12-01): every ready post not yet scheduled, at the next optimal times, in order.
+   One request per post, written in page order; Adam's PC does them one at a time, so each one sees the times the
+   ones before it took and stays at least an hour away (tools/sprout.py). ---------- */
+$("#schedAll").addEventListener("click", async () => {
+  const boxes = [...document.querySelectorAll("#postDoc [data-sched]")];
+  if (!boxes.length) { alert("There are no ready posts on this day to schedule."); return; }
+  const todo = [];
+  for (const box of boxes) {
+    const r = await readSched(schedPath(box.dataset.day, box.dataset.sched)).catch(() => null);
+    if (!r || /failed|needs_login/.test(r.req.status)) todo.push({ box, old: r });
+  }
+  if (!todo.length) { alert("Every ready post on this day is already scheduled or posted."); return; }
+  const names = todo.map(t => "• " + t.box.dataset.sched.replace(/\s*\(\d{4}-\d\d-\d\d\)$/, "")).join("\n");
+  const ack = await acknowledge(`Claude will schedule these ${todo.length} posts on Facebook and Instagram, each at the next optimal time, one after another and at least an hour apart, with alt text and tags:\n${names}\nYou'll see each time under its post once it's booked.`);
+  if (!ack) return;
+  $("#schedAll").disabled = true; $("#schedAll").textContent = "Sending…";
+  const batch = Date.now().toString(36);
+  try {
+    for (const [k, t] of todo.entries()) {
+      const box = t.box, path = schedPath(box.dataset.day, box.dataset.sched);
+      const req = { date: box.dataset.day, post: box.dataset.sched, mode: "optimal", status: "queued", batch, order: k + 1,
+        requested: new Date(Date.now() + k * 1000).toISOString().replace(/\.\d+Z$/, "Z"), message: "", ack };
+      await putQueue(path, req, `Schedule all: ${box.dataset.sched} (${k + 1} of ${todo.length}, next optimal time)`);
+    }
+    logAck({ ...ack, kind: "schedule_all", posts: todo.map(t => t.box.dataset.sched), mode: "optimal" });
+    notifyAsk();
+  } catch (err) { alert("Some posts couldn't be sent. Press Schedule all again: it only sends the ones that aren't scheduled yet."); }
+  $("#schedAll").disabled = false; $("#schedAll").textContent = "Schedule all ready posts";
+  loadSched($("#postDoc"));
+});
 
 /* ---------- Yodeck: list, missing, requests (data/yodeck*.json, run by the AMP worker on Adam's PC) ---------- */
 async function putRepo(path, content, message) {
