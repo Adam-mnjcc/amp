@@ -1108,6 +1108,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
 const PATCH_NOTES = [
   { date: "2026-12-01", changes: [
+    "**Progress bar for photo tagging:** uploads, “Tag these” and “Tag all” now show a live bar with real counts (getting photos ready 40 of 186, tagged 60 of 186, adding them to Photo Finder). The folder's button shows the percentage too.",
     "**Slow tag** on Add photos: tick it to tag with one helper at a time instead of 12. It uses Claude more slowly (spread out rather than all at once) and takes longer. Works for uploads, “Tag these” and “Tag all”, and your choice is remembered on that device.",
     "**Tag all** on Add photos: one button tags every photo the SharePoint check found, where they are. Photo tagging also runs in the background now, so a big upload never holds up a post.",
     "**Live progress bar on Schedule post.** After you press it you see a real bar: waiting for Adam's computer (with a countdown to its next check), then each step as it happens (opening Sprout, adding photos and alt text, captions, tags, picking the time, posting, checking), how long since you sent it and when the last update came in.",
@@ -1544,9 +1545,21 @@ $("#dropForm").addEventListener("submit", async e => {
 });
 // Photos already in SharePoint (Adam 2026-12-01): a scan lists folders with photos Photo Finder doesn't have; "Tag these" tags them in place.
 let UNTAGGED = null;
-async function loadUntagged(jobs) {
+function photoPct(j, p) { return p && j && new Date(p.at) >= new Date(j.requested) ? p.step : null; }
+function photoBar(j, p) {
+  const pct = photoPct(j, p);
+  const line = pct !== null ? esc(p.text) : j.status === "working" ? "Adam's computer picked it up"
+    : `Waiting for Adam's computer: it checks every 2 minutes, next check in about ${120 - Math.floor(Date.now() / 1000) % 120} s (weekdays 9 am to 9 pm)`;
+  const v = pct !== null ? pct : j.status === "working" ? 2 : 1;
+  return `<div class="note info" style="margin-top:6px"><b>Tagging: ${v}%</b> · ${line}
+    <div class="prog" role="progressbar" aria-valuenow="${v}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.max(3, v)}%"></i></div>
+    <div class="meta" style="margin-top:6px">Sent ${since(j.requested)} ago${pct !== null ? ` · last update ${since(p.at)} ago` : ""}</div>`;
+}
+async function loadUntagged(jobs, progs = {}) {
   UNTAGGED = await readJSON("data/photo-untagged.json");
-  const busy = new Set((jobs || []).filter(j => j.kind === "existing" && /queued|working/.test(j.status)).map(j => j.folder));
+  const busyJobs = (jobs || []).filter(j => j.kind === "existing" && /queued|working/.test(j.status));
+  const busy = new Set(busyJobs.map(j => j.folder));
+  const pctOf = folder => { const j = busyJobs.find(x => x.folder === folder) || busyJobs.find(x => x.folder === "all"); const v = j && photoPct(j, progs[j.job]); return v === null || v === undefined ? "" : ` ${v}%`; };
   const scanning = (jobs || []).some(j => j.kind === "scan" && /queued|working/.test(j.status));
   $("#scanGo").disabled = scanning;
   $("#scanGo").textContent = scanning ? "Looking… (Adam's computer does this within a couple of minutes)" : "Look for photos that aren't in Photo Finder yet";
@@ -1555,14 +1568,14 @@ async function loadUntagged(jobs) {
   const when = new Date(u.scanned).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" });
   $("#untagged").innerHTML = !u.folders.length ? `<p class="meta">Last checked ${when}: everything in SharePoint is in Photo Finder.</p>`
     : `<p class="meta">Last checked ${when}: ${u.untagged} photos in ${u.folders.length} folders aren't in Photo Finder yet.</p>
-      <div style="margin:4px 0 10px"><button class="btn primary" data-tagall ${busy.has("all") ? "disabled" : ""}>${busy.has("all") ? "Tagging all of them…" : `Tag all ${u.untagged} photos`}</button>
+      <div style="margin:4px 0 10px"><button class="btn primary" data-tagall ${busy.has("all") ? "disabled" : ""}>${busy.has("all") ? `Tagging all of them…${pctOf("all")}` : `Tag all ${u.untagged} photos`}</button>
       <span class="meta"> one go, every folder below; Claude tags them where they are</span></div>` +
       u.folders.slice(0, 40).map((f, i) => {
         const label = (f.lib.includes("- 01 -") ? "Archive › " : "") + (f.folder || "(top folder)").split("/").join(" › ");
         const on = busy.has(label) || busy.has("all");
         return `<div class="sched" style="align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0">
           <span><b>${esc(label)}</b> · ${f.count} photo${f.count > 1 ? "s" : ""}</span>
-          <button class="btn" data-tagfolder="${i}" ${on ? "disabled" : ""}>${on ? "Tagging…" : "Tag these"}</button></div>`;
+          <button class="btn" data-tagfolder="${i}" ${on ? "disabled" : ""}>${on ? `Tagging…${pctOf(label)}` : "Tag these"}</button></div>`;
       }).join("") + (u.folders.length > 40 ? `<p class="meta">And ${u.folders.length - 40} more folders: tag these first, then they'll show.</p>` : "");
 }
 $("#scanGo").addEventListener("click", async () => {
@@ -1618,16 +1631,19 @@ async function loadDropJobs() {
   const label = { uploading: ["info", "Uploading"], queued: ["info", "Waiting for Adam's computer"], working: ["info", "Claude is tagging"],
     done: ["good", "In Photo Finder"], failed: ["bad", "Didn't work"] };
   jobs.forEach(j => { if (seen[j.job] && seen[j.job] !== j.status && /done|failed/.test(j.status)) notify(j.status === "done" ? `Photos ready: ${j.event}` : `Photos didn't go in: ${j.event}`, j.message || ""); seen[j.job] = j.status; });
-  loadUntagged(jobs);
+  // live progress for jobs that are waiting or working (Adam 2026-12-01): data/progress/<job>.json, written by drop.py
+  const progs = {};
+  await Promise.all(jobs.filter(j => /queued|working/.test(j.status)).map(async j => { progs[j.job] = await readJSON(`data/progress/${j.job}.json`); }));
+  loadUntagged(jobs, progs);
   $("#dropJobs").innerHTML = jobs.length ? `<h3>Recent</h3>` + jobs.map(j => {
     const [k, t] = j.kind === "scan" ? [label[j.status][0], j.status === "done" ? "Checked" : label[j.status][1]] : label[j.status] || ["info", j.status];
     const what = j.kind === "scan" ? "Looking through SharePoint" : [fmtDay(j.date), `${j.files.length} photos`, j.kind === "existing" ? "already in SharePoint" : "", j.speed === "slow" ? "slow tag" : ""].filter(Boolean).join(" · ");
     return `<div class="card" style="padding:12px 16px;margin:8px 0"><b>${esc(j.kind === "scan" ? "SharePoint check" : j.event)}</b> · ${what}
-      <div class="note ${k}" style="margin-top:6px"><b>${t}.</b> ${esc(j.message || (j.status === "queued" ? "Adam's computer picks this up within a couple of minutes (weekdays 9 am to 9 pm)." : ""))}
+      ${/queued|working/.test(j.status) ? photoBar(j, progs[j.job]) : `<div class="note ${k}" style="margin-top:6px"><b>${t}.</b> ${esc(j.message || "")}`}
       ${j.status === "done" ? `<div style="margin-top:6px"><button class="btn" data-findphotos="${esc(j.event)}">Find them in Photo Finder →</button></div>` : ""}</div></div>`;
   }).join("") : "";
   clearTimeout(dropTimer);
-  if (jobs.some(j => /uploading|queued|working/.test(j.status)) && TAB === "addphotos") dropTimer = setTimeout(loadDropJobs, 30000);
+  if (jobs.some(j => /uploading|queued|working/.test(j.status)) && TAB === "addphotos") dropTimer = setTimeout(loadDropJobs, 8000);   // live progress
 }
 
 /* ---------- Schedule all (Adam 2026-12-01): every ready post not yet scheduled, at the next optimal times, in order.
