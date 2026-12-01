@@ -514,7 +514,7 @@
 </aside>
 </div>
 
-<div id="help"</main>
+</main>
 </div>
 
 <div id="help" class="hidden" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
@@ -1127,6 +1127,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
 const PATCH_NOTES = [
   { date: "2026-12-01", changes: [
+    "Fixed: AMP no longer greys out the screen when you open or refresh it (a leftover piece of the Help pop-up was covering the page).",
     "**Photographer credits and tags:** posts always credit the photographer when one is named. On Instagram, the photographer and any partners are tagged on the first photo. Big photo posts AMP publishes itself name them in the Instagram caption (Instagram won't take @tags from automation) and tag them on the photo, and AMP checks every line of the caption is there before it posts.",
     "**Videos on the Yodeck page:** you can put up an MP4 or MOV (up to 50 MB). A video about 12 seconds long takes turns like a graphic, so it's never on two lobby screens at once. A longer video plays on all three lobby screens together, in the same spot.",
     "**⏳ Running now, on every device.** A button at the top shows everything in progress (photo tagging, posts being scheduled or posted, Yodeck jobs, Claude preparing posts or stories, Ask Claude) with a bar for each. Press one to go to its page. You don't have to keep AMP open: start something on your computer and follow it on your phone. You get one notification when each thing finishes, on any device with AMP open. The only thing that needs the page open is a photo upload while the files are going up.",
@@ -2035,7 +2036,7 @@ function showHelp() {
   const h = HELP[TAB] || HELP.home;
   $("#helpIn").innerHTML = `<div class="eyebrow">How it works</div><h2 id="helpTitle">${h.title}</h2><p class="lead">${h.lead}</p>
     ${h.steps.map((s, i) => `<div class="step"><div class="n">${i + 1}</div><div><b>${s[0]}</b><span>${s[1]}</span></div></div>`).join("")}
-    <div class="tip">${h.tip}</div><button class="btn primary wide" id="helpClose">Got it</button>`;
+    ${h.tip ? `<div class="tip">${h.tip}</div>` : ""}<button class="btn primary wide" id="helpClose">Got it</button>`;
   $("#help").classList.remove("hidden"); $("#helpClose").focus();
 }
 $("#helpBtn").addEventListener("click", showHelp);
