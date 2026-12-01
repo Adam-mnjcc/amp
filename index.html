@@ -407,8 +407,14 @@
     <form id="dropForm" class="card" style="padding:16px;margin:12px 0">
       <label id="dropZone" class="dropzone" tabindex="0">
         <input type="file" id="dropFiles" multiple accept="image/*,.heic,.heif" hidden>
-        <b>Drop photos here</b><span class="meta">or click to choose them</span><span id="dropCount" class="meta"></span>
+        <b>Drop photos or whole folders here</b><span class="meta">or click to choose photos</span><span id="dropCount" class="meta"></span>
       </label>
+      <input type="file" id="dropDir" webkitdirectory multiple hidden>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
+        <button type="button" class="btn" id="dropDirBtn">Choose a folder</button>
+        <button type="button" class="btn" id="dropClear" hidden>Clear</button>
+        <span class="meta">Subfolders keep their names in SharePoint. Videos inside are left out.</span>
+      </div>
       <div class="sched" style="align-items:flex-end;margin-top:12px">
         <label style="display:flex;flex-direction:column;gap:4px">Department<select name="dept" required>
           <option value="">Pick one…</option><option>Access and Inclusion</option><option>Aquatics</option><option>Arts &amp; Culture</option>
@@ -1333,14 +1339,42 @@ const DROP_BRANCH = "photo-drop", DROP_MAX = 95 * 1024 * 1024;   // GitHub takes
 let DROP = [], dropTimer = null;
 const isPhoto = f => /^image\//.test(f.type) || /\.(heic|heif|jpe?g|png|tiff?|webp)$/i.test(f.name);
 const mb = n => n >= 1e9 ? (n / 1e9).toFixed(1) + " GB" : Math.max(1, Math.round(n / 1e6)) + " MB";
-function dropPick(files) {
-  const all = [...files], ok = all.filter(f => isPhoto(f) && f.size <= DROP_MAX);
-  const seen = new Set(DROP.map(f => f.name + f.size));
-  ok.forEach(f => { if (!seen.has(f.name + f.size)) DROP.push(f); });
-  const left = all.length - ok.length;
-  $("#dropCount").textContent = DROP.length ? `${DROP.length} photo${DROP.length > 1 ? "s" : ""} ready (${mb(DROP.reduce((s, f) => s + f.size, 0))})`
+// DROP = [{file, rel}]: rel is where the photo sits inside what was dropped, e.g. "Photo Booth/IMG_1.jpg".
+// Whole folders (Adam 2026-12-01): one dropped folder becomes the event folder and its subfolders are kept;
+// several dropped folders each keep their own name as a subfolder.
+function dropPick(entries) {
+  const all = entries.filter(x => !/(^|\/)(\.|Thumbs\.db$|desktop\.ini$)/i.test(x.rel));
+  const tops = new Set(all.filter(x => x.rel.includes("/")).map(x => x.rel.split("/")[0]));
+  const strip = tops.size === 1 && all.every(x => x.rel.includes("/"));
+  if (strip) {
+    const top = [...tops][0], ev = $("#dropForm").event;
+    if (!ev.value.trim()) ev.value = top.replace(/\s*[-–,]\s*\w{3,9}\.? \d{1,2}(st|nd|rd|th)?(,? \d{4})?\s*$/i, "").trim();
+    all.forEach(x => { x.rel = x.rel.slice(top.length + 1); });
+  }
+  const ok = all.filter(x => isPhoto(x.file) && x.file.size <= DROP_MAX);
+  const seen = new Set(DROP.map(x => x.rel + x.file.size));
+  ok.forEach(x => { if (!seen.has(x.rel + x.file.size)) { DROP.push(x); seen.add(x.rel + x.file.size); } });
+  const left = all.length - ok.length, subs = new Set(DROP.filter(x => x.rel.includes("/")).map(x => x.rel.slice(0, x.rel.lastIndexOf("/"))));
+  $("#dropCount").textContent = DROP.length ? `${DROP.length} photo${DROP.length > 1 ? "s" : ""} ready (${mb(DROP.reduce((s, x) => s + x.file.size, 0))})`
+    + (subs.size ? ` in ${subs.size} subfolder${subs.size > 1 ? "s" : ""}` : "")
     + (left ? ` · ${left} left out (videos and files over 95 MB can't go in)` : "") : "";
+  $("#dropClear").hidden = !DROP.length;
   dropWhere();
+}
+const asEntries = files => [...files].map(file => ({ file, rel: file.webkitRelativePath || file.name }));
+async function readDropped(items) {   // a drag-and-drop can hold folders: walk into them
+  const out = [], walk = async (entry, path) => {
+    if (entry.isFile) { out.push({ file: await new Promise((ok, no) => entry.file(ok, no)), rel: path + entry.name }); return; }
+    const reader = entry.createReader();
+    for (;;) {   // readEntries hands folders over in chunks of about 100
+      const batch = await new Promise((ok, no) => reader.readEntries(ok, no));
+      if (!batch.length) break;
+      for (const child of batch) await walk(child, path + entry.name + "/");
+    }
+  };
+  const roots = [...items].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+  for (const r of roots) await walk(r, "");
+  return out;
 }
 function dropFolder() {
   const f = $("#dropForm"), d = f.date.value, ev = f.event.value.trim().replace(/[\\/:*?"<>|#%]+/g, " ").replace(/\s+/g, " ").trim();
@@ -1354,10 +1388,20 @@ function dropWhere() {
 }
 $("#dropZone").addEventListener("click", e => { if (e.target.id !== "dropFiles") $("#dropFiles").click(); });
 $("#dropZone").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#dropFiles").click(); } });
-$("#dropFiles").addEventListener("change", e => { dropPick(e.target.files); e.target.value = ""; });
+$("#dropFiles").addEventListener("change", e => { dropPick(asEntries(e.target.files)); e.target.value = ""; });
+$("#dropDirBtn").addEventListener("click", () => $("#dropDir").click());
+$("#dropDir").addEventListener("change", e => { dropPick(asEntries(e.target.files)); e.target.value = ""; });
+$("#dropClear").addEventListener("click", () => { DROP = []; dropPick([]); });
 ["dragenter", "dragover"].forEach(t => $("#dropZone").addEventListener(t, e => { e.preventDefault(); $("#dropZone").classList.add("over"); }));
 ["dragleave", "drop"].forEach(t => $("#dropZone").addEventListener(t, e => { e.preventDefault(); $("#dropZone").classList.remove("over"); }));
-$("#dropZone").addEventListener("drop", e => dropPick(e.dataTransfer.files));
+$("#dropZone").addEventListener("drop", async e => {
+  const items = e.dataTransfer.items;
+  if (items && items.length && items[0].webkitGetAsEntry) {
+    $("#dropCount").textContent = "Reading the folder…";
+    try { dropPick(await readDropped(items)); return; } catch (err) { /* fall back to the plain file list */ }
+  }
+  dropPick(asEntries(e.dataTransfer.files));
+});
 $("#dropForm").addEventListener("input", dropWhere);
 async function fileB64(file) {
   const u = new Uint8Array(await file.arrayBuffer());
@@ -1377,14 +1421,15 @@ $("#dropForm").addEventListener("submit", async e => {
   if (!DROP.length) { msg.innerHTML = `<div class="note bad">Drop in some photos first.</div>`; return; }
   if (!folder) { msg.innerHTML = `<div class="note bad">Pick the department, and fill in the event name and date.</div>`; return; }
   if (!BACKEND) { msg.innerHTML = OFFLINE; return; }
-  const files = DROP.slice(), ev = f.event.value.trim();
+  const picked = DROP.slice(), files = picked.map(x => x.file), ev = f.event.value.trim();
   const job = `${f.date.value}--${ev.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40)}--${Date.now().toString(36)}`;
   const qp = `data/photo-queue/${job}.json`, used = new Set();
-  const list = files.map(fl => {
-    let name = fl.name.replace(/[\\/:*?"<>|#%]+/g, "_"), n = 2;
-    while (used.has(name.toLowerCase())) name = fl.name.replace(/(\.[^.]+)?$/, ` (${n++})$1`);
+  const list = picked.map(x => {   // keeps subfolders: "Photo Booth/IMG_1.jpg"
+    const safe = s => s.replace(/[\\:*?"<>|#%]+/g, "_").split("/").map(p => p.trim()).filter(p => p && p !== "." && p !== "..").join("/");
+    let name = safe(x.rel), n = 2;
+    while (used.has(name.toLowerCase())) name = safe(x.rel).replace(/(\.[^./]+)?$/, ` (${n++})$1`);
     used.add(name.toLowerCase());
-    return { name, path: `drop/${job}/${name}`, bytes: fl.size };
+    return { name, path: `drop/${job}/${name}`, bytes: x.file.size };
   });
   const req = { job, event: ev, department: f.dept.value, date: f.date.value, folder, files: list, status: "uploading",
     requested: new Date().toISOString().replace(/\.\d+Z$/, "Z"), message: "" };
@@ -1430,7 +1475,7 @@ $("#dropForm").addEventListener("submit", async e => {
     }
     req.status = "queued";
     await putQueue(qp, req, `Add photos: ${files.length} for ${ev} (queued)`);
-    DROP = []; $("#dropCount").textContent = ""; f.reset(); dropWhere();
+    DROP = []; f.reset(); dropPick([]);
     msg.innerHTML = `<div class="note good">✓ All ${files.length} photos uploaded. Adam's computer picks them up within a couple of minutes, puts them in SharePoint and tags them. You can close this page; it says below when they're in Photo Finder.</div>`;
     notifyAsk();
     loadDropJobs();
