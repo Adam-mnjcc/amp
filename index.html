@@ -1171,6 +1171,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
 const PATCH_NOTES = [
   { date: "2026-12-01", changes: [
+    "Meta Ads: building, going live and pausing now show under “⏳ running” at the top, on every device, and you get a notification when each one is done.",
     "Meta Ads: the nine steps for building an ad by hand are gone from the page, now that AMP builds it in Meta. You also don't have to stay on the page while it builds: the result is there when you come back.",
     "**Meta Ads: Claude learns from past ads.** Every morning AMP saves how each ad and audience did (money spent, people reached, cost for each person who reached the landing page). Claude reads it when it plans a new ad and fills in the build sheet, so it leans toward the audiences that have worked. You can see the numbers under “How our past ads did”, and you can still change anything Claude fills in.",
     "Meta Ads: the Go live sign-off now has a button to open the paused campaign in Ads Manager, so you can check the settings before you tick the box.",
@@ -1768,7 +1769,7 @@ async function loadActivity() {
       if (done) actNotify(f.name, p, !!r.ok, r.summary);
       if (done || Date.now() - started > 30 * 60000) { clearActive(f.name, f.sha); return; }
       const secs = (Date.now() - started) / 1000;
-      items.push({ f, p, cloud: true, pct: Math.round(Math.min(96, 100 * (1 - Math.exp(-2.3 * secs / (p.usual || 120))))), text: "Claude is working on it" });
+      items.push({ f, p, cloud: true, pct: Math.round(Math.min(96, 100 * (1 - Math.exp(-2.3 * secs / (p.usual || 120))))), text: p.doing || "Claude is working on it" });
       return;
     }
     const reqPath = p.request || (await readJSON("data/sprout-queue/" + f.name) ? "data/sprout-queue/" + f.name : "data/photo-queue/" + f.name);
@@ -2278,7 +2279,7 @@ function metaBuildBox() {
   const drafted = !!st.campaign_id && st.status === "paused", live = st.status === "live";
   const failed = (st.checks || []).filter(x => !x.ok);
   let html = "";
-  if (META.job) html = `<div class="note info"><b>${esc(META.job)}</b> This takes about a minute. You can leave this page: the result will be here when you come back.<div class="prog auto"><i></i></div></div>`;
+  if (META.job) html = `<div class="note info"><b>${esc(META.job)}</b> This takes about a minute. You can leave this page: it shows under “running” at the top on every device, and the result will be here when you come back.<div class="prog auto"><i></i></div></div>`;
   else if (st.message) {
     html = `<div class="note ${st.status === "failed" || st.stopped ? "bad" : failed.length ? "wait" : "good"}">${esc(st.message)}</div>`;
     if (!st.stopped && st.campaign_id) {
@@ -2316,9 +2317,15 @@ async function metaJob(job) {
   META.job = job === "build" ? "AMP is building the campaign in Meta." : job === "golive" ? "AMP is switching the campaign on." : "AMP is pausing the campaign.";
   metaBuildBox();
   let ok = false;
-  try { META_DIRTY.add(c); await metaSave(c); ok = await startJob("meta-ads.yml", { job, id: c.id, by: by || "someone" }); } catch (e) { ok = false; }
+  try {
+    META_DIRTY.add(c); await metaSave(c);
+    // Show it under "running" at the top, on every device, with a notification when it's done
+    markActive(`meta-${job}-${c.id}`, { cloud: true, job: "meta_" + job, started: nowIso(), usual: 60, page: "meta", doing: "AMP is working in Meta",
+      label: `Meta Ads: ${job === "build" ? "building" : job === "golive" ? "switching on" : "pausing"} ${c.name.trim()}`, request: `${META_DIR}/${c.id}/meta.json` });
+    ok = await startJob("meta-ads.yml", { job, id: c.id, by: by || "someone" });
+  } catch (e) { ok = false; }
   META.job = "";
-  await metaLoadState(c);
+  await metaLoadState(c); loadActivity();
   if (!ok) note("That didn't finish. Wait a minute and press it again, or message Adam.");
 }
 // The parts worked out from the brief: redrawn as people type, without touching the boxes they are typing in.
