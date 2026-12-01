@@ -1949,9 +1949,11 @@ function renderStories(md) {
   // day's file says so; the switches below change it. Older files without that line go by "Approved copy".
   const needsDraft = s => /ADAM TO (DRAFT|PASTE)/i.test((s.f["draft copy"] || "") + (s.f["draft cta"] || ""));
   const isApproved = s => !needsDraft(s) && (s.f.lauren ? /^approved/i.test(s.f.lauren) : !!(s.f["approved copy"] || s.f["approved cta"]));
+  // "waiting" = sent to Lauren, no answer yet: it counts as approved only when the stories are got ready to post (Adam 2026-12-01)
+  const isWaiting = s => !needsDraft(s) && /^waiting/i.test(s.f.lauren || "");
   const toggle = s => needsDraft(s) ? `<span class="badge wait">Waiting for Adam's draft</span>`
     : `<label class="approve"><input type="checkbox" data-approve="${esc(s.name)}" data-day="${esc(day)}"${isApproved(s) ? " checked" : ""} data-needs-backend>
-        <span>${isApproved(s) ? "Approved by Lauren" : "Not approved yet"}</span></label>`;
+        <span>${isApproved(s) ? "Approved by Lauren" : isWaiting(s) ? "Waiting for Lauren (counts as approved when you get them ready to post)" : "Not approved"}</span></label>`;
   const approvals = `<div style="margin-top:14px"><b>Lauren's approval</b>
       <p class="meta" style="margin:4px 0 8px">Stories count as approved once they're ready for Lauren. Untick any she changes or turns down; tick it again once it's sorted.</p>
       ${stories.map(s => `<div class="approverow"><span>${esc(s.name)}</span>${toggle(s)}</div>`).join("")}</div>`;
