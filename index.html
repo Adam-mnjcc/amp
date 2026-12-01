@@ -999,6 +999,8 @@ const JOBS = {
   stories_draft: { kind: "stories", box: "#storyJob", doing: "Claude is editing your draft and adding it to the message for Lauren", usual: 150, via: "chat" },
   // The Meta Ads page's "Ask Claude for a plan": also a chat request; the reply is saved into the campaign.
   meta_plan: { kind: "meta", box: "#metaJob", doing: "Claude is planning your Meta campaign", usual: 300, via: "chat" },
+  // "Send to Asana" on the Meta Ads page: creates or updates the campaign's one "Ad Request" subtask.
+  meta_asana: { kind: "meta", box: "#metaAsanaJob", doing: "Claude is adding the Ad Request to Asana", usual: 120, via: "chat" },
   chat: { box: "#chatJob", doing: "Claude is working on your request", usual: 120 },
 };
 let pending = null, lastResult = {};
@@ -1028,7 +1030,7 @@ function tickJob() {
 }
 setInterval(tickJob, 1000);
 function renderJobs() {
-  for (const box of ["#postJob", "#storyJob", "#chatJob", "#metaJob"]) {
+  for (const box of ["#postJob", "#storyJob", "#chatJob", "#metaJob", "#metaAsanaJob"]) {
     if (!$(box)) continue;   // the Meta Ads box only exists once that page has been opened
     const mine = pending && JOBS[pending.job].box === box, res = lastResult[box];
     const g = mine ? jobProgress() : null;
@@ -1057,9 +1059,10 @@ function finishJob(ok, text) {
   clearActive(`job-${job}${pending.id ? "-" + pending.id : ""}.json`);
   pending = null; session.del("amp.job");
   const DONE = { posts: "Posting package ready", posts_posted: "Posts marked as posted", stories_lauren: "Stories ready for Lauren",
-    stories_posting: "Stories ready to post", stories_posted: "Stories marked as posted", stories_draft: "Your story drafts are in", meta_plan: "Your Meta ad plan is ready", chat: "Claude replied" };
+    stories_posting: "Stories ready to post", stories_posted: "Stories marked as posted", stories_draft: "Your story drafts are in", meta_plan: "Your Meta ad plan is ready", meta_asana: "Ad Request sent to Asana", chat: "Claude replied" };
   notify(ok ? (DONE[job] || "Done") : "That didn't work", text);
   if (job === "chat") { say("claude", text, ok); DAYS.posts.loaded = DAYS.stories.loaded = false; }
+  else if (job === "meta_asana") { lastResult[j.box] = { ok, text }; metaAsanaIn(reqId, ok, text); }
   else if (job === "meta_plan") { lastResult[j.box] = { ok, text: ok ? "Claude's plan is in the box below. Read it through and change anything you like." : text }; metaPlanIn(reqId, ok, text); }
   else { lastResult[j.box] = { ok, text, next: job === "posts" ? `Next: <a href="https://app.sproutsocial.com/publishing/" target="_blank" rel="noopener">open Sprout to schedule the posts ↗</a>` : "" }; DAYS[j.kind].loaded = false; if (TAB === j.kind) loadDays(j.kind); }
   renderJobs();
@@ -1163,6 +1166,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
 const PATCH_NOTES = [
   { date: "2026-12-01", changes: [
+    "**Meta Ads: “Send to Asana”.** No more copying the summary. Press “Send to Asana” and Claude adds a subtask called “Ad Request” to the campaign's Asana task: due the day the ads start, assigned to whoever set the ad up, with the summary as its description. You can edit the summary first, and sending again updates the same subtask.",
     "**Meta Ads: the plan now starts from Lauren's copy and our graphic.** “Ask Claude for a plan” finds the campaign in Asana, turns Lauren's approved copy into ad copy (it only shortens or rearranges her words, and says so if there's no approved copy yet), and brings in the social graphic from Canva at full size, with a Download button. Paste the task's Asana link in the brief to point Claude at the right one.",
     "Meta Ads: a “Meta connection” box at the bottom of the page shows whether AMP can reach our ad account. It only looks; it doesn't change anything in Meta.",
     "**New: Meta Ads page** (Ira's ad buy guide, now part of AMP). Fill in a short brief, press “Ask Claude for a plan” for the ad sets and the words, then follow nine steps in Ads Manager, down from 27. Each step has a tick for every ad set. Every campaign is saved for the whole team, with tracking tags and a summary to paste into Asana. You still build and publish the ad yourself in Ads Manager.",
@@ -2162,10 +2166,16 @@ function metaRender() {
     <p class="meta" style="margin-bottom:0">Steps last checked against Ads Manager on ${esc(fmtDate(g.checked))}. If a screen looks different, tell ${esc(g.owner || "Adam")}.</p>
   </div>
 
-  <div class="card mcard"><h3>4. Summary for Asana</h3>
-    <p class="meta">Paste this into the campaign's Asana task so the team knows what's running.</p>
-    <div class="copybox"><div class="copyhead"><span>Summary</span><button class="btn small" data-mcopy="sum">Copy summary</button></div>
-      <pre id="metaSum"></pre></div>
+  <div class="card mcard"><h3>4. Ad Request in Asana</h3>
+    <p class="meta">“Send to Asana” adds a subtask called “Ad Request” to the campaign's Asana task: due on the day the ads start, assigned to
+      whoever set it up, with this summary as its description. Change anything in the summary first. Sending again updates the same subtask.</p>
+    <label class="lab" for="mf_sum">Summary (you can edit it)</label>
+    <textarea class="field" id="mf_sum" data-f="summaryEdit" style="min-height:260px"></textarea>
+    <div id="metaSumNote"></div>
+    <div style="margin:10px 0"><button class="btn primary" id="metaSend" data-needs-backend>Send to Asana</button></div>
+    <div id="metaSendNote"></div>
+    <div class="jobbox" id="metaAsanaJob"></div>
+    <div id="metaAdReq"></div>
   </div>
 
   <details class="card mcard"><summary style="cursor:pointer;font-weight:500">Meta connection (set up by Adam)</summary>
@@ -2179,7 +2189,14 @@ function metaRender() {
 function metaRefresh() {
   const c = META.cur, g = META.guide, total = metaKeys(c).length, done = metaDone(c);
   $("#metaTags").textContent = metaTags(c);
-  $("#metaSum").textContent = metaSummary(c);
+  // The summary writes itself from the brief until someone edits it; after that their wording is kept.
+  const sm = $("#mf_sum"), edited = c.summaryEdit != null;
+  if (!edited && sm.value !== metaSummary(c)) sm.value = metaSummary(c);
+  else if (edited && document.activeElement !== sm && sm.value !== c.summaryEdit) sm.value = c.summaryEdit;
+  $("#metaSumNote").innerHTML = edited ? `<p class="meta">You've edited this, so it no longer updates by itself.
+    <button class="btn small" data-sumreset>Go back to the automatic summary</button></p>` : "";
+  $("#metaSend").textContent = c.adRequest ? "Update it in Asana" : "Send to Asana";
+  $("#metaAdReq").innerHTML = c.adRequest ? `<p class="meta"><a href="${esc(c.adRequest)}" target="_blank" rel="noopener">Open the Ad Request in Asana ↗</a>${c.adRequestAt ? " · sent " + esc(metaWhen(c.adRequestAt)) : ""}</p>` : "";
   $("#metaBar").style.width = (total ? 100 * done / total : 0) + "%";
   const nSets = metaSets(c).length;
   $("#metaCount").textContent = c.published ? `Published ${metaWhen(c.published.at)}`
@@ -2200,7 +2217,7 @@ function metaPicker() {
 function metaOpenCampaign(c) {
   if (META.cur && META.cur !== c) metaSave(META.cur);
   META.cur = c;
-  delete lastResult["#metaJob"];   // a note about the last campaign's plan doesn't belong on this one
+  delete lastResult["#metaJob"]; delete lastResult["#metaAsanaJob"];   // notes about the last campaign don't belong on this one
   if (c.id) store.set("amp.meta.cur", c.id); else store.del("amp.meta.cur");
   metaSaid(c.id ? "" : "A new campaign is saved once it has a name.");
   metaPicker(); metaRender(); metaGraphics(c); metaConn(); metaPlanCheck(c);
@@ -2245,7 +2262,7 @@ async function metaSave(c) {
 }
 // A plan Claude was asked for: the request id is kept in the campaign, so the answer is picked up on any device.
 function metaPlanIn(reqId, ok, text) {
-  const c = [META.cur, ...META.list].find(x => x && x.planReq === reqId);
+  const c = reqId && [META.cur, ...META.list].find(x => x && x.planReq === reqId);
   if (!c) return;
   delete c.planReq;
   if (ok && text) { c.plan = text; c.planAt = nowIso(); if (c === META.cur && $("#mf_plan")) { $("#mf_plan").value = text; metaRefresh(); metaGraphics(c); } }
@@ -2272,11 +2289,49 @@ async function metaConn() {
        ${(a.problems || []).length ? `<ul>${a.problems.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
        <p class="meta">Checked ${esc(metaWhen(a.checked))}</p>`;
 }
+// Claude's answer to "Send to Asana": keep the subtask's address so the page can link to it and update it next time.
+function metaAsanaIn(reqId, ok, text) {
+  const c = reqId && [META.cur, ...META.list].find(x => x && x.asanaReq === reqId);
+  if (!c) return;
+  delete c.asanaReq;
+  const url = ok && ((text || "").match(/https:\/\/app\.asana\.com\/[^\s)>\]]+/) || [])[0];
+  if (url) { c.adRequest = url.replace(/[.,;]+$/, ""); c.adRequestAt = nowIso(); }
+  if (c === META.cur && $("#mf_sum")) metaRefresh();
+  metaQueue(c, 300);
+}
 async function metaPlanCheck(c) {
-  if (!c.planReq || (pending && pending.id === c.planReq)) return;
-  const r = await readJSON(`data/jobs/chat-${c.planReq}.json`);
-  if (r && r.finished) metaPlanIn(c.planReq, !!r.ok, r.summary);
-  else if (Date.now() - Date.parse(c.planAsked || 0) > 30 * 60000) { delete c.planReq; metaQueue(c, 300); }
+  for (const [key, asked, into] of [["planReq", "planAsked", metaPlanIn], ["asanaReq", "asanaAsked", metaAsanaIn]]) {
+    const id = c[key];
+    if (!id || (pending && pending.id === id)) continue;
+    const r = await readJSON(`data/jobs/chat-${id}.json`);
+    if (r && r.finished) into(id, !!r.ok, r.summary);
+    else if (Date.now() - Date.parse(c[asked] || 0) > 30 * 60000) { delete c[key]; metaQueue(c, 300); }
+  }
+}
+async function metaSend() {
+  const c = META.cur, note = $("#metaSendNote");
+  note.innerHTML = "";
+  if (!c.name.trim()) { note.innerHTML = `<div class="note wait">Give the campaign a name first.</div>`; return; }
+  if (!c.owner.trim()) { note.innerHTML = `<div class="note wait">Fill in “Set up by” in the brief first, so the task can be assigned.</div>`; return; }
+  if (pending || !BACKEND) return;
+  if (!c.start && !confirm("There's no start date in the brief, so the Asana task won't have a due date. Send it anyway?")) return;
+  const id = metaId(), text = (c.summaryEdit != null ? c.summaryEdit : metaSummary(c)).trim();
+  const message = `META AD REQUEST for Asana, from the Meta Ads page of AMP. Follow “Ad Request in Asana” in docs/meta-ads.md.
+Create or update ONE subtask in Asana and change nothing else, in Asana or anywhere.
+Campaign: ${c.name.trim()}
+Parent task: ${c.asana.trim() || "no link was given: find this campaign's parent task in the Marketing Content Calendar by its name"}
+Existing Ad Request: ${c.adRequest || "none known: look under the parent for a subtask whose name starts with “Ad Request”. If there is one, update it. Never make a second."}
+Name: Ad Request - ${c.name.trim()}
+Due date: ${c.start || "none: leave it empty"}
+Assignee: the teammate whose first name is ${c.owner.trim()} (if there isn't one clear match, leave it unassigned and say so)
+Description: everything below the line, exactly as written.
+If you can't find the parent task, create nothing and say so.
+Reply with one line: AD REQUEST: the subtask's web address, then who it's assigned to and its due date.
+-----
+${text}`;
+  c.asanaReq = id; c.asanaAsked = nowIso();
+  META_DIRTY.add(c); await metaSave(c);
+  if (!await ask("meta_asana", { id, message: message.slice(0, 6000) }) && c.asanaReq === id) { delete c.asanaReq; metaQueue(c, 300); }
 }
 async function metaAsk() {
   const c = META.cur;
@@ -2312,11 +2367,13 @@ $("#metaDoc").addEventListener("click", e => {
   if (cp) {
     const what = cp.dataset.mcopy;
     if (what === "tags" && !c.tagLocked) { c.tag = metaAutoTag(c); c.tagLocked = true; metaQueue(c, 1000); }
-    copyText(cp, what === "tags" ? metaTags(c) : what === "sum" ? metaSummary(c) : metaRequest(c, false));
+    copyText(cp, what === "tags" ? metaTags(c) : metaRequest(c, false));
     return;
   }
   if (e.target.closest("[data-retag]")) { c.tag = metaAutoTag(c); metaRefresh(); metaQueue(c, 1000); return; }
   if (e.target.closest("#metaAsk")) metaAsk();
+  if (e.target.closest("#metaSend")) metaSend();
+  if (e.target.closest("[data-sumreset]")) { delete c.summaryEdit; metaRefresh(); metaQueue(c, 1000); return; }
   const ck = e.target.closest("[data-metacheck]");
   if (ck && BACKEND) (async () => {
     ck.disabled = true; ck.textContent = "Checking… (about a minute)";
@@ -2387,7 +2444,8 @@ const HELP = {
     ["Fill in the brief", "The name, the landing page, the budget, the dates and who it's for. It saves by itself once it has a name."],
     ["Ask Claude for a plan", "Claude suggests the ad sets, the budget split and the words. It takes a couple of minutes. Change anything you like in the box."],
     ["Build it in Ads Manager", "Type your ad set names, then follow the nine steps. Tick each one as you go; steps 3 to 8 have a tick for every ad set."],
-    ["Publish, then copy the summary", "Tick “Published” once it's live, and paste the summary into the campaign's Asana task."] ],
+    ["Send it to Asana", "Check the summary, change anything you like, then press “Send to Asana”. Claude adds an “Ad Request” subtask to the campaign's task, due the day the ads start and assigned to you."],
+    ["Publish", "Tick “Published” once the ad is live, then press “Update it in Asana” so the task says so."] ],
     tip: "The yellow boxes are the spots where Meta switches things back on. AMP doesn't touch Meta: you build and publish the ad yourself." },
 };
 function showHelp() {
