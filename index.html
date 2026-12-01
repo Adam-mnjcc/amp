@@ -1104,6 +1104,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
 const PATCH_NOTES = [
   { date: "2026-12-01", changes: [
+    "**Tag all** on Add photos: one button tags every photo the SharePoint check found, where they are. Photo tagging also runs in the background now, so a big upload never holds up a post.",
     "**Live progress bar on Schedule post.** After you press it you see a real bar: waiting for Adam's computer (with a countdown to its next check), then each step as it happens (opening Sprout, adding photos and alt text, captions, tags, picking the time, posting, checking), how long since you sent it and when the last update came in.",
     "**Schedule all ready posts** (top of Posting Package): every ready post that isn't scheduled yet gets the next optimal time, one after another. Optimal times are now always **at least an hour apart** on each profile, so posts don't land on top of each other.",
     "**Mark as posted, one post at a time:** each ready post has its own button. Press it once that post has gone out and Claude completes just that post's task in Asana.",
@@ -1540,10 +1541,12 @@ async function loadUntagged(jobs) {
   if (!u) { $("#untagged").innerHTML = ""; return; }
   const when = new Date(u.scanned).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" });
   $("#untagged").innerHTML = !u.folders.length ? `<p class="meta">Last checked ${when}: everything in SharePoint is in Photo Finder.</p>`
-    : `<p class="meta">Last checked ${when}: ${u.untagged} photos in ${u.folders.length} folders aren't in Photo Finder yet.</p>` +
+    : `<p class="meta">Last checked ${when}: ${u.untagged} photos in ${u.folders.length} folders aren't in Photo Finder yet.</p>
+      <div style="margin:4px 0 10px"><button class="btn primary" data-tagall ${busy.has("all") ? "disabled" : ""}>${busy.has("all") ? "Tagging all of them…" : `Tag all ${u.untagged} photos`}</button>
+      <span class="meta"> one go, every folder below; Claude tags them where they are</span></div>` +
       u.folders.slice(0, 40).map((f, i) => {
         const label = (f.lib.includes("- 01 -") ? "Archive › " : "") + (f.folder || "(top folder)").split("/").join(" › ");
-        const on = busy.has(label);
+        const on = busy.has(label) || busy.has("all");
         return `<div class="sched" style="align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0">
           <span><b>${esc(label)}</b> · ${f.count} photo${f.count > 1 ? "s" : ""}</span>
           <button class="btn" data-tagfolder="${i}" ${on ? "disabled" : ""}>${on ? "Tagging…" : "Tag these"}</button></div>`;
@@ -1558,6 +1561,20 @@ $("#scanGo").addEventListener("click", async () => {
       requested: new Date().toISOString().replace(/\.\d+Z$/, "Z"), message: "" }, "Add photos: look for untagged photos in SharePoint");
     notifyAsk(); loadDropJobs();
   } catch (e) { $("#scanGo").disabled = false; $("#untagged").innerHTML = `<div class="note bad">Couldn't send that. Try again, or message Adam.</div>`; }
+});
+// Tag all (Adam 2026-12-01): one job with every untagged photo from the last check; tagged in place, 12 helpers at once
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-tagall]"); if (!b || !UNTAGGED || !UNTAGGED.folders.length) return;
+  const n = UNTAGGED.untagged;
+  if (!confirm(`Tag all ${n} photos in ${UNTAGGED.folders.length} folders? They stay where they are in SharePoint; Claude describes, tags and rates each one for Photo Finder. Big batches take a while (about 2 to 3 minutes per 100 photos).`)) return;
+  b.disabled = true; b.textContent = "Sending…";
+  const job = `existing--all--${Date.now().toString(36)}`;
+  try {
+    await putQueue(`data/photo-queue/${job}.json`, { job, kind: "existing", event: `All untagged SharePoint photos (${n})`, folder: "all", date: "",
+      files: UNTAGGED.folders.flatMap(f => f.files.map(path => ({ lib: f.lib, path }))), status: "queued",
+      requested: new Date().toISOString().replace(/\.\d+Z$/, "Z"), message: "" }, `Add photos: tag all ${n} untagged photos already in SharePoint`);
+    notifyAsk(); loadDropJobs();
+  } catch (err) { b.disabled = false; b.textContent = `Tag all ${n} photos`; alert("Couldn't send that. Try again, or message Adam."); }
 });
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-tagfolder]"); if (!b || !UNTAGGED) return;
