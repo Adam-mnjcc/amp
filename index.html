@@ -1041,6 +1041,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
 const PATCH_NOTES = [
   { date: "2026-12-01", changes: [
+    "**Add photos: photos already in SharePoint.** If you drop in a photo that's already in SharePoint, it isn't copied a second time (AMP checks the actual photo, not just the name). And if photos were put straight into SharePoint, press “Look for photos that aren't in Photo Finder yet”: it lists the folders, and “Tag these” tags them where they are, without copying anything.",
     "**New: Add photos.** Drop in photos from an event, pick the department and type the event name and date. AMP saves them to the SharePoint photo library at full size (in the right year, department and event folder), then Claude describes, tags and star-rates every photo so they show up in Photo Finder. The page tells you when they're in. It runs on Adam's computer (weekdays 9 am to 9 pm).",
     "**Big photo posts can now go out from AMP.** When a post has more than 10 photos (like a recap), or its notes say “Post directly”, “Schedule post” with **Post immediately** posts it straight to Instagram and the J's Facebook page instead of through Sprout. Every photo goes up full size and uncropped, with alt text on each one, and Facebook never shares it to the story. “Next optimal time slot” doesn't work for these posts, so pick Post immediately.",
   ] },
