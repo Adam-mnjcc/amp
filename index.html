@@ -1082,6 +1082,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
 const PATCH_NOTES = [
   { date: "2026-12-01", changes: [
+    "**Add photos uploads faster:** it now sends 6 photos at a time and saves them all together at the end (about 2 to 3 times faster than one by one). Still at full size, and if one photo hits a hiccup only that one is sent again.",
     "The “Lock” button is gone. AMP still remembers the passcode on your device like before.",
     "**Light and dark mode button.** The 🌙 / ☀️ button at the top switches AMP and Photo Finder between light and dark. It remembers your choice on each device (until you pick, it follows your device's setting). The home page cards also use more of the brand colours now: Community Teal, Jewish Life Blue, Fitness Blue, Aquatics Blue, Access & Inclusion Green, Children & Families Orange and Arts & Culture Purple, in the accessible shades from mnjcc.org.",
     "**Add photos: photos already in SharePoint.** If you drop in a photo that's already in SharePoint, it isn't copied a second time (AMP checks the actual photo, not just the name). And if photos were put straight into SharePoint, press “Look for photos that aren't in Photo Finder yet”: it lists the folders, and “Tag these” tags them where they are, without copying anything.",
@@ -1394,16 +1395,38 @@ $("#dropForm").addEventListener("submit", async e => {
     show(0);
     await dropBranch();
     await putQueue(qp, req, `Add photos: uploading ${files.length} for ${ev}`);
-    for (let i = 0; i < files.length; i++) {
-      const content = await fileB64(files[i]);
-      for (let tries = 0; ; tries++) {   // one commit at a time on the branch; GitHub says 409 if two land together
+    // Adam 2026-12-01: send several photos at once, then save them all in one go at the end.
+    // Each photo goes up as a git "blob" (6 at a time: enough to fill a connection without GitHub throttling or the
+    // tab holding hundreds of MB); then one tree + one commit put them all on the branch together.
+    const shas = new Array(files.length);
+    let next = 0, done = 0;
+    const sendOne = async i => {
+      for (let tries = 0; ; tries++) {
         try {
-          await gh("/contents/" + list[i].path.split("/").map(encodeURIComponent).join("/"),
-            { method: "PUT", body: { message: `Add photos: ${list[i].name}`, content, branch: DROP_BRANCH } });
-          break;
-        } catch (err) { if (tries >= 4 || !/409|422|5\d\d/.test(err.message)) throw err; await wait(1500 * (tries + 1)); }
+          const content = await fileB64(files[i]);
+          shas[i] = (await gh("/git/blobs", { method: "POST", body: { content, encoding: "base64" } })).sha;
+          return;
+        } catch (err) {   // a busy moment at GitHub: wait and try that one photo again
+          if (tries >= 5 || !/403|409|422|429|5\d\d|Failed to fetch|NetworkError/i.test(err.message)) throw err;
+          await wait(2000 * (tries + 1));
+        }
       }
-      show(i + 1);
+    };
+    await Promise.all(Array.from({ length: Math.min(6, files.length) }, async () => {
+      while (next < files.length) { const i = next++; await sendOne(i); show(++done); }
+    }));
+    msg.innerHTML = `<div class="note info">All ${files.length} photos sent. Saving them…<div class="prog"><i style="width:100%"></i></div></div>`;
+    for (let tries = 0; ; tries++) {   // another upload may have saved in between: then build on top of it
+      try {
+        const head = await gh(`/git/ref/heads/${DROP_BRANCH}`);
+        const base = await gh(`/git/commits/${head.object.sha}`);
+        const tree = await gh("/git/trees", { method: "POST", body: { base_tree: base.tree.sha,
+          tree: list.map((f, i) => ({ path: f.path, mode: "100644", type: "blob", sha: shas[i] })) } });
+        const commit = await gh("/git/commits", { method: "POST", body: { message: `Add photos: ${files.length} for ${ev}`,
+          tree: tree.sha, parents: [head.object.sha] } });
+        await gh(`/git/refs/heads/${DROP_BRANCH}`, { method: "PATCH", body: { sha: commit.sha } });
+        break;
+      } catch (err) { if (tries >= 4) throw err; await wait(1500 * (tries + 1)); }
     }
     req.status = "queued";
     await putQueue(qp, req, `Add photos: ${files.length} for ${ev} (queued)`);
