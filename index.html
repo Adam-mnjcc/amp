@@ -57,6 +57,15 @@
     color-scheme: dark;
   }
   .theme-btn { font-size: 17px; line-height: 1; padding: 6px 9px; }
+  /* Running now (Adam 2026-12-01): everything in progress, on every page and device */
+  #actBtn { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .actpanel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; width: min(380px, calc(100vw - 32px));
+    max-height: 70vh; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 8px; box-shadow: 0 12px 32px rgba(0,0,0,.25); }
+  .actitem { display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 8px; padding: 10px;
+    color: inherit; font: inherit; cursor: pointer; }
+  .actitem:hover, .actitem:focus-visible { background: var(--chip); }
+  .actitem .prog { margin-top: 6px; }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--text);
     font: 16px/1.5 Rubik, "Segoe UI", system-ui, -apple-system, sans-serif; }
@@ -334,6 +343,10 @@
       <button data-tab="notes">What's new</button>
     </nav>
     </div>
+      <div class="act" style="position:relative">
+        <button class="btn small" id="actBtn" type="button" hidden aria-haspopup="true" aria-expanded="false" aria-controls="actPanel"></button>
+        <div id="actPanel" class="actpanel" hidden></div>
+      </div>
       <button class="btn small theme-btn" id="themeBtn" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">🌙</button>
       <button class="btn small" id="helpBtn">? Help</button>    </div>
   </div>
@@ -426,7 +439,7 @@
       </div>
       <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" class="slowtag">
         <span><b>Slow tag</b> <span class="meta">one helper at a time instead of 12: uses Claude more slowly, takes longer</span></span></label>
-      <p class="meta" id="dropWhere" style="margin:8px 0 0">They go in SharePoint under 07 - Photos and Videos › year › department › event. Tagging runs on Adam's computer within a couple of minutes (weekdays 9 am to 9 pm). Stay on this page until the upload says it's done.</p>
+      <p class="meta" id="dropWhere" style="margin:8px 0 0">They go in SharePoint under 07 - Photos and Videos › year › department › event. Tagging runs on Adam's computer within a couple of minutes (weekdays 9 am to 9 pm). Stay on this page only while the photos upload; after that you can close it and follow it from any device.</p>
       <div id="dropMsg"></div>
     </form>
     <div class="card" style="padding:16px;margin:12px 0">
@@ -585,6 +598,7 @@ async function unlock(pass) {
   if (BACKEND) loadRegistry().then(() => { deepBox.render(); shortBox.render(); }).catch(() => {});
   renderJobs();
   if (pending && BACKEND) watchJob();
+  loadActivity();
 }
 function showApp() {
   $("#lock").classList.add("hidden"); $("#app").classList.remove("hidden");
@@ -984,7 +998,7 @@ function renderJobs() {
     const mine = pending && JOBS[pending.job].box === box, res = lastResult[box];
     const g = mine ? jobProgress() : null;
     $(box).innerHTML = mine ? `<div class="note info"><b>${JOBS[pending.job].doing}.</b>
-        You can use the other tools while you wait, but keep AMP open in this tab.
+        You can close AMP or switch devices: it shows under “⏳ running” at the top on every device, and you get a notification when it’s done.
         <div class="prog" role="progressbar" aria-label="Estimated progress"><i data-jobbar style="width:${g.pct}%"></i></div>
         <div class="progline"><span data-jobstage>${g.stage}</span><span data-jobleft>${g.left}</span></div>
         <button class="btn small" data-stopwait style="margin-top:8px">Stop waiting</button>
@@ -1005,6 +1019,7 @@ document.addEventListener("click", e => {
 });
 function finishJob(ok, text) {
   const job = pending.job, j = JOBS[job];
+  clearActive(`job-${job}${pending.id ? "-" + pending.id : ""}.json`);
   pending = null; session.del("amp.job");
   const DONE = { posts: "Posting package ready", posts_posted: "Posts marked as posted", stories_lauren: "Stories ready for Lauren",
     stories_posting: "Stories ready to post", stories_posted: "Stories marked as posted", stories_draft: "Your story drafts are in", chat: "Claude replied" };
@@ -1041,6 +1056,10 @@ async function ask(job, extra = {}) {
   try { if (!await startJob("prepare.yml", { job: j.via || job, date: pending.date, ...extra })) throw new Error("failed"); }
   catch (e) { finishJob(false, "Couldn't start that. Try again in a minute, or message Adam."); return true; }
   store.set(usedKey(), usedToday() + 1);
+  const asChat = job === "chat" || !!j.via;
+  markActive(`job-${job}${pending.id ? "-" + pending.id : ""}`, { cloud: true, job, date: pending.date, id: pending.id,
+    started: new Date(pending.start).toISOString().replace(/\.\d+Z$/, "Z"), usual: j.usual, label: j.doing.replace(/^Claude is /, "Claude: "),
+    page: j.kind || "chat", request: asChat ? `data/jobs/chat-${pending.id}.json` : `data/jobs/${job}.json` });
   watchJob();
   return true;
 }
@@ -1108,6 +1127,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
 const PATCH_NOTES = [
   { date: "2026-12-01", changes: [
+    "**⏳ Running now, on every device.** A button at the top shows everything in progress (photo tagging, posts being scheduled or posted, Yodeck jobs, Claude preparing posts or stories, Ask Claude) with a bar for each. Press one to go to its page. You don't have to keep AMP open: start something on your computer and follow it on your phone. You get one notification when each thing finishes, on any device with AMP open. The only thing that needs the page open is a photo upload while the files are going up.",
     "**Progress bar for photo tagging:** uploads, “Tag these” and “Tag all” now show a live bar with real counts (getting photos ready 40 of 186, tagged 60 of 186, adding them to Photo Finder). The folder's button shows the percentage too.",
     "**Slow tag** on Add photos: tick it to tag with one helper at a time instead of 12. It uses Claude more slowly (spread out rather than all at once) and takes longer. Works for uploads, “Tag these” and “Tag all”, and your choice is remembered on that device.",
     "**Tag all** on Add photos: one button tags every photo the SharePoint check found, where they are. Photo tagging also runs in the background now, so a big upload never holds up a post.",
@@ -1346,7 +1366,7 @@ async function showSched(box) {
   const prev = (window.__schedSeen = window.__schedSeen || {})[path];
   if (r && prev && prev !== r.status && !/queued|working/.test(r.status)) {
     const post = box.dataset.sched.replace(/\s*\(\d{4}-\d\d-\d\d\)$/, "");
-    notify(r.status === "done" ? (r.mode === "now" ? `Posted: ${post}` : `Scheduled: ${post}`) : `Didn't schedule: ${post}`, times || r.message || "");
+    /* the notification comes from Running now (loadActivity), once per device */
   }
   if (r) window.__schedSeen[path] = r.status;
   if (!r) box.innerHTML = schedForm();
@@ -1381,6 +1401,7 @@ document.addEventListener("click", async e => {
     let bin = ""; bytes.forEach(b => { bin += String.fromCharCode(b); });
     await gh("/contents/" + path.split("/").map(encodeURIComponent).join("/"), { method: "PUT",
       body: { message: `Schedule post: ${box.dataset.sched} (${mode === "now" ? "post immediately" : "next optimal time"})`, content: btoa(bin), branch: "main", ...(old ? { sha: old.sha } : {}) } });
+    markActive(path.split("/").pop().replace(/\.json$/, ""), { request: path, label: box.dataset.sched.replace(/\s*\(\d{4}-\d\d-\d\d\)$/, ""), page: "posts", of: 9 });
     loadSched(box.closest(".card") || box);
   } catch (err) { go.disabled = false; go.textContent = "Schedule post"; box.insertAdjacentHTML("afterbegin", `<div class="note bad" style="flex-basis:100%">Couldn't send that. Try again, or message Adam.</div>`); }
 });
@@ -1434,7 +1455,7 @@ function dropFolder() {
 }
 function dropWhere() {
   const folder = dropFolder();
-  if (folder) $("#dropWhere").textContent = `They'll go in SharePoint: 07 - Photos and Videos › ${folder.split("/").join(" › ")}. Tagging runs on Adam's computer within a couple of minutes (weekdays 9 am to 9 pm). Stay on this page until the upload says it's done.`;
+  if (folder) $("#dropWhere").textContent = `They'll go in SharePoint: 07 - Photos and Videos › ${folder.split("/").join(" › ")}. Tagging runs on Adam's computer within a couple of minutes (weekdays 9 am to 9 pm). Stay on this page only while the photos upload; after that you can close it and follow it from any device.`;
 }
 $("#dropZone").addEventListener("click", e => { if (e.target.id !== "dropFiles") $("#dropFiles").click(); });
 $("#dropZone").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#dropFiles").click(); } });
@@ -1492,12 +1513,13 @@ $("#dropForm").addEventListener("submit", async e => {
   const req = { job, event: ev, department: f.dept.value, date: f.date.value, folder, files: list, status: "uploading", speed: tagSpeed(),
     requested: new Date().toISOString().replace(/\.\d+Z$/, "Z"), message: "" };
   $("#dropGo").disabled = true;
-  const show = (i, extra = "") => { msg.innerHTML = `<div class="note info">Uploading ${i} of ${files.length} photos at full size. Stay on this page.${extra}
+  const show = (i, extra = "") => { msg.innerHTML = `<div class="note info">Uploading ${i} of ${files.length} photos at full size. Keep this page open until the upload finishes (the photos are going up from this device); after that you can close it.${extra}
     <div class="prog" role="progressbar" aria-valuenow="${i}" aria-valuemax="${files.length}"><i style="width:${Math.max(3, 100 * i / files.length)}%"></i></div></div>`; };
   try {
     show(0);
     await dropBranch();
     await putQueue(qp, req, `Add photos: uploading ${files.length} for ${ev}`);
+    markActive(job, { request: qp, label: `Photos: ${ev} (${files.length})`, page: "addphotos" });
     // Adam 2026-12-01: send several photos at once, then save them all in one go at the end.
     // Each photo goes up as a git "blob" (6 at a time: enough to fill a connection without GitHub throttling or the
     // tab holding hundreds of MB); then one tree + one commit put them all on the branch together.
@@ -1585,6 +1607,7 @@ $("#scanGo").addEventListener("click", async () => {
   try {
     await putQueue(`data/photo-queue/${job}.json`, { job, kind: "scan", event: "SharePoint check", files: [], status: "queued",
       requested: new Date().toISOString().replace(/\.\d+Z$/, "Z"), message: "" }, "Add photos: look for untagged photos in SharePoint");
+    markActive(job, { request: `data/photo-queue/${job}.json`, label: "Checking SharePoint for untagged photos", page: "addphotos" });
     notifyAsk(); loadDropJobs();
   } catch (e) { $("#scanGo").disabled = false; $("#untagged").innerHTML = `<div class="note bad">Couldn't send that. Try again, or message Adam.</div>`; }
 });
@@ -1599,6 +1622,7 @@ document.addEventListener("click", async e => {
     await putQueue(`data/photo-queue/${job}.json`, { job, kind: "existing", event: `All untagged SharePoint photos (${n})`, folder: "all", date: "", speed: tagSpeed(),
       files: UNTAGGED.folders.flatMap(f => f.files.map(path => ({ lib: f.lib, path }))), status: "queued",
       requested: new Date().toISOString().replace(/\.\d+Z$/, "Z"), message: "" }, `Add photos: tag all ${n} untagged photos already in SharePoint`);
+    markActive(job, { request: `data/photo-queue/${job}.json`, label: `Tagging all ${n} SharePoint photos`, page: "addphotos" });
     notifyAsk(); loadDropJobs();
   } catch (err) { b.disabled = false; b.textContent = `Tag all ${n} photos`; alert("Couldn't send that. Try again, or message Adam."); }
 });
@@ -1613,6 +1637,7 @@ document.addEventListener("click", async e => {
     await putQueue(`data/photo-queue/${job}.json`, { job, kind: "existing", event: ev, folder: label, date: "", speed: tagSpeed(),
       files: f.files.map(path => ({ lib: f.lib, path })), status: "queued", requested: new Date().toISOString().replace(/\.\d+Z$/, "Z"), message: "" },
       `Add photos: tag ${f.count} already in SharePoint (${ev})`);
+    markActive(job, { request: `data/photo-queue/${job}.json`, label: `Tagging: ${ev} (${f.count})`, page: "addphotos" });
     notifyAsk(); loadDropJobs();
   } catch (err) { b.disabled = false; b.textContent = "Tag these"; }
 });
@@ -1630,7 +1655,7 @@ async function loadDropJobs() {
   const seen = window.__dropSeen = window.__dropSeen || {};
   const label = { uploading: ["info", "Uploading"], queued: ["info", "Waiting for Adam's computer"], working: ["info", "Claude is tagging"],
     done: ["good", "In Photo Finder"], failed: ["bad", "Didn't work"] };
-  jobs.forEach(j => { if (seen[j.job] && seen[j.job] !== j.status && /done|failed/.test(j.status)) notify(j.status === "done" ? `Photos ready: ${j.event}` : `Photos didn't go in: ${j.event}`, j.message || ""); seen[j.job] = j.status; });
+  jobs.forEach(j => { seen[j.job] = j.status; });   // the notification comes from Running now (loadActivity)
   // live progress for jobs that are waiting or working (Adam 2026-12-01): data/progress/<job>.json, written by drop.py
   const progs = {};
   await Promise.all(jobs.filter(j => /queued|working/.test(j.status)).map(async j => { progs[j.job] = await readJSON(`data/progress/${j.job}.json`); }));
@@ -1645,6 +1670,94 @@ async function loadDropJobs() {
   clearTimeout(dropTimer);
   if (jobs.some(j => /uploading|queued|working/.test(j.status)) && TAB === "addphotos") dropTimer = setTimeout(loadDropJobs, 8000);   // live progress
 }
+
+/* ---------- Running now (Adam 2026-12-01: "I should be able to see progress from any device without leaving it open").
+   Every request also gets data/progress/<name>.json (label, page, request file). Adam's PC updates it as it works
+   (tools/progress.py, drop.py). Any device lists that folder, checks each request's status, shows what's still going,
+   notifies when something finishes and deletes the record once it's done, so the folder only holds live work. ---------- */
+const nowIso = () => new Date().toISOString().replace(/\.\d+Z$/, "Z");
+async function markActive(name, info) {
+  try { await putRepo(`data/progress/${name}.json`, JSON.stringify({ step: 0, of: 100, text: "Sent", at: nowIso(), started: nowIso(), ...info }, null, 1) + "\n", `Running: ${info.label}`); } catch (e) { /* the request itself still went */ }
+  loadActivity();
+}
+async function clearActive(file, sha) {
+  try {
+    if (!sha) sha = (await gh(repoPath(`data/progress/${file}`))).sha;
+    await gh("/contents/data/progress/" + encodeURIComponent(file), { method: "DELETE", body: { message: `Done: ${file}`, sha, branch: "main" } });
+  } catch (e) { /* another device got there first */ }
+}
+const PAGE_NAME = { posts: "Posting Package", addphotos: "Add photos", yodeck: "Yodeck", stories: "Story Maker", chat: "Ask Claude" };
+let ACT = [], actTimer = null;
+function actNotify(file, p, ok, text) {   // once per device per finished job
+  const k = "amp.done." + file + (p.started || p.at);
+  if (store.get(k)) return;
+  store.set(k, "1");
+  notify(ok ? `Done: ${p.label}` : `Didn't work: ${p.label}`, text || "");
+}
+async function loadActivity() {
+  if (!BACKEND) return;
+  clearTimeout(actTimer);
+  let files = [];
+  try { files = (await gh(repoPath("data/progress"))).filter(f => f.name.endsWith(".json")); } catch (e) { files = []; }
+  const items = [];
+  await Promise.all(files.map(async f => {
+    const p = await readJSON("data/progress/" + f.name);
+    if (!p) return;
+    const age = Date.now() - Date.parse(p.at || p.started || 0), started = Date.parse(p.started || p.at);
+    if (p.cloud) {   // a Prepare / Ask Claude job: done when its result file is newer than the start
+      const r = await readJSON(p.request);
+      const done = r && Date.parse(r.finished) > started - 60000;
+      if (done) actNotify(f.name, p, !!r.ok, r.summary);
+      if (done || Date.now() - started > 30 * 60000) { clearActive(f.name, f.sha); return; }
+      const secs = (Date.now() - started) / 1000;
+      items.push({ f, p, cloud: true, pct: Math.round(Math.min(96, 100 * (1 - Math.exp(-2.3 * secs / (p.usual || 120))))), text: "Claude is working on it" });
+      return;
+    }
+    const reqPath = p.request || (await readJSON("data/sprout-queue/" + f.name) ? "data/sprout-queue/" + f.name : "data/photo-queue/" + f.name);
+    const r = await readJSON(reqPath);
+    if (!r) { if (age > 864e5) clearActive(f.name, f.sha); return; }
+    if (/done|failed|needs_login/.test(r.status)) {
+      actNotify(f.name, { ...p, label: p.label || r.post || r.event || r.name || f.name.replace(/\.json$/, "") }, r.status === "done", r.message);
+      clearActive(f.name, f.sha); return;
+    }
+    if (age > 2 * 864e5) { clearActive(f.name, f.sha); return; }   // nothing has moved for two days
+    const fresh = p.at && r.requested && Date.parse(p.at) >= Date.parse(r.requested) && p.step > 0;
+    const pct = fresh ? Math.round(100 * p.step / (p.of || 100)) : r.status === "working" ? 5 : 2;
+    const text = fresh ? p.text : r.status === "working" ? "Adam's computer is on it"
+      : r.status === "uploading" ? "Uploading from the browser" : `Waiting for Adam's computer (checks every 2 minutes, weekdays 9 am to 9 pm)`;
+    items.push({ f, p: { ...p, label: p.label || r.post || r.event || r.name || r.kind }, r, pct, text,
+      page: p.page || (reqPath.includes("photo-queue") ? "addphotos" : reqPath.includes("yodeck") ? "yodeck" : "posts") });
+  }));
+  ACT = items.sort((a, b) => Date.parse(a.p.started || a.p.at) - Date.parse(b.p.started || b.p.at));
+  renderActivity();
+  // a Prepare / Ask Claude job started on another device: follow it here too
+  const c = ACT.find(x => x.cloud);
+  if (c && !pending && JOBS[c.p.job]) {
+    pending = { job: c.p.job, date: c.p.date, start: Date.parse(c.p.started), id: c.p.id || "" };
+    session.set("amp.job", JSON.stringify(pending)); watchJob();
+  }
+  actTimer = setTimeout(loadActivity, ACT.length ? 15000 : 60000);
+}
+function renderActivity() {
+  const b = $("#actBtn");
+  b.hidden = !ACT.length;
+  b.textContent = `⏳ ${ACT.length} running`;
+  $("#actPanel").innerHTML = `<div class="meta" style="padding:4px 10px 8px">Running on Adam's computer or in Claude. You can close AMP: this list is the same on every device.</div>` +
+    ACT.map((x, i) => `<button class="actitem" data-act="${i}"><b>${esc(x.p.label || "Request")}</b>
+      <span class="meta"> · ${esc(PAGE_NAME[x.page || x.p.page] || "")}</span>
+      <div class="prog" role="progressbar" aria-valuenow="${x.pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.max(3, x.pct)}%"></i></div>
+      <div class="meta" style="margin-top:4px">${x.pct}% · ${esc(x.text)} · started ${since(x.p.started || x.p.at)} ago</div></button>`).join("");
+}
+$("#actBtn").addEventListener("click", e => {
+  e.stopPropagation();
+  const open = $("#actPanel").hidden;
+  $("#actPanel").hidden = !open; $("#actBtn").setAttribute("aria-expanded", open ? "true" : "false");
+});
+document.addEventListener("click", e => {
+  const it = e.target.closest("[data-act]");
+  if (it) { const x = ACT[+it.dataset.act]; $("#actPanel").hidden = true; if (x) showTab(x.page || x.p.page || "home"); return; }
+  if (!e.target.closest(".act")) $("#actPanel").hidden = true;
+});
 
 /* ---------- Schedule all (Adam 2026-12-01): every ready post not yet scheduled, at the next optimal times, in order.
    One request per post, written in page order; Adam's PC does them one at a time, so each one sees the times the
@@ -1669,6 +1782,7 @@ $("#schedAll").addEventListener("click", async () => {
       const req = { date: box.dataset.day, post: box.dataset.sched, mode: "optimal", status: "queued", batch, order: k + 1,
         requested: new Date(Date.now() + k * 1000).toISOString().replace(/\.\d+Z$/, "Z"), message: "", ack };
       await putQueue(path, req, `Schedule all: ${box.dataset.sched} (${k + 1} of ${todo.length}, next optimal time)`);
+      markActive(path.split("/").pop().replace(/\.json$/, ""), { request: path, label: box.dataset.sched.replace(/\s*\(\d{4}-\d\d-\d\d\)$/, ""), page: "posts", of: 9 });
     }
     logAck({ ...ack, kind: "schedule_all", posts: todo.map(t => t.box.dataset.sched), mode: "optimal" });
     notifyAsk();
@@ -1719,7 +1833,7 @@ async function showYodeckJobs() {
     if (before && before !== j.status && !/queued|working/.test(j.status)) {
       const what = j.kind === "missing" ? "Missing Yodecks checked" : j.kind === "inventory" ? "Yodeck list refreshed"
         : j.kind === "remove_expired" ? "Expired Yodecks removed" : `On the screens: ${j.name || "your graphic"}`;
-      notify(j.status === "done" ? what : "Yodeck: that didn't work", j.message || "");
+      void what;   // the notification comes from Running now (loadActivity), once per device
     }
     seen[j.id] = j.status;
   }
@@ -1737,6 +1851,7 @@ async function queueYodeck(req) {
   const id = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14) + "-" + Math.random().toString(36).slice(2, 6);
   const job = { id, status: "queued", requested: new Date().toISOString().replace(/\.\d+Z$/, "Z"), message: "", ...req };
   await putRepo(`data/yodeck-queue/${id}.json`, JSON.stringify(job, null, 2) + "\n", `Yodeck: ${req.kind}${req.name ? " " + req.name : ""}`);
+  markActive(id, { request: `data/yodeck-queue/${id}.json`, label: `Yodeck: ${req.name || { missing: "look for missing Yodecks", inventory: "refresh the list", remove_expired: "remove expired items" }[req.kind] || req.kind}`, page: "yodeck" });
   return id;
 }
 document.addEventListener("click", async e => {
