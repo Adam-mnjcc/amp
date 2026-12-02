@@ -766,7 +766,8 @@ const CHANNELS = [
   { id: "other", label: "Other" },
 ];
 const SHORT_DOMAIN = "mnjcc.s.gy";
-const picked = new Set((store.get("amp.channels") || "instagram,facebook").split(",").filter(c => CHANNELS.some(x => x.id === c)));
+// Nothing is picked to start with, on every visit (Adam 2026-12-02): the person chooses each time.
+const picked = new Set();
 let otherName = store.get("amp.other") || "";
 // The formats that are switched on, with "Other" turned into whatever the person typed.
 const activeFormats = () => CHANNELS.filter(ch => picked.has(ch.id)).map(ch => ch.id !== "other" ? { ...ch, send: ch.id }
@@ -776,6 +777,7 @@ const slugify = s => s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").r
 const sameDest = (a, b) => a.replace(/\/$/, "") === b.replace(/\/$/, "");
 
 // target() -> { url, title } or null. The box keeps its own campaign name once the person edits it.
+// With `wait` set (what is still missing, in plain words) the whole box still shows, but nothing can be made yet.
 function makeShortBox(root, target) {
   let busy = false, failed = false, slug = "", touched = false, lastTitle = null;
   function render() {
@@ -805,21 +807,21 @@ function makeShortBox(root, target) {
       if (r && !clash && r.short) state = `<span class="badge ok">Ready</span> ${copyBtn(r.short)}`;
       else if (clash) state = `<span class="badge wait">Name taken</span>`;
       return { id: ch.send, missing: !(r && !clash && r.short), clash: !!clash,
-        html: `<tr><td>${ch.label}</td><td><code>${esc(`${SHORT_DOMAIN}/${path}`)}</code></td><td style="text-align:right">${state}</td></tr>` };
+        html: `<tr><td>${ch.label}</td><td><code>${esc(`${SHORT_DOMAIN}/${s ? path : "…-" + ch.suffix}`)}</code></td><td style="text-align:right">${t.wait ? "" : state}</td></tr>` };
     });
     root.querySelector(".short").innerHTML = rows.map(r => r.html).join("");
     const todo = rows.filter(r => r.missing && !r.clash), clash = rows.some(r => r.clash), go = root.querySelector("[data-go]");
     go.dataset.channels = todo.map(r => r.id).join(",");
-    go.textContent = busy ? "Making your links…" : needOther ? "Say what the other format is" : !rows.length ? "Pick at least one format" : !s ? "Add a short link name"
+    go.textContent = busy ? "Making your links…" : t.wait ? t.wait : needOther ? "Say what the other format is" : !rows.length ? "Pick at least one format" : !s ? "Add a short link name"
       : todo.length ? `Generate ${todo.length} short link${todo.length > 1 ? "s" : ""}` : "All short links are ready";
-    go.disabled = busy || needOther || !rows.length || !s || !todo.length || !BACKEND;
+    go.disabled = busy || !!t.wait || needOther || !rows.length || !s || !todo.length || !BACKEND;
     root.querySelector("[data-note]").innerHTML = busy ? `<div class="note info">Making your links. This takes about 20 seconds; stay on this page.<div class="prog auto" role="progressbar" aria-label="Estimated progress"><i></i></div></div>`
       : failed ? `<div class="note bad">That didn't work. Try again in a minute, or message Adam.</div>`
-      : clash ? `<div class="note bad">A short link with this name already points somewhere else. Change the short link name.</div>` : "";
+      : clash && !t.wait ? `<div class="note bad">A short link with this name already points somewhere else. Change the short link name.</div>` : "";
   }
   async function generate() {
     const t = target(), channels = root.querySelector("[data-go]").dataset.channels.split(",").filter(Boolean), s = slugify(slug);
-    if (!t || !channels.length || !s || busy) return;
+    if (!t || t.wait || !channels.length || !s || busy) return;
     busy = true; failed = false; table();
     try {
       const ok = await startJob("shortlinks.yml", { request: JSON.stringify({ slug: s, title: t.title, url: t.url, channels }) });
@@ -834,7 +836,6 @@ function makeShortBox(root, target) {
     const c = e.target.closest("[data-ch]");
     if (c) {
       picked.has(c.dataset.ch) ? picked.delete(c.dataset.ch) : picked.add(c.dataset.ch);
-      store.set("amp.channels", [...picked].join(","));
       c.classList.toggle("on", picked.has(c.dataset.ch)); c.setAttribute("aria-pressed", picked.has(c.dataset.ch));
       const o = root.querySelector("[data-other]"); o.classList.toggle("hidden", !picked.has("other"));
       if (c.dataset.ch === "other" && picked.has("other")) o.focus();
@@ -852,13 +853,12 @@ function makeShortBox(root, target) {
 const validUrl = u => { try { const x = new URL(u); return x.protocol === "https:" && x.hostname.includes("."); } catch { return false; } };
 const shortBox = makeShortBox($("#sBox"), () => {
   const url = $("#sUrl").value.trim(), title = $("#sTitle").value.trim();
-  return validUrl(url) && title ? { url, title } : null;
+  // The whole menu is always on the page (Adam 2026-12-02); `wait` says what is still missing.
+  const wait = !url ? "Paste the web address first" : !validUrl(url) ? "The web address should start with https://" : !title ? "Say what it's for first" : "";
+  return { url, title, wait };
 });
-["#sUrl", "#sTitle"].forEach(s => $(s).addEventListener("input", () => {
-  const url = $("#sUrl").value.trim();
-  shortBox.render();
-  if (!$("#sBox").innerHTML) $("#sBox").innerHTML = `<div class="note info">${url && !validUrl(url) ? "That doesn't look like a full web address. It should start with https://" : "Fill in both boxes above to continue."}</div>`;
-}));
+["#sUrl", "#sTitle"].forEach(s => $(s).addEventListener("input", () => shortBox.render()));
+shortBox.render();
 
 /* ---------- Deep Link Finder ---------- */
 let cat = "", sel = null, open = new Set();
@@ -1178,6 +1178,8 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
 const PATCH_NOTES = [
   { date: "2026-12-02", changes: [
+    "**Short Link Maker: everything is on the page from the start.** The formats, the short link name and the Generate button now show as soon as you open the page, instead of appearing once you start typing. The button tells you what is still missing.",
+    "Short links: no format is picked for you any more, here or in Deep Link Finder. Tap the ones you need each time.",
     "**Claude now reads everything in Asana before it writes.** For every post, story and ad, Claude opens the main task, every task under it and every comment on each one, however old. A time or link fixed in a comment on another task is no longer missed. It can take a little longer. “Sources in Asana” under each post now says how many tasks and comments were read.",
     "Scheduling posts and the Yodeck checks now use Claude's most careful model, the same one that prepares posts and stories.",
   ]},
@@ -2747,7 +2749,7 @@ const HELP = {
   short: { title: "Short Link Maker", lead: "Short links for any web page that isn't a registration page.", steps: [
     ["Paste the web address", "The full address, starting with https://"],
     ["Say what it's for", "A few words, like “Chanukah party tickets”. This names the short link."],
-    ["Pick the formats", "Tap each format it's for. Each one gets its own link, so you can see which one people clicked. Use Other for anything not listed."],
+    ["Pick the formats", "Tap each format it's for. None is picked to start with. Each one gets its own link, so you can see which one people clicked. Use Other for anything not listed."],
     ["Press Generate, then Copy", "It takes about 20 seconds."] ],
     tip: "For program registration, use Deep Link Finder instead. It finds the address for you." },
   notes: { title: "What's new", lead: "Every change to AMP, newest first.", steps: [
