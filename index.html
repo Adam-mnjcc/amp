@@ -1325,6 +1325,7 @@ const PATCH_NOTES = [
   { date: "2026-12-02", changes: [
     "**Posting Package: choose where each post goes.** Tick Facebook, Instagram or LinkedIn before you press Schedule post. LinkedIn copy is written only when you press **Request LinkedIn copy** on a post.",
     "**Schedule all now suggests an order.** Claude looks at the Instagram grid so two similar posts (two recaps, two Jewish Life posts) don't sit side by side. Drag the posts to change the order before anything is scheduled. Posts always go out in the order you send them, one at a time.",
+    "**Schedule all no longer stops after the first post.** If a save collides with something else being saved, AMP now tries again by itself.",
     "**“Running” at the top is fixed:** a job you just started shows there straight away, and the button hides when nothing is running.",
     "**Pages start blank, with a History tab.** Posting Package, Story Maker, Yodeck, Meta Ads and Add photos no longer open on the last thing that was done. Today's posts and stories only show once they've been prepared today; earlier work is under **History**.",
     "**New: Accountability log page** in the menu. It lists every action Claude ran and who signed off, and you can filter by type and by name. “What's new” is now its own button at the top.",
@@ -2283,7 +2284,7 @@ async function sendOrder(btn) {
       const req = { date: day, post: t.name, mode: "optimal", networks: t.networks, status: "queued", batch, order: k + 1,
         requested: new Date(Date.now() + k * 1000).toISOString().replace(/\.\d+Z$/, "Z"), message: "", ack };
       await putQueue(path, req, `Schedule all: ${t.name} (${k + 1} of ${todo.length}, ${netList(t.networks)}, next optimal time)`.slice(0, 160));
-      markActive(path.split("/").pop().replace(/\.json$/, ""), { request: path, label: shortName(t.name), page: "posts", of: 9 });
+      await markActive(path.split("/").pop().replace(/\.json$/, ""), { request: path, label: shortName(t.name), page: "posts", of: 9 });   // one save at a time
     }
     logAck({ ...ack, kind: "schedule_all", posts: todo.map(t => t.name), mode: "optimal" });
     notifyAsk();
@@ -2298,11 +2299,20 @@ async function sendOrder(btn) {
 
 /* ---------- Yodeck: list, missing, requests (data/yodeck*.json, run by the AMP worker on Adam's PC) ---------- */
 async function putRepo(path, content, message) {
-  let sha; try { sha = (await gh(repoPath(path))).sha; } catch (e) { if (!/404/.test(e.message)) throw e; }
   const bytes = typeof content === "string" ? new TextEncoder().encode(content) : content;
   let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-  await gh("/contents/" + path.split("/").map(encodeURIComponent).join("/"), { method: "PUT",
-    body: { message, content: btoa(bin), branch: "main", ...(sha ? { sha } : {}) } });
+  // GitHub refuses a save (409) when something else is saved at the same moment: another request from this page, or
+  // Adam's PC writing progress. That stopped "Schedule all" after its first post (2026-12-02). So: wait and try again.
+  for (let tries = 0; ; tries++) {
+    try {
+      let sha; try { sha = (await gh(repoPath(path))).sha; } catch (e) { if (!/404/.test(e.message)) throw e; }
+      return await gh("/contents/" + path.split("/").map(encodeURIComponent).join("/"), { method: "PUT",
+        body: { message, content: btoa(bin), branch: "main", ...(sha ? { sha } : {}) } });
+    } catch (e) {
+      if (tries >= 4 || !/GitHub (409|422|5\d\d)/.test(e.message)) throw e;
+      await wait(700 * (tries + 1) + Math.random() * 500);
+    }
+  }
 }
 const readJSON = async path => { try { return JSON.parse(await gh(repoPath(path), { raw: "text" })); } catch (e) { return null; } };
 const fmtDay = d => d ? new Date(d + "T12:00").toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : "";
