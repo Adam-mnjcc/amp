@@ -60,6 +60,7 @@ try { if (localStorage.getItem("mnjcc_photo_pass") || sessionStorage.getItem("am
   }
   .theme-btn { font-size: 17px; line-height: 1; padding: 6px 9px; }
   /* Running now (Adam 2026-12-01): everything in progress, on every page and device */
+  #actBtn[hidden], #actPanel[hidden] { display: none; }   /* .btn's own display showed "0 running" */
   #actBtn { border-color: var(--accent); color: var(--accent); font-weight: 600; }
   .actpanel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; width: min(380px, calc(100vw - 32px));
     max-height: 70vh; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px;
@@ -1324,6 +1325,7 @@ const PATCH_NOTES = [
   { date: "2026-12-02", changes: [
     "**Posting Package: choose where each post goes.** Tick Facebook, Instagram or LinkedIn before you press Schedule post. LinkedIn copy is written only when you press **Request LinkedIn copy** on a post.",
     "**Schedule all now suggests an order.** Claude looks at the Instagram grid so two similar posts (two recaps, two Jewish Life posts) don't sit side by side. Drag the posts to change the order before anything is scheduled. Posts always go out in the order you send them, one at a time.",
+    "**“Running” at the top is fixed:** a job you just started shows there straight away, and the button hides when nothing is running.",
     "**Pages start blank, with a History tab.** Posting Package, Story Maker, Yodeck, Meta Ads and Add photos no longer open on the last thing that was done. Today's posts and stories only show once they've been prepared today; earlier work is under **History**.",
     "**New: Accountability log page** in the menu. It lists every action Claude ran and who signed off, and you can filter by type and by name. “What's new” is now its own button at the top.",
     "**Yodeck checks itself every weekday at 9 am:** what's on the screens, what has expired and what's approved in Asana but not up yet. Old notes on that page are now under History.",
@@ -2012,11 +2014,19 @@ async function loadDropJobs() {
    (tools/progress.py, drop.py). Any device lists that folder, checks each request's status, shows what's still going,
    notifies when something finishes and deletes the record once it's done, so the folder only holds live work. ---------- */
 const nowIso = () => new Date().toISOString().replace(/\.\d+Z$/, "Z");
+// What this device just started. GitHub's folder listing can lag a few seconds behind a new file (it showed
+// "0 running" for up to a minute, 2026-12-02), so these count as running straight away, until the listing has them.
+const JUST_SENT = {};
 async function markActive(name, info) {
-  try { await putRepo(`data/progress/${name}.json`, JSON.stringify({ step: 0, of: 100, text: "Sent", at: nowIso(), started: nowIso(), ...info }, null, 1) + "\n", `Running: ${info.label}`); } catch (e) { /* the request itself still went */ }
+  const rec = { step: 0, of: 100, text: "Sent", at: nowIso(), started: nowIso(), ...info };
+  JUST_SENT[name + ".json"] = rec;
+  loadActivity();
+  try { await putRepo(`data/progress/${name}.json`, JSON.stringify(rec, null, 1) + "\n", `Running: ${info.label}`); } catch (e) { /* the request itself still went */ }
   loadActivity();
 }
 async function clearActive(file, sha) {
+  delete JUST_SENT[file];
+  if (ACT.some(x => x.f.name === file)) { ACT = ACT.filter(x => x.f.name !== file); renderActivity(); }
   try {
     if (!sha) sha = (await gh(repoPath(`data/progress/${file}`))).sha;
     await gh("/contents/data/progress/" + encodeURIComponent(file), { method: "DELETE", body: { message: `Done: ${file}`, sha, branch: "main" } });
@@ -2035,9 +2045,13 @@ async function loadActivity() {
   clearTimeout(actTimer);
   let files = [];
   try { files = (await gh(repoPath("data/progress"))).filter(f => f.name.endsWith(".json")); } catch (e) { files = []; }
+  for (const name of Object.keys(JUST_SENT)) {
+    if (files.some(f => f.name === name) || Date.now() - Date.parse(JUST_SENT[name].started) > 5 * 60000) delete JUST_SENT[name];
+    else files.push({ name, local: JUST_SENT[name] });
+  }
   const items = [];
   await Promise.all(files.map(async f => {
-    const p = await readJSON("data/progress/" + f.name);
+    const p = f.local || await readJSON("data/progress/" + f.name);
     if (!p) return;
     const age = Date.now() - Date.parse(p.at || p.started || 0), started = Date.parse(p.started || p.at);
     if (p.cloud) {   // a Prepare / Ask Claude job: done when its result file is newer than the start
@@ -2072,7 +2086,7 @@ async function loadActivity() {
     pending = { job: c.p.job, date: c.p.date, start: Date.parse(c.p.started), id: c.p.id || "" };
     session.set("amp.job", JSON.stringify(pending)); watchJob();
   }
-  actTimer = setTimeout(loadActivity, ACT.length ? 15000 : 60000);
+  actTimer = setTimeout(loadActivity, ACT.length || pending ? 15000 : 60000);
 }
 function renderActivity() {
   const b = $("#actBtn");
