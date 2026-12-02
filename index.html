@@ -881,40 +881,84 @@ function windowOf(s) {
   return { k: "ok", text: "Open now" };
 }
 const season = /\s*[-–]\s*(winter|spring|summer|fall)\s+\d{4}\b/i;
+/* Search (Adam 2026-12-02: forgiving). Capitals, accents and punctuation don't matter, small words are skipped and a
+   small typo still matches. When nothing has every word, the closest matches show instead, with rare words
+   ("arendt") counting for more than common ones ("film"). */
+const tokens = t => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean);
+const SMALL = new Set("the a an and or of at for in on to with by is its our".split(" "));
+let VOCAB = [];
 function index() {
+  const vocab = new Set();
+  const tk = t => { const set = new Set(tokens(t)); set.forEach(w => vocab.add(w)); return set; };
   LINKS.courses.forEach((c, i) => {
     const p = LINKS.programs[c.p];
     c.i = i;
-    c.head = [c.n, p.n, p.cat].join(" ").toLowerCase();
-    c.s.forEach(s => { s.text = s.n.toLowerCase(); s.o.forEach(o => { o.text = o.n.toLowerCase(); }); });
+    c.tk = tk([c.n, p.n, p.cat].join(" "));
+    c.s.forEach(s => { s.tk = tk(s.n); s.o.forEach(o => { o.tk = tk(o.n); }); });
   });
+  VOCAB = [...vocab];
+}
+// Every word in the report that a typed word could mean: it's inside the word, or one or two letters off.
+function meanings(w) {
+  const near = w.length >= 8 ? 2 : w.length >= 5 ? 1 : 0;
+  return new Set(VOCAB.filter(v => v.includes(w) || (near && v.length >= 4 && Math.abs(v.length - w.length) <= near && editDistance(w, v) <= near)));
 }
 function search() {
-  const words = $("#q").value.toLowerCase().split(/\s+/).filter(Boolean);
+  let words = [...new Set(tokens($("#q").value))];
+  if (words.some(w => !SMALL.has(w))) words = words.filter(w => !SMALL.has(w));
+  const inCat = c => !cat || LINKS.programs[c.p].cat.split(", ").includes(cat);
+  const courses = LINKS.courses.filter(inCat);
+  if (!words.length) return courses.map(c => ({ c, hit: null })).sort((a, b) => a.c.n.localeCompare(b.c.n));
+  const mean = words.map(meanings);
+  // which typed words a piece of text has, as bits
+  const bits = tk => mean.reduce((m, set, i) => { for (const t of tk) if (set.has(t)) return m | (1 << i); return m; }, 0);
+  const full = (1 << words.length) - 1;
+  const rows = courses.map(c => ({ c, head: bits(c.tk), s: c.s.map(s => ({ own: bits(s.tk), o: s.o.map(o => bits(o.tk)) })) }));
+  // 1. everything typed is there
   const out = [];
-  for (const c of LINKS.courses) {
-    const p = LINKS.programs[c.p];
-    if (cat && !p.cat.split(", ").includes(cat)) continue;
-    if (!words.length) { out.push({ c, hit: null }); continue; }
-    const all = t => words.every(w => t.includes(w));
-    if (all(c.head)) { out.push({ c, hit: null, rank: c.n.toLowerCase().startsWith(words[0]) ? 0 : 1 }); continue; }
-    // otherwise match inside sessions/options, keeping the course words as context
+  for (const r of rows) {
+    if (r.head === full) { out.push({ c: r.c, hit: null, rank: tokens(r.c.n)[0] === words[0] ? 0 : 1 }); continue; }
     const hit = new Set();
-    c.s.forEach((s, si) => {
-      if (all(c.head + " " + s.text)) hit.add(si + "");
-      s.o.forEach((o, oi) => { if (all(c.head + " " + s.text + " " + o.text)) { hit.add(si + ""); hit.add(si + "." + oi); } });
+    r.s.forEach((x, si) => {
+      if ((r.head | x.own) === full) hit.add(si + "");
+      x.o.forEach((ob, oi) => { if ((r.head | x.own | ob) === full) { hit.add(si + ""); hit.add(si + "." + oi); } });
     });
-    if (hit.size) out.push({ c, hit, rank: 2 });
+    if (hit.size) out.push({ c: r.c, hit, rank: 2 });
   }
-  if (words.length) out.sort((a, b) => a.rank - b.rank || a.c.n.localeCompare(b.c.n));
-  else out.sort((a, b) => a.c.n.localeCompare(b.c.n));
-  return out;
+  if (out.length) return out.sort((a, b) => a.rank - b.rank || a.c.n.localeCompare(b.c.n));
+  // 2. nothing has every word: the closest ones, best first
+  const all = LINKS.courses.length;
+  const weight = words.map((w, i) => {
+    const n = LINKS.courses.filter(c => (bits(c.tk) >> i & 1) || c.s.some(s => (bits(s.tk) >> i & 1) || s.o.some(o => bits(o.tk) >> i & 1))).length;
+    return Math.log(1 + all / (1 + n));
+  });
+  const score = m => weight.reduce((t, wt, i) => t + (m >> i & 1 ? wt : 0), 0);
+  const close = [];
+  for (const r of rows) {
+    const per = r.s.map(x => score(r.head | x.own | x.o.reduce((m, ob) => m | ob, 0)));
+    const best = Math.max(score(r.head), ...per);
+    if (!best) continue;
+    let hit = null;
+    if (best > score(r.head) + 1e-9) {
+      hit = new Set();
+      r.s.forEach((x, si) => {
+        if (per[si] < best - 1e-9) return;
+        hit.add(si + "");
+        x.o.forEach((ob, oi) => { if (ob & ~(r.head | x.own)) hit.add(si + "." + oi); });
+      });
+    }
+    close.push({ c: r.c, hit, score: best });
+  }
+  const top = Math.max(0, ...close.map(x => x.score));
+  const res = close.filter(x => x.score >= top * 0.6).sort((a, b) => b.score - a.score || a.c.n.localeCompare(b.c.n));
+  res.loose = true;
+  return res;
 }
 const key = (c, si, oi) => [c.i, si ?? "", oi ?? ""].join("|");
 const pickBtn = (k, label) => `<button class="btn small${sel && sel.k === k ? " on" : ""}" data-pick="${k}">${label}</button>`;
 function render() {
   const res = search(), max = 40;
-  $("#meta").textContent = `${res.length} of ${LINKS.courses.length} courses · from the Salesforce report of ${fmtDate(LINKS.report_date)}`;
+  $("#meta").textContent = (res.loose ? `Nothing has every word you typed, so here ${res.length === 1 ? "is the closest match" : `are the ${res.length} closest matches`}` : `${res.length} of ${LINKS.courses.length} courses`) + ` · from the Salesforce report of ${fmtDate(LINKS.report_date)}`;
   $("#results").innerHTML = res.slice(0, max).map(({ c, hit }) => {
     const p = LINKS.programs[c.p];
     const sessions = c.s.map((s, si) => {
@@ -930,7 +974,7 @@ function render() {
     return `<div class="card course"><div class="row"><div class="t"><b>${esc(c.n)}</b><span>${esc(p.cat)} · ${esc(p.n)}</span></div>
       ${pickBtn("p" + c.p, "Program link")}${pickBtn(key(c), "Course link")}</div>${sessions}</div>`;
   }).join("") + (res.length > max ? `<div class="meta">Showing the first ${max}. Type more to narrow it down.</div>` : "")
-    || `<div class="empty">Nothing matches. Check the spelling, or the program may be newer than the report.</div>`;
+    || `<div class="empty">Nothing matches. Try one or two words from the name, or the program may be newer than the report.</div>`;
 }
 function resolve(k) {
   if (k[0] === "p") { const p = LINKS.programs[+k.slice(1)]; return { k, level: "Program", name: p.n, q: p.q, ctx: p.cat }; }
@@ -1230,7 +1274,7 @@ const PATCH_NOTES = [
     "**Yodeck checks itself every weekday at 9 am:** what's on the screens, what has expired and what's approved in Asana but not up yet. Old notes on that page are now under History.",
     "**Claude reads everything in Asana** before it writes posts, stories and ads: every task and every comment. All of AMP now uses Claude's most careful model.",
     "Short Link Maker shows everything from the start and no format is picked for you. Photo Finder no longer flashes the passcode box.",
-    "**Deep Link Finder** now uses the Salesforce report from December 2: new names, dates and courses. The 1,158 photos added on December 1 were tagged again more carefully.",
+    "**Deep Link Finder** now uses the Salesforce report from December 2: new names, dates and courses. Its search is forgiving: paste a whole title or make a small typo and it shows the closest matches. The 1,158 photos added on December 1 were tagged again more carefully.",
   ] },
   { date: "2026-12-01", changes: [
     "**New: Meta Ads page.** Fill in a brief, get a plan from Claude built on Lauren's copy and our graphic, and AMP builds the ad in Meta as a paused draft. A person presses Go live. “Send to Asana” files the Ad Request.",
