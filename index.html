@@ -1177,6 +1177,10 @@ const IDEAS = ["How do I make a short link?", "You forgot a story today: ", "Wha
 const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Package", stories: "Story Maker", links: "Deep Link Finder", short: "Short Link Maker", yodeck: "Yodeck", meta: "Meta Ads", notes: "What's new" };
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
 const PATCH_NOTES = [
+  { date: "2026-12-02", changes: [
+    "**Claude now reads everything in Asana before it writes.** For every post, story and ad, Claude opens the main task, every task under it and every comment on each one, however old. A time or link fixed in a comment on another task is no longer missed. It can take a little longer. “Sources in Asana” under each post now says how many tasks and comments were read.",
+    "Scheduling posts and the Yodeck checks now use Claude's most careful model, the same one that prepares posts and stories.",
+  ]},
   { date: "2026-12-01", changes: [
     "**Posting Package: one copy box per post, with a switch.** Each post now shows its Instagram or Facebook copy, with a switch above it to flip between the two. Press **Edit** to change the wording right on the page, then **Save**. “Schedule post” sends the saved wording to Sprout. If a post is already scheduled, the page reminds you to change it in Sprout too.",
     "**Meta Ads: interests are checked as you type.** Meta has hundreds of thousands of interests, far too many for tick boxes, so AMP keeps a list of the ones Meta really has. Type an interest and you get a ✓ with how many people it covers, or a warning with near matches to pick from. If AMP hasn't seen the word before, “Look it up in Meta” asks Meta and remembers the answer.",
