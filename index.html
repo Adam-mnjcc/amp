@@ -137,6 +137,8 @@
   nav#tabs button:hover { background: var(--bg); color: var(--accent); }
   nav#tabs button.on { color: var(--accent); background: var(--bg); box-shadow: inset 3px 0 0 var(--teal); }
   .tools { display: flex; gap: 8px; align-items: center; margin-left: auto; }
+  #notesBtn[aria-current="page"] { border-color: var(--accent); }
+  @media (max-width: 560px) { .bar { gap: 8px; padding: 0 10px; } .tools { gap: 5px; } .tools .btn.small { padding: 6px 7px; font-size: 12px; } .brand .word { display: none; } }
 
   main { max-width: 1400px; margin: 0 auto; padding: 22px 16px 70px; }
   main.wide { max-width: none; padding: 0; }
@@ -370,13 +372,14 @@
       <button data-tab="short">Short Link Maker</button>
       <button data-tab="yodeck">Yodeck</button>
       <button data-tab="meta">Meta Ads</button>
-      <button data-tab="notes">What's new</button>
+      <button data-tab="log">Accountability log</button>
     </nav>
     </div>
       <div class="act" style="position:relative">
         <button class="btn small" id="actBtn" type="button" hidden aria-haspopup="true" aria-expanded="false" aria-controls="actPanel"></button>
         <div id="actPanel" class="actpanel" hidden></div>
       </div>
+      <button class="btn small" data-tab="notes" id="notesBtn">What's new</button>
       <button class="btn small theme-btn" id="themeBtn" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">🌙</button>
       <button class="btn small" id="helpBtn">? Help</button>    </div>
   </div>
@@ -399,12 +402,13 @@
   <section id="tab-posts" class="hidden">
     <div class="pagehead"><div class="eyebrow">Posting Package</div><h2>Today's posts, ready to copy</h2>
       <p>Each post has its graphic, Facebook copy, Instagram copy and tracking links. Pick a day, then copy what you need.</p></div>
-    <div class="daybar"><select id="postDay" aria-label="Day"></select>
-      <button class="btn primary" data-prepare="posts">Prepare today's package</button>
-      <button class="btn" id="schedAll" data-needs-backend title="Each ready post that isn't scheduled yet gets the next optimal time, one after another, at least an hour apart">Schedule all ready posts</button>
+    <div class="netswitch viewsw" data-view="posts" role="group" aria-label="What to show" style="margin:0 0 14px"><button type="button" class="on" data-v="main">Today</button><button type="button" data-v="history">History</button></div>
+    <div class="daybar"><select id="postDay" aria-label="Day" data-only="history"></select>
+      <button class="btn primary" data-prepare="posts" data-only="main">Prepare today's package</button>
+      <button class="btn" id="schedAll" data-only="main" data-needs-backend title="Each ready post that isn't scheduled yet gets the next optimal time, one after another, at least an hour apart">Schedule all ready posts</button>
       <a class="btn" href="https://app.sproutsocial.com/publishing/" target="_blank" rel="noopener">Open Sprout ↗</a>
       <a class="btn" data-insta="app" target="_blank" rel="noopener">Open Instagram ↗</a>
-      <button class="btn" data-prepare="posts_posted">Mark today's posts as posted</button><span class="meta" id="postMeta"></span></div>
+      <button class="btn" data-prepare="posts_posted" data-only="main">Mark today's posts as posted</button><span class="meta" id="postMeta"></span></div>
     <div class="jobbox" id="postJob"></div>
     <div class="doc" id="postDoc"></div>
   </section>
@@ -412,26 +416,29 @@
   <section id="tab-stories" class="hidden">
     <div class="pagehead"><div class="eyebrow">Story Maker</div><h2>Instagram stories for the day</h2>
       <p>Each story has its copy, its link and its button text, in the order to post them. Pick a day, then copy each piece into Instagram.</p></div>
-    <div class="daybar"><select id="storyDay" aria-label="Day"></select>
-      <button class="btn primary" data-prepare="stories_lauren">Get today's stories ready for Lauren</button>
-      <button class="btn" data-prepare="stories_posting">Get today's stories ready to post</button>
+    <div class="netswitch viewsw" data-view="stories" role="group" aria-label="What to show" style="margin:0 0 14px"><button type="button" class="on" data-v="main">Today</button><button type="button" data-v="history">History</button></div>
+    <div class="daybar"><select id="storyDay" aria-label="Day" data-only="history"></select>
+      <button class="btn primary" data-prepare="stories_lauren" data-only="main">Get today's stories ready for Lauren</button>
+      <button class="btn" data-prepare="stories_posting" data-only="main">Get today's stories ready to post</button>
       <a class="btn" data-insta="story-camera" target="_blank" rel="noopener">Open Instagram ↗</a>
-      <button class="btn" data-prepare="stories_posted">Mark today's stories as posted</button><span class="meta" id="storyMeta"></span></div>
+      <button class="btn" data-prepare="stories_posted" data-only="main">Mark today's stories as posted</button><span class="meta" id="storyMeta"></span></div>
     <div class="jobbox" id="storyJob"></div>
     <div id="storyDoc"></div>
   </section>
 
   <section id="tab-yodeck" class="hidden">
     <div class="pagehead"><div class="eyebrow">Yodeck</div><h2>What's on the TV screens</h2>
-      <p>Every graphic on the lobby, fitness and vertical screens and when it comes down. Put a new graphic up, or look for approved ones that aren't up yet.</p></div>
-    <div class="daybar">
+      <p>Every graphic on the lobby, fitness and vertical screens and when it comes down. Put a new graphic up, or look for approved ones that aren't up yet.
+        AMP checks the screens and Asana by itself every weekday at 9 am.</p></div>
+    <div class="netswitch viewsw" data-view="yodeck" role="group" aria-label="What to show" style="margin:0 0 14px"><button type="button" class="on" data-v="main">Screens</button><button type="button" data-v="history">History</button></div>
+    <div class="daybar" data-only="main">
       <button class="btn primary" data-yq="missing">Look for missing Yodecks</button>
       <button class="btn" data-yq="inventory">Refresh the list</button>
       <button class="btn" data-yq="remove_expired">Remove expired items</button>
       <a class="btn" href="https://app.yodeck.com/" target="_blank" rel="noopener">Open Yodeck ↗</a>
       <span class="meta" id="yodeckMeta"></span></div>
     <div class="jobbox" id="yodeckJob"></div>
-    <div class="card" style="padding:16px;margin:12px 0">
+    <div class="card" style="padding:16px;margin:12px 0" data-only="main">
       <h3 style="margin-top:0">Put a graphic on the screens</h3>
       <form id="yodeckUp" class="sched" style="align-items:flex-end">
         <label style="display:flex;flex-direction:column;gap:4px">Graphic or video<input type="file" name="file" accept="image/png,image/jpeg,video/mp4,video/quicktime,.mp4,.mov" required></label>
@@ -442,23 +449,26 @@
       </form>
       <p class="meta" style="margin:8px 0 0">A graphic shows for 12 seconds and comes down after the event start date. Videos (MP4 or MOV, up to 50 MB) play their own length: one about 12 seconds long takes turns like a graphic, so it's never on two lobby screens at once; a longer one plays on all three lobby screens together, in the same spot. It runs on Adam's computer within a couple of minutes (weekdays 9 am to 9 pm).</p>
     </div>
-    <div id="yodeckDoc"></div>
+    <div id="yodeckDoc" data-only="main"></div>
   </section>
 
   <section id="tab-meta" class="hidden">
     <div class="pagehead"><div class="eyebrow">Meta Ads</div><h2>Set up a Facebook and Instagram ad</h2>
       <p>Fill in the brief, let Claude plan the audiences and the words, then build it in Ads Manager with the steps below. Every campaign is saved here for the whole team.</p></div>
-    <div class="daybar"><select id="metaPick" aria-label="Campaign"></select>
-      <button class="btn primary" id="metaNew">Start a new campaign</button>
+    <div class="netswitch viewsw" data-view="meta" role="group" aria-label="What to show" style="margin:0 0 14px"><button type="button" class="on" data-v="main">Campaign</button><button type="button" data-v="history">History</button></div>
+    <div class="daybar"><select id="metaPick" aria-label="Campaign" class="hidden"></select>
+      <button class="btn primary" id="metaNew" data-only="main">Start a new campaign</button>
       <a class="btn" id="metaOpen" href="https://adsmanager.facebook.com/" target="_blank" rel="noopener">Open Ads Manager ↗</a>
       <span class="meta" id="metaSaved" aria-live="polite"></span></div>
-    <div id="metaDoc"></div>
+    <div id="metaDoc" data-only="main"></div>
+    <div id="metaHist" data-only="history"></div>
   </section>
 
   <section id="tab-addphotos" class="hidden">
     <div class="pagehead"><div class="eyebrow">Add photos</div><h2>Put new photos in Photo Finder</h2>
       <p>Drop in the photos from an event. They go into the SharePoint photo library at full size, then Claude describes, tags and star-rates every one so they show up in Photo Finder searches.</p></div>
-    <form id="dropForm" class="card" style="padding:16px;margin:12px 0">
+    <div class="netswitch viewsw" data-view="addphotos" role="group" aria-label="What to show" style="margin:0 0 14px"><button type="button" class="on" data-v="main">Add photos</button><button type="button" data-v="history">History</button></div>
+    <form id="dropForm" class="card" style="padding:16px;margin:12px 0" data-only="main">
       <label id="dropZone" class="dropzone" tabindex="0">
         <input type="file" id="dropFiles" multiple accept="image/*,.heic,.heif" hidden>
         <b>Drop photos or whole folders here</b><span class="meta">or click to choose photos</span><span id="dropCount" class="meta"></span>
@@ -482,7 +492,7 @@
       <p class="meta" id="dropWhere" style="margin:8px 0 0">They go in SharePoint under 07 - Photos and Videos › year › department › event. Tagging runs on Adam's computer within a couple of minutes (weekdays 9 am to 9 pm). Stay on this page only while the photos upload; after that you can close it and follow it from any device.</p>
       <div id="dropMsg"></div>
     </form>
-    <div class="card" style="padding:16px;margin:12px 0">
+    <div class="card" style="padding:16px;margin:12px 0" data-only="main">
       <h3 style="margin-top:0">Photos already in SharePoint</h3>
       <p class="meta" style="margin-top:0">If photos were put straight into SharePoint, they aren't in Photo Finder yet. Don't upload them again: look for them here and Claude tags them where they are, without making copies.</p>
       <button class="btn" id="scanGo">Look for photos that aren't in Photo Finder yet</button>
@@ -497,6 +507,15 @@
     <div class="pagehead"><div class="eyebrow">What's new</div><h2>Patch notes</h2>
       <p>Every change to AMP, newest first, in plain words.</p></div>
     <div id="notesDoc" style="max-width:900px"></div>
+  </section>
+
+  <section id="tab-log" class="hidden">
+    <div class="pagehead"><div class="eyebrow">Accountability log</div><h2>What Claude ran, and who signed off</h2>
+      <p>Before Claude publishes a post, changes the TV screens or switches on an ad, someone ticks “I acknowledge AI can make mistakes and I will check the final output” and types their name. Every one is listed here, newest first.</p></div>
+    <div class="daybar"><select id="logKind" aria-label="Type of action"><option value="">All types</option><option value="social">Social posts</option><option value="yodeck">Yodeck</option><option value="meta">Meta Ads</option></select>
+      <input type="search" class="field" id="logName" placeholder="Filter by name, e.g. Lauren" autocomplete="off" aria-label="Filter by name" style="max-width:260px">
+      <span class="meta" id="logMeta" aria-live="polite"></span></div>
+    <div id="logDoc" style="max-width:1000px"></div>
   </section>
 
   <section id="tab-links" class="hidden">
@@ -686,6 +705,7 @@ function showTab(name) {
   document.querySelectorAll("main > section").forEach(s => s.classList.toggle("hidden", s.id !== "tab-" + name));
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
   $("#menuCur").textContent = (document.querySelector(`#tabs [data-tab="${name}"]`) || {}).textContent || "Menu";
+  $("#notesBtn").setAttribute("aria-current", name === "notes" ? "page" : "false");
   menuOpen(false);
   document.querySelector("main").classList.toggle("wide", name === "photos");
   if (name === "photos" && !$("#photoFrame").getAttribute("src")) $("#photoFrame").src = "photos.html" + PHOTO_HASH;
@@ -695,16 +715,8 @@ function showTab(name) {
   if (name === "meta") loadMeta();
   if (name === "addphotos") loadDropJobs();
   if (name === "notes") $("#notesDoc").innerHTML = PATCH_NOTES.map(n => `<div class="card" style="padding:16px 20px;margin:12px 0">
-    <h3 style="margin:0 0 8px">${fmtDay(n.date)}</h3><ul style="margin:0;padding-left:20px">${n.changes.map(c => `<li style="margin:6px 0">${inline(c)}</li>`).join("")}</ul></div>`).join("")
-    + `<div id="ackLog"></div>`;
-  if (name === "notes" && BACKEND) readJSON("data/accountability-log.json").then(log => {
-    const rows = ((log && log.entries) || []).slice(-100).reverse();
-    $("#ackLog").innerHTML = `<details class="card" style="padding:14px 20px;margin:12px 0"><summary><b>Accountability log</b> · ${rows.length} recent</summary>
-      <p class="meta">Everyone who ticked “${esc(ACK_TEXT)}” before Claude published a post or changed the TV screens.</p>
-      ${rows.length ? `<table style="width:100%;border-collapse:collapse">${rows.map(r => `<tr style="border-top:1px solid var(--line)">
-        <td style="padding:6px 8px 6px 0;white-space:nowrap">${new Date(r.at).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" })}</td>
-        <td style="padding:6px 8px"><b>${esc(r.name)}</b></td><td style="padding:6px 0">${esc(r.action)}</td></tr>`).join("")}</table>` : `<p class="meta">Nothing yet.</p>`}</details>`;
-  });
+    <h3 style="margin:0 0 8px">${fmtDay(n.date)}</h3><ul style="margin:0;padding-left:20px">${n.changes.map(c => `<li style="margin:6px 0">${inline(c)}</li>`).join("")}</ul></div>`).join("");
+  if (name === "log") loadLog();
   if (name !== "photos") window.scrollTo(0, 0);
 }
 document.addEventListener("click", e => {
@@ -968,6 +980,33 @@ function renderCats() {
 const DAYS = { posts: { dir: "posts/packages", sel: "#postDay", meta: "#postMeta", out: "#postDoc", loaded: false },
                stories: { dir: "stories/daily", sel: "#storyDay", meta: "#storyMeta", out: "#storyDoc", loaded: false } };
 const OFFLINE = `<div class="note bad">Couldn't load this. Check your internet and try again, or message Adam.</div>`;
+/* Every page starts blank and keeps what was done before under History (Adam 2026-12-02: showing the last thing
+   pushed was confusing). `data-only="main|history"` marks what belongs to each view. */
+const VIEW = {};
+function setView(tab, v) {
+  VIEW[tab] = v;
+  const sec = document.getElementById("tab-" + tab);
+  sec.querySelectorAll(".viewsw button").forEach(b => { b.classList.toggle("on", b.dataset.v === v); b.setAttribute("aria-pressed", b.dataset.v === v); });
+  sec.querySelectorAll("[data-only]").forEach(el => el.classList.toggle("hidden", el.dataset.only !== v));
+}
+document.querySelectorAll(".viewsw").forEach(b => setView(b.dataset.view, "main"));
+document.addEventListener("click", e => {
+  const b = e.target.closest(".viewsw button"); if (!b) return;
+  const tab = b.parentElement.dataset.view;
+  setView(tab, b.dataset.v);
+  if (DAYS[tab]) showDayView(tab);
+  if (tab === "meta") metaHistory();
+  if (tab === "yodeck") showYodeckJobs();
+  if (tab === "addphotos") loadDropJobs();
+});
+// Today shows today's file only if it has been prepared; History shows the earlier days.
+function showDayView(kind) {
+  const d = DAYS[kind];
+  if (!d.loaded) return;
+  if (VIEW[kind] !== "history") return loadDay(kind, today());
+  if (!$(d.sel).options.length) { d.day = ""; $(d.out).innerHTML = `<div class="empty">No earlier days yet.</div>`; return; }
+  loadDay(kind, $(d.sel).value);
+}
 async function loadDays(kind) {
   const d = DAYS[kind];
   if (d.loaded) return;
@@ -976,21 +1015,28 @@ async function loadDays(kind) {
   try {
     const list = await gh(repoPath(d.dir));
     const days = list.map(x => x.name.replace(/\.md$/, "")).filter(n => /^\d{4}-\d{2}-\d{2}$/.test(n)).sort().reverse();
-    if (!days.length) { $(d.out).innerHTML = `<div class="empty">Nothing has been prepared yet.</div>`; return; }
-    $(d.sel).innerHTML = days.map(x => `<option value="${x}">${dayLabel(x)}</option>`).join("");
+    d.hasToday = days.includes(today());
+    $(d.sel).innerHTML = days.filter(x => x !== today()).map(x => `<option value="${x}">${dayLabel(x)}</option>`).join("");
     $(d.sel).onchange = () => loadDay(kind, $(d.sel).value);
     d.loaded = true;
-    $(d.meta).textContent = days[0] === today() ? "" : "Nothing prepared for today yet. Showing the most recent day.";
+    $(d.meta).textContent = "";
     renderJobs();  // button labels depend on whether today is already prepared
-    loadDay(kind, days[0]);
+    setView(kind, "main");
+    showDayView(kind);
   } catch (e) { $(d.out).innerHTML = OFFLINE; }
 }
 async function loadDay(kind, day) {
   const d = DAYS[kind];
+  d.day = day;
+  if (day === today() && !d.hasToday) {   // nothing has been run for today: the page stays blank
+    $(d.out).innerHTML = `<div class="empty">Nothing has been prepared for today yet. Press “${kind === "posts" ? "Prepare today's package" : "Get today's stories ready for Lauren"}” to start.<br>Earlier days are under History.</div>`;
+    if (kind === "stories") renderJobs();
+    return;
+  }
   $(d.out).innerHTML = `<div class="empty">Loading…</div>`;
   try {
     const text = await gh(repoPath(kind === "posts" ? `${d.dir}/${day}/posts.md` : `${d.dir}/${day}.md`), { raw: "text" });
-    if ($(d.sel).value !== day) return;
+    if (d.day !== day) return;
     if (kind === "posts") { $(d.out).innerHTML = renderPackage(text, `${d.dir}/${day}`); netSwitches($(d.out)); loadMedia($(d.out)); loadSched($(d.out)); }
     else { $(d.out).innerHTML = renderStories(text); renderJobs(); }
   } catch (e) { $(d.out).innerHTML = OFFLINE; }
@@ -1000,7 +1046,7 @@ async function loadDay(kind, day) {
 const POSTED = "Only do this once they have actually gone out. It marks them complete in Asana. Continue?";
 const JOBS = {
   posts: { kind: "posts", box: "#postJob", doing: "Claude is preparing today's posting package", usual: 240,
-    ask: () => [...$("#postDay").options].some(o => o.value === today()) ? "Check Asana again for posts approved since this morning? Posts that are already ready stay as they are." : "" },
+    ask: () => DAYS.posts.hasToday ? "Check Asana again for posts approved since this morning? Posts that are already ready stay as they are." : "" },
   posts_posted: { kind: "posts", box: "#postJob", doing: "Claude is marking today's posts as posted in Asana", usual: 90, ask: () => "Mark today's ready posts as posted? " + POSTED },
   stories_lauren: { kind: "stories", box: "#storyJob", doing: "Claude is getting today's stories ready for Lauren", usual: 180 },
   stories_posting: { kind: "stories", box: "#storyJob", doing: "Claude is getting today's stories ready to post", usual: 150 },
@@ -1057,7 +1103,7 @@ function renderJobs() {
   document.querySelectorAll("[data-prepare], #chatSend, [data-needs-backend]").forEach(b => { b.disabled = !!pending || !BACKEND; });
   // once today's package exists, the button is for picking up posts approved since (Adam 2026-11-30)
   const pb = document.querySelector('[data-prepare="posts"]');
-  if (pb) pb.textContent = [...$("#postDay").options].some(o => o.value === today()) ? "Check again for newly approved posts" : "Prepare today's package";
+  if (pb) pb.textContent = DAYS.posts.hasToday ? "Check again for newly approved posts" : "Prepare today's package";
 }
 document.addEventListener("click", e => {
   if (!e.target.closest("[data-stopwait]") || !pending) return;
@@ -1174,86 +1220,39 @@ CTA: ${d.cta || "(none given)"}`).join("\n");
 let CHAT = [];
 try { CHAT = JSON.parse(store.get("amp.chat") || "[]"); } catch {}
 const IDEAS = ["How do I make a short link?", "You forgot a story today: ", "What's due in Asana this week?", "Where's the Canva design for: ", "Give me three caption ideas for: "];
-const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Package", stories: "Story Maker", links: "Deep Link Finder", short: "Short Link Maker", yodeck: "Yodeck", meta: "Meta Ads", notes: "What's new" };
+const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Package", stories: "Story Maker", links: "Deep Link Finder", short: "Short Link Maker", yodeck: "Yodeck", meta: "Meta Ads", notes: "What's new", log: "Accountability log" };
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
+// Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-02", changes: [
-    "**Short Link Maker: everything is on the page from the start.** The formats, the short link name and the Generate button now show as soon as you open the page, instead of appearing once you start typing. The button tells you what is still missing.",
-    "Short links: no format is picked for you any more, here or in Deep Link Finder. Tap the ones you need each time.",
-    "**Claude now reads everything in Asana before it writes.** For every post, story and ad, Claude opens the main task, every task under it and every comment on each one, however old. A time or link fixed in a comment on another task is no longer missed. It can take a little longer. “Sources in Asana” under each post now says how many tasks and comments were read.",
-    "Scheduling posts and the Yodeck checks now use Claude's most careful model, the same one that prepares posts and stories.",
-  ]},
+    "**Pages start blank, with a History tab.** Posting Package, Story Maker, Yodeck, Meta Ads and Add photos no longer open on the last thing that was done. Today's posts and stories only show once they've been prepared today; earlier work is under **History**.",
+    "**New: Accountability log page** in the menu. It lists every action Claude ran and who signed off, and you can filter by type and by name. “What's new” is now its own button at the top.",
+    "**Yodeck checks itself every weekday at 9 am:** what's on the screens, what has expired and what's approved in Asana but not up yet. Old notes on that page are now under History.",
+    "**Claude reads everything in Asana** before it writes posts, stories and ads: every task and every comment. All of AMP now uses Claude's most careful model.",
+    "Short Link Maker shows everything from the start and no format is picked for you. Photo Finder no longer flashes the passcode box.",
+  ] },
   { date: "2026-12-01", changes: [
-    "**Posting Package: one copy box per post, with a switch.** Each post now shows its Instagram or Facebook copy, with a switch above it to flip between the two. Press **Edit** to change the wording right on the page, then **Save**. “Schedule post” sends the saved wording to Sprout. If a post is already scheduled, the page reminds you to change it in Sprout too.",
-    "**Meta Ads: interests are checked as you type.** Meta has hundreds of thousands of interests, far too many for tick boxes, so AMP keeps a list of the ones Meta really has. Type an interest and you get a ✓ with how many people it covers, or a warning with near matches to pick from. If AMP hasn't seen the word before, “Look it up in Meta” asks Meta and remembers the answer.",
-    "Meta Ads: new “Delete the draft” button removes a paused draft from Meta (only one that has never been live). Your brief and build sheet stay, so you can build it again.",
-    "Meta Ads: building, going live and pausing now show under “⏳ running” at the top, on every device, and you get a notification when each one is done.",
-    "Meta Ads: the nine steps for building an ad by hand are gone from the page, now that AMP builds it in Meta. You also don't have to stay on the page while it builds: the result is there when you come back.",
-    "**Meta Ads: Claude learns from past ads.** Every morning AMP saves how each ad and audience did (money spent, people reached, cost for each person who reached the landing page). Claude reads it when it plans a new ad and fills in the build sheet, so it leans toward the audiences that have worked. You can see the numbers under “How our past ads did”, and you can still change anything Claude fills in.",
-    "Meta Ads: the Go live sign-off now has a button to open the paused campaign in Ads Manager, so you can check the settings before you tick the box.",
-    "**Meta Ads: AMP now builds the ad in Meta for you.** Section 3 is a build sheet: each ad set's audience, area and age, and the ad's words, filled in from Claude's plan and yours to change. Press “Build it in Meta as a paused draft” and AMP sets it up with our rules, adds the tracking tags, then reads it back and shows a tick for every rule. Nothing spends until someone presses **Go live**, ticks the box and types their name. “Pause it” stops it again. The nine steps for doing it by hand are still there, folded away.",
-    "**Meta Ads: “Send to Asana”.** No more copying the summary. Press “Send to Asana” and Claude adds a subtask called “Ad Request” to the campaign's Asana task: due the day the ads start, assigned to whoever set the ad up, with the summary as its description. You can edit the summary first, and sending again updates the same subtask.",
-    "**Meta Ads: the plan now starts from Lauren's copy and our graphic.** “Ask Claude for a plan” finds the campaign in Asana, turns Lauren's approved copy into ad copy (it only shortens or rearranges her words, and says so if there's no approved copy yet), and brings in the social graphic from Canva at full size, with a Download button. Paste the task's Asana link in the brief to point Claude at the right one.",
-    "Meta Ads: a “Meta connection” box at the bottom of the page shows whether AMP can reach our ad account. It only looks; it doesn't change anything in Meta.",
-    "**New: Meta Ads page** (Ira's ad buy guide, now part of AMP). Fill in a short brief, press “Ask Claude for a plan” for the ad sets and the words, then follow nine steps in Ads Manager, down from 27. Each step has a tick for every ad set. Every campaign is saved for the whole team, with tracking tags and a summary to paste into Asana. You still build and publish the ad yourself in Ads Manager.",
-    "**Stories: approval is assumed later.** Getting stories ready for Lauren now marks them “Waiting for Lauren”, not approved. They only count as approved when you press “Get today's stories ready to post”. Untick a story if Lauren turns it down and it's left out.",
-    "Fixed: AMP no longer greys out the screen when you open or refresh it (a leftover piece of the Help pop-up was covering the page).",
-    "**Photographer credits and tags:** posts always credit the photographer when one is named. On Instagram, the photographer and any partners are tagged on the first photo. Big photo posts AMP publishes itself name them in the Instagram caption (Instagram won't take @tags from automation) and tag them on the photo, and AMP checks every line of the caption is there before it posts.",
-    "**Videos on the Yodeck page:** you can put up an MP4 or MOV (up to 50 MB). A video about 12 seconds long takes turns like a graphic, so it's never on two lobby screens at once. A longer video plays on all three lobby screens together, in the same spot.",
-    "**⏳ Running now, on every device.** A button at the top shows everything in progress (photo tagging, posts being scheduled or posted, Yodeck jobs, Claude preparing posts or stories, Ask Claude) with a bar for each. Press one to go to its page. You don't have to keep AMP open: start something on your computer and follow it on your phone. You get one notification when each thing finishes, on any device with AMP open. The only thing that needs the page open is a photo upload while the files are going up.",
-    "**Progress bar for photo tagging:** uploads, “Tag these” and “Tag all” now show a live bar with real counts (getting photos ready 40 of 186, tagged 60 of 186, adding them to Photo Finder). The folder's button shows the percentage too.",
-    "**Slow tag** on Add photos: tick it to tag with one helper at a time instead of 12. It uses Claude more slowly (spread out rather than all at once) and takes longer. Works for uploads, “Tag these” and “Tag all”, and your choice is remembered on that device.",
-    "**Tag all** on Add photos: one button tags every photo the SharePoint check found, where they are. Photo tagging also runs in the background now, so a big upload never holds up a post.",
-    "**Live progress bar on Schedule post.** After you press it you see a real bar: waiting for Adam's computer (with a countdown to its next check), then each step as it happens (opening Sprout, adding photos and alt text, captions, tags, picking the time, posting, checking), how long since you sent it and when the last update came in.",
-    "**Schedule all ready posts** (top of Posting Package): every ready post that isn't scheduled yet gets the next optimal time, one after another. Optimal times are now always **at least an hour apart** on each profile, so posts don't land on top of each other.",
-    "**Mark as posted, one post at a time:** each ready post has its own button. Press it once that post has gone out and Claude completes just that post's task in Asana.",
-    "**Fewer look-alike warnings:** they're only on stories now, and only when two names are nearly identical (like Chanukah Candles Sale and Chanukah Candle Lighting), not just because they share a word.",
-    "**Add photos takes whole folders.** Drop a folder on the box, or press “Choose a folder”. Its subfolders keep their names in SharePoint (e.g. Chanukah Party › Photo Booth), the event name fills in from the folder name, and videos inside are left out.",
-    "**Add photos uploads faster:** it now sends 6 photos at a time and saves them all together at the end (about 2 to 3 times faster than one by one). Still at full size, and if one photo hits a hiccup only that one is sent again.",
-    "The “Lock” button is gone. AMP still remembers the passcode on your device like before.",
-    "**Light and dark mode button.** The 🌙 / ☀️ button at the top switches AMP and Photo Finder between light and dark. It remembers your choice on each device (until you pick, it follows your device's setting). The home page cards also use more of the brand colours now: Community Teal, Jewish Life Blue, Fitness Blue, Aquatics Blue, Access & Inclusion Green, Children & Families Orange and Arts & Culture Purple, in the accessible shades from mnjcc.org.",
-    "**Add photos: photos already in SharePoint.** If you drop in a photo that's already in SharePoint, it isn't copied a second time (AMP checks the actual photo, not just the name). And if photos were put straight into SharePoint, press “Look for photos that aren't in Photo Finder yet”: it lists the folders, and “Tag these” tags them where they are, without copying anything.",
-    "**New: Add photos.** Drop in photos from an event, pick the department and type the event name and date. AMP saves them to the SharePoint photo library at full size (in the right year, department and event folder), then Claude describes, tags and star-rates every photo so they show up in Photo Finder. The page tells you when they're in. It runs on Adam's computer (weekdays 9 am to 9 pm).",
-    "**Big photo posts can now go out from AMP.** When a post has more than 10 photos (like a recap), or its notes say “Post directly”, “Schedule post” with **Post immediately** posts it straight to Instagram and the J's Facebook page instead of through Sprout. Every photo goes up full size and uncropped, with alt text on each one, and Facebook never shares it to the story. “Next optimal time slot” doesn't work for these posts, so pick Post immediately.",
+    "**New: Meta Ads page.** Fill in a brief, get a plan from Claude built on Lauren's copy and our graphic, and AMP builds the ad in Meta as a paused draft. A person presses Go live. “Send to Asana” files the Ad Request.",
+    "**New: Add photos.** Drop in photos or whole folders. They go to SharePoint at full size and Claude tags and rates them for Photo Finder, with a live progress bar.",
+    "**Posting Package:** edit copy on the page with an Instagram / Facebook switch, schedule all ready posts at once, and mark posts as posted one at a time. Big photo posts go straight to Instagram and Facebook at full size.",
+    "**⏳ Running now** at the top shows everything in progress, on every device. There's also a light and dark mode button.",
+    "Stories count as approved only when you get them ready to post. Photographers and partners are credited and tagged. Videos can go on the Yodeck screens.",
   ] },
   { date: "2026-11-30", changes: [
-    "Posting Package: once today's package is ready, the button becomes “Check again for newly approved posts”. It keeps the ready posts as they are and adds anything approved since. If a button stays greyed out, “Stop waiting” frees it (and the page forgets a job it never heard back from after 25 minutes).",
-    "Buttons that run on Adam's computer now work weekdays from 9 am to 9 pm (was 9 to 5).",
-    "**Before Claude publishes a post or changes the TV screens**, AMP asks you to tick “I acknowledge AI can make mistakes and I will check the final output”, type your first name and press OK. Each one is saved in the **Accountability log** at the bottom of this page.",
-    "When a post is scheduled, its box now shows the exact time for Facebook and for Instagram.",
-    "**Notifications:** AMP can tell you when things are done (a package ready, a post scheduled, a graphic on the screens). Allow notifications when your browser asks. On phones they work while AMP is open in a tab (on iPhone, add AMP to your home screen first).",
-    "Posts don't have to be 1080×1350 any more: Claude uses each design's own size (recap photo carousels especially) and only flags a shape Instagram can't take.",
-    "Ask Claude: if you tell Claude something is approved, it's treated as approved and acted on straight away.",
-    "Yodeck: similar graphics now play next to each other (welcome and J news, then membership, fitness and aquatics, children and families, arts and culture, JCares), and every graphic has a clear name.",
-    "Yodeck: new “Remove expired items” button. It presses Yodeck's own “Remove expired items” on each playlist, so only graphics past their end date come off; nothing else moves.",
-    "Story Maker: the draft boxes now have one button at the bottom, “Send all drafts to Claude”, which sends every draft you typed at once. Leave a story blank to skip it.",
-    "“Schedule post” and the Yodeck buttons now run by themselves within a couple of minutes, weekdays 9 am to 9 pm, while Adam's computer is on.",
-    "**Tidier top bar:** all the tools are now in one “☰” menu at the top right (it shows the page you're on). The home page cards work as before.",
-    "**New: Yodeck page.** See every graphic on the lobby, fitness and vertical TV screens, in order, and the date each one comes down (with a ⚠️ when that's within a week).",
-    "**Look for missing Yodecks:** finds graphics approved in Asana that aren't on the screens yet. Press “Put it up” next to one to add it.",
-    "**Put a graphic on the screens:** pick the file, name it, set the event start date and choose Horizontal or Vertical. It shows for 12 seconds and comes down after the event starts.",
-    "The three lobby screens are now arranged so the same graphic never shows on two of them at the same time.",
-    "**New: “Schedule post” button** under each ready post in Posting Package. Pick “Next optimal time slot” or “Post immediately”. Claude adds alt text to every image, the right Sprout tags and the Instagram link in bio. This runs on Adam's computer within a couple of minutes (weekdays 9 am to 9 pm, while it's on).",
-    "Instagram posts with a link now always go on the Sprout link in bio.",
-    "Recap posts no longer need approval: once they have words and a graphic, they're ready. They also no longer get a story the next day.",
-    "This page: “What's new”, so you can see what changed and when."] },
+    "**New: Yodeck page.** See what's on every screen and when it comes down, put a graphic up, find approved ones that are missing and remove expired ones.",
+    "**New: “Schedule post”** under each ready post. Claude schedules it in Sprout with alt text, tags and the link in bio. You sign off first, and it's saved in the Accountability log.",
+    "All the tools moved into one ☰ menu, and notifications tell you when things are done.",
+    "Posts can be any size, recap posts don't need approval, and “Check again for newly approved posts” picks up late approvals.",
+  ] },
   { date: "2026-11-27", changes: [
-    "**Story Maker: one “Message for Lauren”.** Every story's title, words and button text in one box, approved ones too. Press “Copy all” and paste it into Teams.",
-    "A story still waiting for Adam's first draft has a box under the message: type the words and button text and press “Send to Claude”. Claude tidies it to the story style and adds it.",
-    "Stories now count as approved by Lauren as soon as they're sent to her. Each story has an “Approved by Lauren” tick box to switch one off if she changes or turns it down. Only ticked stories get ready to post.",
-    "**Look-alike warnings:** a yellow note on posts and stories whose names are very similar to something else that week (like Chanukah Candles Sale and Chanukah Candle Lighting), saying which graphic or link is the right one.",
-    "If a story isn't on the Sprout link in bio yet, Claude now finds its link in Asana, makes a short link for it and tells you.",
-    "Posting Package: every post has “Sources in Asana” links, so you can check anything by hand.",
-    "Posts and stories now check everything on the content calendar for the day, not just tasks named POST or STORY. (This is how the Storylines recap was missed before.)",
-    "Deep Link Finder: a “Salesforce record (for reference)” link under each registration link, for checking details. Never use it in marketing. Also fixed sideways scrolling on phones."] },
+    "**Story Maker:** one “Message for Lauren” to copy, a box for Adam's first drafts and an approval tick on each story.",
+    "Posts and stories now check everything on the calendar for the day, and every post lists its “Sources in Asana”.",
+    "Look-alike warnings, and a short link is made when a story isn't on the link in bio yet.",
+  ] },
   { date: "2026-11-26", changes: [
-    "**AMP launched:** one passcode for everything, a home page, and Photo Finder, Posting Package, Story Maker, Deep Link Finder and Short Link Maker in one place. “? Help” explains every page.",
-    "“Prepare today's package” and the Story Maker buttons start Claude from the site, with a progress bar and a time estimate.",
-    "**Ask Claude:** a chat button on every page for questions about our marketing or how AMP works. Claude can fix today's posts and stories and look things up in Asana and Canva.",
-    "“Mark today's posts as posted” and “Mark today's stories as posted” complete the tasks in Asana.",
-    "Short Link Maker: tracking links for Instagram, Facebook, LinkedIn, Yodeck, flyers, postcards, newsletters, Meta ads, A-frames and more.",
-    "Photo Finder: change a photo's stars with a reason, and “Do Not Use” to hide a photo for everyone.",
-    "Passcode screen: a Show button to see what you typed. Easier-to-read text in dark and light mode."] },
+    "**AMP launched:** one passcode, a home page, and Photo Finder, Posting Package, Story Maker, Deep Link Finder and Short Link Maker in one place.",
+    "**Ask Claude** on every page, and buttons that start Claude from the site with a progress bar.",
+  ] },
 ];
 function openChat(open) {
   $("#chatPanel").classList.toggle("hidden", !open);
@@ -1450,6 +1449,62 @@ async function logAck(entry) {
   }
   return false;
 }
+
+/* ---------- Accountability log page (Adam 2026-12-02): every sign-off, filtered by type of action and by name.
+   Names are matched without caring about capitals, and a typo goes to the closest name. */
+const LOG_KINDS = { social: "Social post", yodeck: "Yodeck", meta: "Meta Ads" };
+const logKind = e => /^yodeck/.test(e.kind || "") ? "yodeck" : /^meta/.test(e.kind || "") ? "meta" : "social";
+const TEAM_NAMES = ["Adam", "Lauren", "Natalia", "Ira"];
+function editDistance(a, b) {
+  // letters added, missed, wrong or swapped ("Adma") each count as one slip
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+  }
+  return d[a.length][b.length];
+}
+// The closest of `names` to what was typed, or "" when nothing is close enough.
+function closestName(typed, names) {
+  const t = typed.trim().toLowerCase();
+  let best = "", score = 99;
+  for (const n of names) { const d = editDistance(t, n.toLowerCase()); if (d < score) { best = n; score = d; } }
+  return t && score <= (Math.max(t.length, best.length) <= 4 ? 1 : 2) ? best : "";
+}
+// "adam", "ADAM " and "Adma" in the log are all Adam.
+const logPerson = e => { const n = (e.name || "").trim(); return closestName(n, TEAM_NAMES) || (n ? n[0].toUpperCase() + n.slice(1) : "No name"); };
+let LOG = null;
+async function loadLog() {
+  if (!BACKEND) { $("#logDoc").innerHTML = OFFLINE; return; }
+  if (!LOG) $("#logDoc").innerHTML = `<div class="empty">Loading…</div>`;
+  const log = await readJSON("data/accountability-log.json");
+  LOG = ((log && log.entries) || []).slice().reverse();
+  renderLog();
+}
+function renderLog() {
+  if (!LOG) return;
+  const kind = $("#logKind").value, typed = $("#logName").value.trim();
+  const people = [...new Set([...LOG.map(logPerson), ...TEAM_NAMES])];
+  let who = null, note = "";
+  if (typed) {
+    const starts = people.filter(n => n.toLowerCase().startsWith(typed.toLowerCase()));
+    if (starts.length) who = starts;
+    else { const c = closestName(typed, people); who = c ? [c] : []; note = c ? `Showing ${c}, the closest name to “${typed}”. ` : `No name like “${typed}” in the log. `; }
+  }
+  const rows = LOG.filter(e => (!kind || logKind(e) === kind) && (!who || who.includes(logPerson(e))));
+  $("#logMeta").textContent = note + (LOG.length ? `${rows.length} of ${LOG.length}` : "");
+  $("#logDoc").innerHTML = !LOG.length ? `<div class="empty">Nothing has been signed off yet.</div>`
+    : !rows.length ? `<div class="empty">Nothing matches. Clear a filter to see more.</div>`
+    : `<div class="card" style="padding:6px 20px;margin:12px 0;overflow-x:auto"><table style="width:100%;border-collapse:collapse">
+      <tr><th style="text-align:left;padding:8px 8px 8px 0">When</th><th style="text-align:left;padding:8px">Signed off by</th><th style="text-align:left;padding:8px">Type</th><th style="text-align:left;padding:8px 0">What Claude ran</th></tr>
+      ${rows.map(r => `<tr style="border-top:1px solid var(--line);vertical-align:top">
+        <td style="padding:8px 8px 8px 0;white-space:nowrap">${new Date(r.at).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" })}</td>
+        <td style="padding:8px"><b>${esc(logPerson(r))}</b></td><td style="padding:8px;white-space:nowrap">${LOG_KINDS[logKind(r)]}</td>
+        <td style="padding:8px 0">${esc(r.action || "")}</td></tr>`).join("")}</table></div>`;
+}
+$("#logKind").addEventListener("change", renderLog);
+$("#logName").addEventListener("input", renderLog);
 
 /* ---------- Notifications: tell people when things are done, in the browser and on phones ---------- */
 let swReady = null;
@@ -1796,8 +1851,13 @@ async function loadDropJobs() {
   if (!BACKEND) return;
   let items = [];
   try { items = (await gh(repoPath("data/photo-queue"))).filter(x => x.name.endsWith(".json")); } catch (e) { $("#dropJobs").innerHTML = ""; return; }
-  const jobs = (await Promise.all(items.map(x => readJSON("data/photo-queue/" + x.name)))).filter(Boolean)
-    .sort((a, b) => (b.requested || "").localeCompare(a.requested || "")).slice(0, 8);
+  const all = (await Promise.all(items.map(x => readJSON("data/photo-queue/" + x.name)))).filter(Boolean)
+    .sort((a, b) => (b.requested || "").localeCompare(a.requested || ""));
+  // The page shows only what is running (or finished while you watched); everything else is under History.
+  const live = window.__dropLive = window.__dropLive || {};
+  all.forEach(j => { if (/uploading|queued|working/.test(j.status)) live[j.job] = 1; });
+  const hist = VIEW.addphotos === "history";
+  const jobs = hist ? all.slice(0, 40) : all.filter(j => live[j.job]);
   const seen = window.__dropSeen = window.__dropSeen || {};
   const label = { uploading: ["info", "Uploading"], queued: ["info", "Waiting for Adam's computer"], working: ["info", "Claude is tagging"],
     done: ["good", "In Photo Finder"], failed: ["bad", "Didn't work"] };
@@ -1805,16 +1865,16 @@ async function loadDropJobs() {
   // live progress for jobs that are waiting or working (Adam 2026-12-01): data/progress/<job>.json, written by drop.py
   const progs = {};
   await Promise.all(jobs.filter(j => /queued|working/.test(j.status)).map(async j => { progs[j.job] = await readJSON(`data/progress/${j.job}.json`); }));
-  loadUntagged(jobs, progs);
-  $("#dropJobs").innerHTML = jobs.length ? `<h3>Recent</h3>` + jobs.map(j => {
+  loadUntagged(all.slice(0, 8), progs);
+  $("#dropJobs").innerHTML = !jobs.length ? (hist ? `<div class="empty">Nothing has been added yet.</div>` : "") : (hist ? `<h3>History</h3>` : "") + jobs.map(j => {
     const [k, t] = j.kind === "scan" ? [label[j.status][0], j.status === "done" ? "Checked" : label[j.status][1]] : label[j.status] || ["info", j.status];
     const what = j.kind === "scan" ? "Looking through SharePoint" : [fmtDay(j.date), `${j.files.length} photos`, j.kind === "existing" ? "already in SharePoint" : "", j.speed === "slow" ? "slow tag" : ""].filter(Boolean).join(" · ");
     return `<div class="card" style="padding:12px 16px;margin:8px 0"><b>${esc(j.kind === "scan" ? "SharePoint check" : j.event)}</b> · ${what}
       ${/queued|working/.test(j.status) ? photoBar(j, progs[j.job]) : `<div class="note ${k}" style="margin-top:6px"><b>${t}.</b> ${esc(j.message || "")}`}
       ${j.status === "done" ? `<div style="margin-top:6px"><button class="btn" data-findphotos="${esc(j.event)}">Find them in Photo Finder →</button></div>` : ""}</div></div>`;
-  }).join("") : "";
+  }).join("");
   clearTimeout(dropTimer);
-  if (jobs.some(j => /uploading|queued|working/.test(j.status)) && TAB === "addphotos") dropTimer = setTimeout(loadDropJobs, 8000);   // live progress
+  if (all.some(j => /uploading|queued|working/.test(j.status)) && TAB === "addphotos") dropTimer = setTimeout(loadDropJobs, 8000);   // live progress
 }
 
 /* ---------- Running now (Adam 2026-12-01: "I should be able to see progress from any device without leaving it open").
@@ -1951,6 +2011,7 @@ let yodeckTimer = null;
 async function loadYodeck() {
   if (!BACKEND) { $("#yodeckDoc").innerHTML = OFFLINE; return; }
   const [inv, miss] = await Promise.all([readJSON("data/yodeck.json"), readJSON("data/yodeck-missing.json")]);
+  if (miss && miss.items) miss.items = miss.items.filter(m => !m.event_date || m.event_date >= new Date().toLocaleDateString("en-CA"));
   const today = new Date().toISOString().slice(0, 10), soon = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
   $("#yodeckMeta").textContent = inv ? "List updated " + new Date(inv.updated).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" }) : "";
   const missing = miss && miss.items && miss.items.length ? `<div class="card" style="padding:16px;margin:12px 0"><h3 style="margin-top:0">Approved but not on the screens (${miss.items.length})</h3>
@@ -1959,19 +2020,27 @@ async function loadYodeck() {
         <button class="btn small" data-ymiss="${i}">Put it up</button></div>`).join("")}</div>`
     : miss ? `<div class="note good">Nothing missing: every approved Yodeck is on the screens (checked ${new Date(miss.updated).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" })}).</div>` : "";
   window.__ymiss = miss && miss.items || [];
+  // older than today: the daily 9 am check hasn't run yet (Adam's computer may be off), so say so plainly
+  const stale = d => d && new Date(d).toLocaleDateString("en-CA") < new Date().toLocaleDateString("en-CA");
+  const old = (miss && stale(miss.updated)) || (inv && stale(inv.updated)) ? `<div class="note wait">This hasn't been checked yet today. AMP checks every weekday at 9 am while Adam's computer is on. Press “Look for missing Yodecks” to check now.</div>` : "";
   const lists = inv ? inv.playlists.map(p => `<details class="card" style="padding:12px 16px;margin:8px 0" ${p.name.startsWith("01") ? "open" : ""}><summary><b>${esc(p.name)}</b> · ${p.items.filter(i => !i.expired).length} showing${p.items.some(i => i.expired) ? `, ${p.items.filter(i => i.expired).length} expired` : ""}</summary>
       <table style="width:100%;border-collapse:collapse;margin-top:8px">${p.items.map(i => `<tr style="border-top:1px solid var(--line)${i.expired ? ";opacity:.55" : ""}"><td style="padding:5px 8px 5px 0;width:2em">${i.position}</td>
         <td style="padding:5px 8px">${esc(i.name || "")}${i.type === "video" ? " (video)" : ""}</td><td style="padding:5px 8px;white-space:nowrap">${i.seconds}s</td>
         <td style="padding:5px 0;white-space:nowrap">${i.expires ? (i.expired ? "expired " : i.expires <= soon ? "⚠️ comes down " : "comes down ") + fmtDay(i.expires) : "no end date"}</td></tr>`).join("")}</table></details>`).join("")
     : `<div class="note info">No list yet. Press “Refresh the list”.</div>`;
   const overlap = inv && inv.overlaps && inv.overlaps.length ? `<div class="note wait">${inv.overlaps.length} graphic(s) can show on two lobby screens at once. Putting up a new graphic re-arranges the lobby playlists to fix it.</div>` : "";
-  $("#yodeckDoc").innerHTML = missing + overlap + lists;
+  $("#yodeckDoc").innerHTML = old + missing + overlap + lists;
   await showYodeckJobs();
 }
 async function showYodeckJobs() {
-  let files = []; try { files = (await gh(repoPath("data/yodeck-queue"))).filter(f => f.name.endsWith(".json")).sort((a, b) => b.name.localeCompare(a.name)).slice(0, 4); } catch (e) {}
-  const jobs = (await Promise.all(files.map(f => readJSON("data/yodeck-queue/" + f.name)))).filter(Boolean)
-    .filter(j => Date.now() - Date.parse(j.requested) < 2 * 864e5);
+  let files = []; try { files = (await gh(repoPath("data/yodeck-queue"))).filter(f => f.name.endsWith(".json")).sort((a, b) => b.name.localeCompare(a.name)).slice(0, VIEW.yodeck === "history" ? 30 : 6); } catch (e) {}
+  // The page shows only what is running, what finished while you watched, and a sign-in that still needs Adam.
+  // Everything else is under History.
+  const hist = VIEW.yodeck === "history", live = window.__yodeckLive = window.__yodeckLive || {};
+  const jobs = (await Promise.all(files.map(f => readJSON("data/yodeck-queue/" + f.name)))).filter(Boolean).filter(j => {
+    if (/queued|working/.test(j.status)) live[j.id] = 1;
+    return hist || live[j.id] || (j.status === "needs_login" && Date.now() - Date.parse(j.requested) < 864e5);
+  });
   const busy = jobs.some(j => j.status === "queued" || j.status === "working");
   const seen = window.__yodeckSeen = window.__yodeckSeen || {};
   for (const j of jobs) {
@@ -1983,12 +2052,13 @@ async function showYodeckJobs() {
     }
     seen[j.id] = j.status;
   }
-  $("#yodeckJob").innerHTML = jobs.map(j => {
+  $("#yodeckJob").innerHTML = (hist ? `<h3>History</h3>` + (jobs.length ? "" : `<div class="empty">Nothing yet.</div>`) : "") + jobs.map(j => {
     const what = j.kind === "missing" ? "Looking for missing Yodecks" : j.kind === "inventory" ? "Refreshing the list"
       : j.kind === "remove_expired" ? "Removing expired items" : `Putting “${esc(j.name || "")}” on the screens`;
     const k = j.status === "done" ? "good" : j.status === "failed" ? "bad" : j.status === "needs_login" ? "wait" : "info";
     const wait = j.status === "queued" ? " Sent. Adam's computer picks this up within a couple of minutes (weekdays 9 am to 9 pm)." : j.status === "working" ? " Working on it now." : "";
-    return `<div class="note ${k}"><b>${what}.</b>${wait} ${esc(j.message || "")}</div>`;
+    const when = hist && j.requested ? `<span class="meta">${new Date(j.requested).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" })} · </span>` : "";
+    return `<div class="note ${k}">${when}<b>${what}.</b>${wait} ${esc(j.message || "")}</div>`;
   }).join("");
   clearTimeout(yodeckTimer);
   if (busy) yodeckTimer = setTimeout(loadYodeck, 30000);  // keep watching on any page, so the "done" notification comes
@@ -2481,12 +2551,26 @@ function metaPicker() {
   const rows = [...META.list].sort((a, b) => (b.updated || "").localeCompare(a.updated || ""));
   sel.innerHTML = (c && !c.id ? `<option value="">New campaign (not saved yet)</option>` : "") +
     rows.map(x => `<option value="${esc(x.id)}"${c && x.id === c.id ? " selected" : ""}>${esc(x.name || "No name")} · ${metaStatus(x)}${x.updated ? " · " + fmtDate(x.updated.slice(0, 10)) : ""}</option>`).join("");
+  metaHistory();
 }
+// History: every saved campaign, newest first. Opening one puts it in the form.
+function metaHistory() {
+  if (!$("#metaHist") || !META.list) return;
+  const rows = [...META.list].sort((a, b) => (b.updated || "").localeCompare(a.updated || ""));
+  $("#metaHist").innerHTML = rows.length ? `<div class="card" style="padding:8px 16px;margin:12px 0">` + rows.map(x => `<div class="approverow">
+      <span><b>${esc(x.name || "No name")}</b> · ${metaStatus(x)}${x.updated ? " · " + fmtDate(x.updated.slice(0, 10)) : ""}</span>
+      <button class="btn small" data-metaopen="${esc(x.id)}">Open</button></div>`).join("") + `</div>`
+    : `<div class="empty">No campaigns have been saved yet.</div>`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-metaopen]"); if (!b) return;
+  const c = META.list.find(x => x.id === b.dataset.metaopen);
+  if (c) { setView("meta", "main"); metaOpenCampaign(c); window.scrollTo(0, 0); }
+});
 function metaOpenCampaign(c) {
   if (META.cur && META.cur !== c) metaSave(META.cur);
   META.cur = c;
   delete lastResult["#metaJob"]; delete lastResult["#metaAsanaJob"];   // notes about the last campaign don't belong on this one
-  if (c.id) store.set("amp.meta.cur", c.id); else store.del("amp.meta.cur");
   metaSaid(c.id ? "" : "A new campaign is saved once it has a name.");
   META.state = null;
   metaPicker(); metaRender(); metaGraphics(c); metaConn(); metaPerf(); metaInterestsLoad(); metaLoadState(c); metaPlanCheck(c);
@@ -2503,8 +2587,9 @@ async function loadMeta() {
     .map(x => ({ ...metaBlank(), owner: "", ...x, ticks: x.ticks || {} }));
   if (META_DIRTY.size || META.saving) return;   // someone started typing while this was loading
   META.guide = guide; META.list = list; META.loadedAt = Date.now();
-  const want = (META.cur && META.cur.id) || store.get("amp.meta.cur");
-  metaOpenCampaign(list.find(x => x.id === want) || [...list].filter(x => !x.published).sort((a, b) => (b.updated || "").localeCompare(a.updated || ""))[0] || metaBlank());
+  // A fresh visit starts with a blank brief; saved campaigns are under History (Adam 2026-12-02).
+  const want = META.cur && META.cur.id;
+  metaOpenCampaign((want && list.find(x => x.id === want)) || metaBlank());
 }
 function metaQueue(c, ms) {
   META_DIRTY.add(c);
@@ -2516,7 +2601,7 @@ async function metaSave(c) {
   if (!c.name.trim()) { if (c === META.cur) metaSaid("A new campaign is saved once it has a name."); return; }
   if (META.saving) { clearTimeout(META.timer); META.timer = setTimeout(() => metaSave(c), 1500); return; }
   META.saving = true; META_DIRTY.delete(c);
-  if (!c.id) { c.id = `${today()}-${slugify(c.name) || "campaign"}-${metaId().slice(0, 4)}`; c.created = nowIso(); META.list.push(c); if (c === META.cur) store.set("amp.meta.cur", c.id); }
+  if (!c.id) { c.id = `${today()}-${slugify(c.name) || "campaign"}-${metaId().slice(0, 4)}`; c.created = nowIso(); META.list.push(c); }
   c.updated = nowIso();
   try {
     await putRepo(`${META_DIR}/${c.id}.json`, JSON.stringify(c, null, 1) + "\n", `Meta Ads: ${c.name.trim()}`.slice(0, 100));
@@ -2704,7 +2789,7 @@ $("#metaDoc").addEventListener("click", e => {
     ck.disabled = false; ck.textContent = "Check the Meta connection";
   })();
 });
-$("#metaNew").addEventListener("click", () => { if (META.guide) { metaOpenCampaign(metaBlank()); $("#mf_name").focus(); } });
+$("#metaNew").addEventListener("click", () => { if (META.guide) { setView("meta", "main"); metaOpenCampaign(metaBlank()); $("#mf_name").focus(); } });
 $("#metaPick").addEventListener("change", e => { const c = META.list.find(x => x.id === e.target.value); if (c) metaOpenCampaign(c); });
 window.addEventListener("beforeunload", e => { if ([...META_DIRTY].some(c => c.name.trim())) { metaSave(META.cur); e.preventDefault(); } });
 
@@ -2752,8 +2837,13 @@ const HELP = {
     ["Pick the formats", "Tap each format it's for. None is picked to start with. Each one gets its own link, so you can see which one people clicked. Use Other for anything not listed."],
     ["Press Generate, then Copy", "It takes about 20 seconds."] ],
     tip: "For program registration, use Deep Link Finder instead. It finds the address for you." },
+  log: { title: "Accountability log", lead: "Every action Claude ran for the team, and who signed off on it.", steps: [
+    ["Read down the list", "The newest is at the top: when it was, who signed off, what kind of action and what Claude did."],
+    ["Pick a type", "Social posts, Yodeck or Meta Ads."],
+    ["Type a name", "Capitals don't matter, and a small typo still finds the right person."] ],
+    tip: "Someone signs off every time Claude publishes a post, changes the TV screens or switches on an ad." },
   notes: { title: "What's new", lead: "Every change to AMP, newest first.", steps: [
-    ["Read the latest", "The newest day is at the top. Each line is one change, in plain words."],
+    ["Read the latest", "The newest day is at the top, with a few lines on what changed."],
     ["Something not working like it says?", "Press Ask Claude in the corner, or message Adam."] ],
     tip: "This page is updated every time AMP changes." },
   yodeck: { title: "Yodeck", lead: "The TV screens around The J, and what's showing on each.", steps: [

@@ -10,7 +10,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script>try { var t = localStorage.getItem("amp-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<script>try { var t = localStorage.getItem("amp-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+// The passcode is already known (remembered, or handed over by AMP): never show the passcode box, not even for a moment.
+try { if (localStorage.getItem("mnjcc_photo_pass") || sessionStorage.getItem("amp_pass")) document.documentElement.classList.add("haspass"); } catch (e) {}</script>
 <style>
   :root {
     --bg: #f6f8f9; --card: #ffffff; --text: #282828; --muted: #4f5862; --line: #dfe5e8;
@@ -44,6 +46,9 @@
 
   /* lock screen */
   #lock { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
+  .haspass #lock { display: none; }
+  #opening { display: none; }
+  .haspass #opening { display: grid; place-items: center; min-height: 60vh; color: var(--muted); }
   .lockbox { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 28px 24px;
     width: 100%; max-width: 380px; box-shadow: var(--shadow); }
   .lockbox h1 { margin: 0 0 4px; font-size: 22px; }
@@ -182,12 +187,14 @@
   <form class="lockbox" id="lockForm">
     <h1>MNjcc Photo Finder</h1>
     <p>Search the Marketing photo library. Enter the team passcode to continue.</p>
-    <input type="password" id="pass" placeholder="Team passcode" autocomplete="current-password" autofocus>
+    <input type="password" id="pass" placeholder="Team passcode" autocomplete="current-password">
     <label><input type="checkbox" id="remember" checked> Remember on this device</label>
     <button class="primary" id="unlock" type="submit">Open</button>
     <div id="lockMsg"></div>
   </form>
 </div>
+
+<div id="opening" aria-live="polite">Opening Photo Finder…</div>
 
 <div id="app" class="hidden">
   <header>
@@ -845,6 +852,7 @@ function loadUrl() {
   renderSubs(); renderProgs();
 }
 function showApp() {
+  document.documentElement.classList.remove("haspass");
   $("lock").classList.add("hidden"); $("app").classList.remove("hidden"); loadUrl(); run(); $("q").focus();
   // pick up teammates' changes every couple of minutes (cards update on the next search/filter change)
   setInterval(() => { if (!document.hidden) loadEdits().catch(() => {}); }, 120000);
@@ -853,10 +861,10 @@ function showApp() {
 (async () => {
   // Inside AMP the passcode has already been entered once; it is handed over for this browser session.
   const saved = store.get(PASS_KEY) || (() => { try { return sessionStorage.getItem("amp_pass"); } catch (e) { return null; } })();
-  if (!saved) return;
-  $("lockMsg").textContent = "Opening…";
+  const askForIt = () => { document.documentElement.classList.remove("haspass"); $("pass").focus(); };
+  if (!saved) return askForIt();
   try { await unlock(saved); showApp(); }
-  catch (e) { store.del(PASS_KEY); $("lockMsg").textContent = ""; }
+  catch (e) { store.del(PASS_KEY); $("lockMsg").textContent = ""; askForIt(); }
 })();
 </script>
 </body>
