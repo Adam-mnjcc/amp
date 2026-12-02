@@ -166,11 +166,37 @@ try { if (localStorage.getItem("mnjcc_photo_pass") || sessionStorage.getItem("am
     background: var(--card); color: var(--text); box-shadow: 0 20px 60px rgba(0,0,0,.35); }
   dialog.ack::backdrop { background: rgba(0,0,0,.5); }
   dialog.ack h3 { margin: 0 0 8px; }
-  dialog.ack .what { background: var(--bg); border-radius: 10px; padding: 10px 12px; margin: 0 0 14px; }
+  dialog.ack .what { background: var(--bg); border-radius: 10px; padding: 10px 12px; margin: 0 0 14px; white-space: pre-line; }
   dialog.ack .agree { display: flex; gap: 10px; align-items: flex-start; font-weight: 600; margin: 0 0 14px; cursor: pointer; }
   dialog.ack .agree input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--teal); flex: none; }
   dialog.ack .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
   .when { font-size: 16px; font-weight: 700; margin-top: 4px; }
+  /* which networks a post goes to (Adam 2026-12-02) */
+  .netpick { display: inline-flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; flex-basis: 100%; font-size: 15px; }
+  .netpick label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 500; }
+  .netpick input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+  .lireq { margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+  .lireq .meta { margin: 0; }
+  /* Schedule all: the order panel (Adam 2026-12-02) */
+  #orderBox { margin: 12px 0; padding: 16px 18px; }
+  #orderBox h3 { margin: 0 0 4px; }
+  .order { list-style: none; margin: 10px 0; padding: 0; }
+  .order li { display: flex; gap: 10px; align-items: center; padding: 9px 10px; border: 1px solid var(--line); border-radius: var(--r);
+    background: var(--card); margin: 6px 0; }
+  .order li.fixed { background: var(--chip); border-style: dashed; color: var(--muted); }
+  .order li.dragging { border-color: var(--accent); box-shadow: 0 4px 14px rgba(0,0,0,.18); opacity: .92; }
+  .order li.clash { border-color: var(--warn); }
+  .order .grab { flex: none; cursor: grab; touch-action: none; user-select: none; font-size: 20px; line-height: 1; padding: 6px 4px; color: var(--muted);
+    border: 0; background: none; }
+  .order .grab:active { cursor: grabbing; }
+  .order .num { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-soft); color: var(--accent);
+    display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+  .order .t { flex: 1; min-width: 0; }
+  .order .t b { font-weight: 500; overflow-wrap: anywhere; }
+  .order .t .meta { margin: 2px 0 0; font-size: 13px; }
+  .order .t .warn { color: var(--warn); font-size: 13px; font-weight: 500; margin-top: 2px; }
+  .order .move { flex: none; display: flex; gap: 4px; }
+  .order .move .btn { padding: 4px 9px; }
   .sched select { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card, transparent); color: inherit; }
   .approverow { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); }
   .note.info { background: var(--chip); color: var(--muted); }
@@ -414,11 +440,12 @@ try { if (localStorage.getItem("mnjcc_photo_pass") || sessionStorage.getItem("am
     <div class="netswitch viewsw" data-view="posts" role="group" aria-label="What to show" style="margin:0 0 14px"><button type="button" class="on" data-v="main">Today</button><button type="button" data-v="history">History</button></div>
     <div class="daybar"><select id="postDay" aria-label="Day" data-only="history"></select>
       <button class="btn primary" data-prepare="posts" data-only="main">Prepare today's package</button>
-      <button class="btn" id="schedAll" data-only="main" data-needs-backend title="Each ready post that isn't scheduled yet gets the next optimal time, one after another, at least an hour apart">Schedule all ready posts</button>
+      <button class="btn" id="schedAll" data-only="main" data-needs-backend title="Claude checks the Instagram grid and suggests an order. You can change it before anything is scheduled.">Schedule all ready posts</button>
       <a class="btn" href="https://app.sproutsocial.com/publishing/" target="_blank" rel="noopener">Open Sprout ↗</a>
       <a class="btn" data-insta="app" target="_blank" rel="noopener">Open Instagram ↗</a>
       <button class="btn" data-prepare="posts_posted" data-only="main">Mark today's posts as posted</button><span class="meta" id="postMeta"></span></div>
     <div class="jobbox" id="postJob"></div>
+    <div class="card hidden" id="orderBox"></div>
     <div class="doc" id="postDoc"></div>
   </section>
 
@@ -1107,6 +1134,8 @@ const JOBS = {
   stories_posted: { kind: "stories", box: "#storyJob", doing: "Claude is marking today's stories as posted in Asana", usual: 120, ask: () => "Mark today's stories as posted? " + POSTED },
   // one post at a time (Adam 2026-12-01): a targeted chat request, so no new cloud job type is needed
   post_done: { kind: "posts", box: "#postJob", doing: "Claude is marking that post as posted in Asana", usual: 90, via: "chat" },
+  // "Request LinkedIn copy" under a post (Adam 2026-12-02): LinkedIn isn't the norm, so it's only written when asked for
+  post_linkedin: { kind: "posts", box: "#postJob", doing: "Claude is writing the LinkedIn copy for that post", usual: 150, via: "chat" },
   // Sent as a chat request (no new cloud job needed); the answer shows on the Story Maker page.
   stories_draft: { kind: "stories", box: "#storyJob", doing: "Claude is editing your draft and adding it to the message for Lauren", usual: 150, via: "chat" },
   // The Meta Ads page's "Ask Claude for a plan": also a chat request; the reply is saved into the campaign.
@@ -1228,6 +1257,20 @@ Package: posts/packages/${day}/posts.md
 3. Add the line "Marked as posted in Asana (${new Date().toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" })})." under that post's title in posts.md, commit and push.
 Reply in one plain sentence saying which task you completed.` });
 });
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-lireq]"); if (!b) return;
+  const post = b.dataset.lireq.replace(/\s*\(\d{4}-\d\d-\d\d\)$/, ""), day = b.dataset.day;
+  if (!confirm(`Ask Claude to write LinkedIn copy for “${post}”? It takes a couple of minutes, then LinkedIn shows up beside Facebook and Instagram on this post.`)) return;
+  const id = Array.from(crypto.getRandomValues(new Uint8Array(6)), x => (x % 36).toString(36)).join("");
+  await ask("post_linkedin", { id, message: `Add a LinkedIn version to ONE post (AMP "Request LinkedIn copy" button on the Posting Package page).
+Post: ${b.dataset.lireq}
+Package: posts/packages/${day}/posts.md
+1. Follow the LinkedIn rules in .claude/skills/posting-package/SKILL.md. The LinkedIn copy is that post's Facebook copy exactly as it is in posts.md now (keep wording edited on AMP), word for word, with a LinkedIn short link in place of the Facebook one.
+2. If the Facebook copy has a short link, make the LinkedIn link for the same destination and campaign (posting_package.py links ... --only linkedin). If the copy has no link, no link is needed.
+3. Add a **LinkedIn** block, in the same format as the **Facebook** block, right after that post's Instagram block (after its "Edited on AMP" line if there is one). Change "No LinkedIn requested" in that post's Notes to "LinkedIn copy requested on AMP (${new Date().toLocaleString("en-CA", { dateStyle: "medium" })})". If the post already has a LinkedIn block, change nothing and say so.
+4. Change nothing else in the package. Commit and push.
+Reply in one plain sentence.` });
+});
 // The approval switches write the story's "Lauren:" line into stories/daily/<day>.md, then reload the day.
 async function setApproval(day, name, on) {
   const path = `stories/daily/${day}.md`, f = await gh(repoPath(path)), NL = "\n";
@@ -1279,6 +1322,8 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-02", changes: [
+    "**Posting Package: choose where each post goes.** Tick Facebook, Instagram or LinkedIn before you press Schedule post. LinkedIn copy is written only when you press **Request LinkedIn copy** on a post.",
+    "**Schedule all now suggests an order.** Claude looks at the Instagram grid so two similar posts (two recaps, two Jewish Life posts) don't sit side by side. Drag the posts to change the order before anything is scheduled. Posts always go out in the order you send them, one at a time.",
     "**Pages start blank, with a History tab.** Posting Package, Story Maker, Yodeck, Meta Ads and Add photos no longer open on the last thing that was done. Today's posts and stories only show once they've been prepared today; earlier work is under **History**.",
     "**New: Accountability log page** in the menu. It lists every action Claude ran and who signed off, and you can filter by type and by name. “What's new” is now its own button at the top.",
     "**Yodeck checks itself every weekday at 9 am:** what's on the screens, what has expired and what's approved in Asana but not up yet. Old notes on that page are now under History.",
@@ -1408,6 +1453,10 @@ function renderPackage(md, dir) {
 function netSwitches(root) {
   root.querySelectorAll(".card.item").forEach(card => {
     const boxes = [...card.querySelectorAll(".copybox[data-net]")], nets = [...new Set(boxes.map(b => b.dataset.net))];
+    // every post has Facebook and Instagram; LinkedIn is written only when someone asks (Adam 2026-12-02)
+    if (boxes.length && nets.some(n => /^(facebook|instagram)$/i.test(n)) && !nets.some(n => /^linkedin$/i.test(n)))
+      boxes[boxes.length - 1].insertAdjacentHTML("afterend", `<div class="lireq"><button class="btn small" data-lireq="${esc(boxes[0].dataset.post)}" data-day="${esc(boxes[0].dataset.day)}" data-needs-backend${BACKEND && !pending ? "" : " disabled"}>Request LinkedIn copy</button>
+        <span class="meta">Only needed when this post should go on LinkedIn too.</span></div>`);
     if (nets.length < 2) return;
     const saved = store.get("amp.net"), on = nets.includes(saved) ? saved : nets.includes("Instagram") ? "Instagram" : nets[0];
     const bar = document.createElement("div");
@@ -1585,9 +1634,21 @@ const schedPath = (day, post) => `data/sprout-queue/${day}--${schedSlug(post)}.j
 const schedBox = (day, post) => `<div class="sched" data-sched="${esc(post)}" data-day="${esc(day)}"></div>`;
 let schedTimer = null;
 // Requests are done by hand: Adam runs them from his computer (the automatic 5-minute check is off, Adam 2026-11-30).
-const SCHED_HOURS = "This runs on Adam's computer within a couple of minutes (weekdays 9 am to 9 pm, while it's on).";
-function schedForm(why) {
+const SCHED_HOURS = "This runs on Adam's computer within a couple of minutes (weekdays 9 am to 9 pm, while it's on). Posts go out one at a time, in the order you press the buttons.";
+// Where a post can go (Adam 2026-12-02): the networks it has copy for. Facebook and Instagram always; LinkedIn once requested.
+const NETS = { facebook: "Facebook", instagram: "Instagram", linkedin: "LinkedIn" };
+const netList = nets => { const n = nets.map(x => NETS[x] || x); return n.length < 2 ? n.join("") : n.slice(0, -1).join(", ") + " and " + n[n.length - 1]; };
+const postNets = box => { const card = box.closest(".card.item");
+  const have = card ? [...card.querySelectorAll(".copybox[data-net]")].map(b => b.dataset.net.toLowerCase()) : [];
+  return Object.keys(NETS).filter(n => have.includes(n)); };
+const pickedNets = box => [...box.querySelectorAll("[data-sched-net]")].filter(c => c.checked).map(c => c.dataset.schedNet);
+// More than 10 photos (or "Post directly" in the Notes): straight to Instagram and Facebook, right away only.
+const isDirect = box => { const t = (box.closest(".card.item") || box).textContent, m = t.match(/(\d+)-(?:photo|slide|image) carousel/i);
+  return /Post directly/i.test(t) || (m && +m[1] > 10); };
+function schedForm(why, nets) {
   return `${why ? `<div class="note ${why.k}" style="flex-basis:100%">${esc(why.text)}</div>` : `<p class="meta" style="flex-basis:100%;margin:0">${SCHED_HOURS}</p>`}
+    <span class="netpick" role="group" aria-label="Where to post"><span class="meta" style="margin:0">Post to:</span>${(nets || []).map(n =>
+      `<label><input type="checkbox" data-sched-net="${n}" checked>${NETS[n]}</label>`).join("")}</span>
     <select data-sched-mode aria-label="When to post"><option value="optimal">Next optimal time slot</option><option value="now">Post immediately</option></select>
     <button class="btn primary" style="padding:8px 14px" data-sched-go>Schedule post</button>`;
 }
@@ -1625,12 +1686,22 @@ async function showSched(box) {
     /* the notification comes from Running now (loadActivity), once per device */
   }
   if (r) window.__schedSeen[path] = r.status;
-  if (!r) box.innerHTML = schedForm();
+  const busy = !!r && (r.status === "working" || r.status === "queued");
+  // networks this post has already gone to are never offered again, so nothing goes up twice
+  const left = postNets(box).filter(n => !(r && r.scheduled && r.scheduled[n]));
+  // an untouched form stays as it is while other posts refresh, so ticks and the time choice aren't lost
+  const state = (r ? r.status + r.requested : "none") + "|" + left.join(",");
+  if (!busy && box.dataset.state === state && box.children.length) return false;
+  box.dataset.state = state;
+  if (!r) box.innerHTML = schedForm(null, left);
   else if (r.status === "done") box.innerHTML = `<div class="note good" style="flex-basis:100%">✓ ${esc(r.message || "Scheduled in Sprout.")}
-      ${times ? `<div class="when">${r.mode === "now" ? "Posted" : "Scheduled for"}: ${esc(times)}</div>` : ""}${who}</div>`;
-  else if (r.status === "working" || r.status === "queued") box.innerHTML = progressBox(r, await readJSON("data/progress/" + path.split("/").pop()));
-  else box.innerHTML = schedForm({ k: r.status === "needs_login" ? "wait" : "bad", text: r.message || "That didn't work. Try again, or message Adam." });
-  return !!r && (r.status === "working" || r.status === "queued");
+      ${times ? `<div class="when">${r.mode === "now" ? "Posted" : "Scheduled for"}: ${esc(times)}</div>` : ""}${who}</div>` +
+      (left.length ? schedForm({ k: "info", text: `Not sent to ${netList(left)} yet. Tick where else it should go and press Schedule post.` }, left) : "");
+  else if (busy) box.innerHTML = progressBox(r, await readJSON("data/progress/" + path.split("/").pop()));
+  else box.innerHTML = (times ? `<div class="note good" style="flex-basis:100%">✓ Already ${r.mode === "now" ? "posted" : "scheduled"}: ${esc(times)}</div>` : "") +
+    (left.length ? schedForm({ k: r.status === "needs_login" ? "wait" : "bad", text: r.message || "That didn't work. Try again, or message Adam." }, left)
+      : `<div class="note bad" style="flex-basis:100%">${esc(r.message || "That didn't work. Message Adam.")}</div>`);
+  return busy;
 }
 async function loadSched(root) {
   if (!BACKEND) return;
@@ -1644,19 +1715,23 @@ document.addEventListener("click", async e => {
   if (!go) return;
   const box = go.closest("[data-sched]"), mode = box.querySelector("[data-sched-mode]").value;
   const post = box.dataset.sched.replace(/\s*\(\d{4}-\d\d-\d\d\)$/, "");
+  const networks = pickedNets(box);
+  if (!networks.length) { alert("Tick at least one of Facebook, Instagram or LinkedIn for this post."); return; }
+  const extras = `with alt text${networks.includes("instagram") ? ", tags and the Instagram link in bio" : " and tags"}`;
   const ack = await acknowledge(mode === "now"
-    ? `Claude will post “${post}” to Facebook and Instagram within a couple of minutes, with alt text, tags and the Instagram link in bio.`
-    : `Claude will schedule “${post}” on Facebook and Instagram at the next optimal time, with alt text, tags and the Instagram link in bio. You'll see the time here once it's scheduled.`);
+    ? `Claude will post “${post}” to ${netList(networks)} within a couple of minutes, ${extras}. If another post was sent first, this one waits until that one is out.`
+    : `Claude will schedule “${post}” on ${netList(networks)} at the next optimal time, ${extras}. It goes after any post you sent before it. You'll see the time here once it's scheduled.`);
   if (!ack) return;
   go.disabled = true; go.textContent = "Sending…";
   try {
     const path = schedPath(box.dataset.day, box.dataset.sched), old = await readSched(path);
-    const req = { date: box.dataset.day, post: box.dataset.sched, mode, status: "queued", requested: new Date().toISOString().replace(/\.\d+Z$/, "Z"), message: "", ack };
-    logAck({ ...ack, kind: "schedule_post", post: box.dataset.sched, mode });
+    const req = { date: box.dataset.day, post: box.dataset.sched, mode, networks, status: "queued", requested: new Date().toISOString().replace(/\.\d+Z$/, "Z"), message: "", ack,
+      ...(old && old.req.scheduled && Object.keys(old.req.scheduled).length ? { scheduled: old.req.scheduled } : {}) };   // what already went out stays on record
+    logAck({ ...ack, kind: "schedule_post", post: box.dataset.sched, mode, networks });
     const bytes = new TextEncoder().encode(JSON.stringify(req, null, 2) + "\n");
     let bin = ""; bytes.forEach(b => { bin += String.fromCharCode(b); });
     await gh("/contents/" + path.split("/").map(encodeURIComponent).join("/"), { method: "PUT",
-      body: { message: `Schedule post: ${box.dataset.sched} (${mode === "now" ? "post immediately" : "next optimal time"})`, content: btoa(bin), branch: "main", ...(old ? { sha: old.sha } : {}) } });
+      body: { message: `Schedule post: ${box.dataset.sched} (${netList(networks)}, ${mode === "now" ? "post immediately" : "next optimal time"})`.slice(0, 160), content: btoa(bin), branch: "main", ...(old ? { sha: old.sha } : {}) } });
     markActive(path.split("/").pop().replace(/\.json$/, ""), { request: path, label: box.dataset.sched.replace(/\s*\(\d{4}-\d\d-\d\d\)$/, ""), page: "posts", of: 9 });
     loadSched(box.closest(".card") || box);
   } catch (err) { go.disabled = false; go.textContent = "Schedule post"; box.insertAdjacentHTML("afterbegin", `<div class="note bad" style="flex-basis:100%">Couldn't send that. Try again, or message Adam.</div>`); }
@@ -2020,37 +2095,192 @@ document.addEventListener("click", e => {
   if (!e.target.closest(".act")) $("#actPanel").hidden = true;
 });
 
-/* ---------- Schedule all (Adam 2026-12-01): every ready post not yet scheduled, at the next optimal times, in order.
-   One request per post, written in page order; Adam's PC does them one at a time, so each one sees the times the
-   ones before it took and stays at least an hour away (tools/sprout.py). ---------- */
+/* ---------- Schedule all (Adam 2026-12-01; order panel 2026-12-02): every ready post not yet scheduled, at the next
+   optimal times. Lauren doesn't like two samey posts side by side on the Instagram grid (two recaps, two Jewish Life
+   posts), so the button first asks Adam's PC to look at the grid (a request with kind "order" in data/sprout-queue/,
+   docs/sprout-scheduling.md section 7) and shows the suggested order. The teammate can drag the posts into another
+   order, then signs off. One request per post, written in that order; Adam's PC does them one at a time, oldest
+   first, and tools/sprout.py never gives a post a time before the one sent ahead of it. ---------- */
+const ORDER_FRESH = 3 * 3600e3;   // a suggestion for the same posts is reused for three hours
+let ORDER = null, orderTimer = null;
+const shortName = n => n.replace(/\s*\(\d{4}-\d\d-\d\d\)$/, "");
+const orderPath = day => `data/sprout-queue/${day}--grid-order.json`;
+const sameSet = (a, b) => a.length === b.length && [...a].sort().join("\n") === [...b].sort().join("\n");
+const schedBoxOf = name => [...document.querySelectorAll("#postDoc [data-sched]")].find(b => b.dataset.sched === name);
+const orderTags = name => { const t = ORDER && ORDER.rec && ORDER.rec.tags && ORDER.rec.tags[name]; return Array.isArray(t) ? t.map(String) : []; };
+const recOrder = () => { const r = ORDER && ORDER.rec;
+  if (!r || r.status !== "done" || !Array.isArray(r.order)) return null;
+  const o = r.order.filter(n => ORDER.posts.includes(n));
+  return [...o, ...ORDER.posts.filter(n => !o.includes(n))]; };
+
 $("#schedAll").addEventListener("click", async () => {
   const boxes = [...document.querySelectorAll("#postDoc [data-sched]")];
   if (!boxes.length) { alert("There are no ready posts on this day to schedule."); return; }
-  const todo = [];
+  $("#schedAll").disabled = true;
+  const todo = [], direct = [];
   for (const box of boxes) {
     const r = await readSched(schedPath(box.dataset.day, box.dataset.sched)).catch(() => null);
-    if (!r || /failed|needs_login/.test(r.req.status)) todo.push({ box, old: r });
+    if (r && !/failed|needs_login/.test(r.req.status)) continue;
+    if (r && r.req.scheduled && Object.keys(r.req.scheduled).length) continue;   // partly out already: finish it on the post itself
+    (isDirect(box) ? direct : todo).push(box.dataset.sched);
   }
-  if (!todo.length) { alert("Every ready post on this day is already scheduled or posted."); return; }
-  const names = todo.map(t => "• " + t.box.dataset.sched.replace(/\s*\(\d{4}-\d\d-\d\d\)$/, "")).join("\n");
-  const ack = await acknowledge(`Claude will schedule these ${todo.length} posts on Facebook and Instagram, each at the next optimal time, one after another and at least an hour apart, with alt text and tags:\n${names}\nYou'll see each time under its post once it's booked.`);
-  if (!ack) return;
-  $("#schedAll").disabled = true; $("#schedAll").textContent = "Sending…";
-  const batch = Date.now().toString(36);
+  $("#schedAll").disabled = false;
+  if (!todo.length) { alert(direct.length ? "The only posts left have more than 10 photos, so they can only be posted right away. Pick “Post immediately” on the post and press Schedule post."
+    : "Every ready post on this day is already scheduled or posted."); return; }
+  ORDER = { day: boxes[0].dataset.day, posts: todo, direct, rec: null, touched: false, single: todo.length < 2 };
+  renderOrder();
+  $("#orderBox").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  if (ORDER.single) return;
+  try {
+    const old = await readSched(orderPath(ORDER.day)), o = old && old.req;
+    const usable = o && sameSet(o.posts || [], ORDER.posts) &&
+      (/queued|working/.test(o.status) || (o.status === "done" && Date.now() - Date.parse(o.requested) < ORDER_FRESH));
+    if (usable) ORDER.rec = o; else await askOrder();
+  } catch (e) { if (ORDER) ORDER.err = true; }
+  applyRec(); pollOrder();
+});
+async function askOrder() {
+  const o = ORDER, req = { kind: "order", date: o.day, posts: o.posts, direct: o.direct, status: "queued", requested: nowIso(), message: "" };
+  await putQueue(orderPath(o.day), req, `Schedule all: check the Instagram grid for the best order (${o.posts.length} posts)`);
+  o.rec = req; o.err = false;
+  markActive(`${o.day}--grid-order`, { request: orderPath(o.day), label: "Checking the Instagram grid", page: "posts", of: 9 });
+}
+function applyRec() {
+  if (!ORDER) return;
+  const rec = recOrder();
+  if (rec && !ORDER.touched) ORDER.posts = rec;
+  renderOrder();
+}
+function pollOrder() {
+  clearTimeout(orderTimer);
+  if (!ORDER || !ORDER.rec || !/queued|working/.test(ORDER.rec.status)) return;
+  orderTimer = setTimeout(async () => {
+    if (!ORDER) return;
+    try { const f = await readSched(orderPath(ORDER.day)); if (ORDER && f) ORDER.rec = f.req; } catch (e) { /* try again next time */ }
+    applyRec(); pollOrder();
+  }, 8000);
+}
+function renderOrder() {
+  const box = $("#orderBox");
+  if (!ORDER) { box.classList.add("hidden"); box.innerHTML = ""; return; }
+  if (ORDER.dragging) return;
+  const r = ORDER.rec, rec = recOrder(), o = ORDER;
+  const waited = r ? Date.now() - Date.parse(r.requested) : 0;
+  let k = "info", status;
+  if (o.single) status = "Only one post is left to schedule, so there is no order to choose.";
+  else if (o.err) { k = "bad"; status = "Couldn't ask Claude for an order. Check your internet. You can still set the order yourself below."; }
+  else if (!r) status = "Asking Claude to check the Instagram grid…";
+  else if (rec) { k = "good"; status = `<b>Claude's suggested order.</b> ${esc(r.message || "")}`; }
+  else if (r.status === "queued" && waited > 6 * 60000) { k = "wait"; status = "Adam's computer hasn't picked this up yet. It checks every 2 minutes on weekdays, 9 am to 9 pm, while it's on. You can set the order yourself below and schedule anyway."; }
+  else if (r.status === "queued") status = "Waiting for Adam's computer to look at the Instagram grid (it checks every 2 minutes). You can drag the posts into your own order in the meantime.";
+  else if (r.status === "working") status = "Claude is looking at the Instagram grid to suggest an order. This takes a minute or two.";
+  else { k = "bad"; status = esc(r.message || "Claude couldn't check the Instagram grid.") + " You can still set the order yourself below."; }
+  const mine = rec && o.touched && rec.join("\n") !== o.posts.join("\n");
+  // the post that will sit right beside the first new one
+  const before = rec && r.before && r.before.what ? r.before : null;
+  let prev = before && Array.isArray(before.tags) ? before.tags.map(String) : [];
+  const rows = o.posts.map((name, i) => {
+    const tags = orderTags(name), b = schedBoxOf(name), nets = b ? pickedNets(b) : [];
+    const clash = tags.find(t => prev.some(p => p.toLowerCase() === t.toLowerCase()));
+    prev = tags;
+    return `<li data-post="${esc(name)}"${clash ? ' class="clash"' : ""}>
+      <button type="button" class="grab" data-grab aria-label="Drag to move ${esc(shortName(name))}" title="Drag to move">⠿</button>
+      <span class="num">${i + 1}</span>
+      <div class="t"><b>${esc(shortName(name))}</b>
+        <div class="meta">${tags.length ? esc(tags.join(" · ")) + " · " : ""}${nets.length ? "goes to " + esc(netList(nets)) : "no network ticked on this post, so it will be skipped"}</div>
+        ${clash ? `<div class="warn">⚠ Two “${esc(clash)}” posts in a row</div>` : ""}</div>
+      <span class="move"><button type="button" class="btn small" data-up aria-label="Move ${esc(shortName(name))} earlier"${i ? "" : " disabled"}>↑</button>
+        <button type="button" class="btn small" data-down aria-label="Move ${esc(shortName(name))} later"${i < o.posts.length - 1 ? "" : " disabled"}>↓</button></span></li>`;
+  }).join("");
+  box.classList.remove("hidden");
+  box.innerHTML = `<h3>Schedule all: the order they go out</h3>
+    <p class="meta" style="margin:0 0 8px">Number 1 goes out first. The last one ends up newest, at the top of the Instagram grid. Drag a post, or use the arrows, to change the order. Nothing is scheduled until you press the button.</p>
+    <div class="note ${k}">${status}${mine ? ` <button type="button" class="btn small" data-order-rec style="margin-left:6px">Use Claude's order</button>` : ""}</div>
+    <ol class="order">${before ? `<li class="fixed"><span class="num" style="background:none">•</span><div class="t"><b>On Instagram just before these</b>
+      <div class="meta">${esc(before.what)}${prev.length || (before.tags || []).length ? " · " + esc((before.tags || []).join(" · ")) : ""}</div></div></li>` : ""}${rows}</ol>
+    ${o.direct.map(n => `<p class="meta">“${esc(shortName(n))}” isn't in this list: it has more than 10 photos, so it can only be posted right away. Pick “Post immediately” on the post itself.</p>`).join("")}
+    <div class="sched" style="margin:10px 0 0"><button type="button" class="btn primary" data-order-go>${o.single ? "Schedule this post" : "Schedule in this order"}</button>
+      ${!o.single && r && !/queued|working/.test(r.status) ? `<button type="button" class="btn" data-order-again>Check the grid again</button>` : ""}
+      <button type="button" class="btn" data-order-cancel>Cancel</button></div>`;
+}
+function moveOrder(name, to) {
+  const from = ORDER.posts.indexOf(name);
+  if (from < 0 || to < 0 || to >= ORDER.posts.length) return;
+  ORDER.posts.splice(to, 0, ORDER.posts.splice(from, 1)[0]);
+  ORDER.touched = true; renderOrder();
+  const li = [...document.querySelectorAll("#orderBox li[data-post]")][to];   // keep the keyboard on the post that moved
+  const btn = li && (li.querySelector(to > from ? "[data-down]:not(:disabled)" : "[data-up]:not(:disabled)") || li.querySelector(".move .btn:not(:disabled)"));
+  if (btn) btn.focus();
+}
+$("#orderBox").addEventListener("click", async e => {
+  if (!ORDER) return;
+  const li = e.target.closest("li[data-post]"), at = li ? ORDER.posts.indexOf(li.dataset.post) : -1;
+  if (e.target.closest("[data-up]")) return moveOrder(li.dataset.post, at - 1);
+  if (e.target.closest("[data-down]")) return moveOrder(li.dataset.post, at + 1);
+  if (e.target.closest("[data-order-cancel]")) { ORDER = null; clearTimeout(orderTimer); return renderOrder(); }
+  if (e.target.closest("[data-order-rec]")) { ORDER.posts = recOrder() || ORDER.posts; ORDER.touched = false; return renderOrder(); }
+  if (e.target.closest("[data-order-again]")) {
+    ORDER.rec = null; renderOrder();
+    try { await askOrder(); } catch (err) { if (ORDER) ORDER.err = true; }
+    applyRec(); return pollOrder();
+  }
+  if (e.target.closest("[data-order-go]")) sendOrder(e.target.closest("[data-order-go]"));
+});
+// Dragging works with a mouse, a finger or a pen: the handle follows the pointer and the row drops where it is let go.
+$("#orderBox").addEventListener("pointerdown", e => {
+  const grab = e.target.closest("[data-grab]");
+  if (!grab || !ORDER) return;
+  e.preventDefault();
+  const li = grab.closest("li");
+  ORDER.dragging = li; li.classList.add("dragging");
+  try { grab.setPointerCapture(e.pointerId); } catch (err) { /* older browsers: the arrows still work */ }
+});
+$("#orderBox").addEventListener("pointermove", e => {
+  const li = ORDER && ORDER.dragging;
+  if (!li) return;
+  const list = li.parentNode, others = [...list.querySelectorAll("li[data-post]")].filter(x => x !== li);
+  const next = others.find(x => { const b = x.getBoundingClientRect(); return e.clientY < b.top + b.height / 2; });
+  if (next) { if (li.nextElementSibling !== next) list.insertBefore(li, next); }
+  else if (list.lastElementChild !== li) list.appendChild(li);
+});
+const dropOrder = () => {
+  const li = ORDER && ORDER.dragging;
+  if (!li) return;
+  const now = [...li.parentNode.querySelectorAll("li[data-post]")].map(x => x.dataset.post);
+  if (now.join("\n") !== ORDER.posts.join("\n")) { ORDER.posts = now; ORDER.touched = true; }
+  ORDER.dragging = null; renderOrder();
+};
+$("#orderBox").addEventListener("pointerup", dropOrder);
+$("#orderBox").addEventListener("pointercancel", dropOrder);
+async function sendOrder(btn) {
+  const todo = ORDER.posts.map(name => ({ name, box: schedBoxOf(name) })).filter(t => t.box)
+    .map(t => ({ ...t, networks: pickedNets(t.box) })).filter(t => t.networks.length);
+  if (!todo.length) { alert("None of these posts has Facebook, Instagram or LinkedIn ticked. Tick where each post should go, then try again."); return; }
+  const lines = todo.map((t, k) => `${k + 1}. ${shortName(t.name)} (${netList(t.networks)})`).join("\n");
+  const ack = await acknowledge(todo.length < 2
+    ? `Claude will schedule “${shortName(todo[0].name)}” on ${netList(todo[0].networks)} at the next optimal time, with alt text and tags. You'll see the time under the post once it's booked.`
+    : `Claude will schedule these ${todo.length} posts in this order, each at the next optimal time after the one before it and at least an hour apart, with alt text and tags:\n${lines}\nYou'll see each time under its post once it's booked.`);
+  if (!ack || !ORDER) return;
+  btn.disabled = true; btn.textContent = "Sending…";
+  const batch = Date.now().toString(36), day = ORDER.day;
   try {
     for (const [k, t] of todo.entries()) {
-      const box = t.box, path = schedPath(box.dataset.day, box.dataset.sched);
-      const req = { date: box.dataset.day, post: box.dataset.sched, mode: "optimal", status: "queued", batch, order: k + 1,
+      const path = schedPath(day, t.name);
+      const req = { date: day, post: t.name, mode: "optimal", networks: t.networks, status: "queued", batch, order: k + 1,
         requested: new Date(Date.now() + k * 1000).toISOString().replace(/\.\d+Z$/, "Z"), message: "", ack };
-      await putQueue(path, req, `Schedule all: ${box.dataset.sched} (${k + 1} of ${todo.length}, next optimal time)`);
-      markActive(path.split("/").pop().replace(/\.json$/, ""), { request: path, label: box.dataset.sched.replace(/\s*\(\d{4}-\d\d-\d\d\)$/, ""), page: "posts", of: 9 });
+      await putQueue(path, req, `Schedule all: ${t.name} (${k + 1} of ${todo.length}, ${netList(t.networks)}, next optimal time)`.slice(0, 160));
+      markActive(path.split("/").pop().replace(/\.json$/, ""), { request: path, label: shortName(t.name), page: "posts", of: 9 });
     }
-    logAck({ ...ack, kind: "schedule_all", posts: todo.map(t => t.box.dataset.sched), mode: "optimal" });
+    logAck({ ...ack, kind: "schedule_all", posts: todo.map(t => t.name), mode: "optimal" });
     notifyAsk();
-  } catch (err) { alert("Some posts couldn't be sent. Press Schedule all again: it only sends the ones that aren't scheduled yet."); }
-  $("#schedAll").disabled = false; $("#schedAll").textContent = "Schedule all ready posts";
+    ORDER = null; clearTimeout(orderTimer); renderOrder();
+  } catch (err) {
+    alert("Some posts couldn't be sent. Press “Schedule all ready posts” again: it only sends the ones that aren't scheduled yet.");
+    ORDER = null; renderOrder();
+  }
   loadSched($("#postDoc"));
-});
+}
+
 
 /* ---------- Yodeck: list, missing, requests (data/yodeck*.json, run by the AMP worker on Adam's PC) ---------- */
 async function putRepo(path, content, message) {
