@@ -86,6 +86,8 @@ try { if (localStorage.getItem("mnjcc_photo_pass") || sessionStorage.getItem("am
   .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--accent-text); }
   .btn.small { padding: 5px 11px; font-size: 14px; border-color: var(--line); background: var(--card); }
   .btn.small:hover, .btn.small.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .btn.small.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  .btn.small.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--accent-text); }
   .btn.wide { width: 100%; margin-top: 14px; }
   .btn:disabled { opacity: .5; cursor: not-allowed; }
   .eyebrow { display: flex; align-items: center; gap: 12px; color: var(--accent); font-size: 13px; font-weight: 500;
@@ -1281,7 +1283,7 @@ const PATCH_NOTES = [
     "**New: Accountability log page** in the menu. It lists every action Claude ran and who signed off, and you can filter by type and by name. “What's new” is now its own button at the top.",
     "**Yodeck checks itself every weekday at 9 am:** what's on the screens, what has expired and what's approved in Asana but not up yet. Old notes on that page are now under History.",
     "**Claude reads everything in Asana** before it writes posts, stories and ads: every task and every comment. All of AMP now uses Claude's most careful model.",
-    "Short Link Maker shows everything from the start and no format is picked for you. AMP and Photo Finder no longer flash the passcode box when you're already signed in.",
+    "Short Link Maker shows everything from the start and no format is picked for you. AMP and Photo Finder no longer flash the passcode box when you're already signed in. The **Save** button when editing copy on Posting Package shows properly again in dark mode.",
     "**Deep Link Finder** now uses the Salesforce report from December 2: new names, dates and courses. Its search is forgiving: paste a whole title or make a small typo and it shows the closest matches. The 1,158 photos added on December 1 were tagged again more carefully.",
   ] },
   { date: "2026-12-01", changes: [
