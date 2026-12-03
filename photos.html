@@ -11,8 +11,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>try { var t = localStorage.getItem("amp-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
-// The passcode is already known (remembered, or handed over by AMP): never show the passcode box, not even for a moment.
-try { if (localStorage.getItem("mnjcc_photo_pass") || sessionStorage.getItem("amp_pass")) document.documentElement.classList.add("haspass"); } catch (e) {}</script>
+// Photo Finder only opens inside AMP (2026-12-03): on its own it goes to AMP, which signs you in and opens this tab.
+if (window.top === window) location.replace("./" + location.hash); else document.documentElement.classList.add("haspass");</script>
 <style>
   :root {
     --bg: #f6f8f9; --card: #ffffff; --text: #282828; --muted: #4f5862; --line: #dfe5e8;
@@ -186,10 +186,8 @@ try { if (localStorage.getItem("mnjcc_photo_pass") || sessionStorage.getItem("am
 <div id="lock">
   <form class="lockbox" id="lockForm">
     <h1>MNjcc Photo Finder</h1>
-    <p>Search the Marketing photo library. Enter the team passcode to continue.</p>
-    <input type="password" id="pass" placeholder="Team passcode" autocomplete="current-password">
-    <label><input type="checkbox" id="remember" checked> Remember on this device</label>
-    <button class="primary" id="unlock" type="submit">Open</button>
+    <p>Photo Finder opens inside AMP.</p>
+    <a class="primary" href="./">Open AMP</a>
     <div id="lockMsg"></div>
   </form>
 </div>
@@ -304,27 +302,18 @@ const $ = id => document.getElementById(id);
 const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
                 set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
                 del: k => { try { localStorage.removeItem(k); } catch (e) {} } };
-const PASS_KEY = "mnjcc_photo_pass";
+const AMP = (() => { try { return window.parent.AMP || null; } catch (e) { return null; } })();   // AMP (index.html) signs in and holds the key
 let KEY = null, DATA = null, PHOTOS = [], RESULTS = [], shown = 0, current = -1;
 const PAGE = 60;
 
 // ---------- crypto ----------
-const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-async function deriveKey(pass, meta) {
-  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
-  return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: b64(meta.salt), iterations: meta.iterations },
-    base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
-}
 async function openBlob(buf) {
   const u = new Uint8Array(buf);
   return crypto.subtle.decrypt({ name: "AES-GCM", iv: u.slice(0, 12) }, KEY, u.slice(12));
 }
 
-async function unlock(pass) {
-  const meta = await (await fetch("meta.json", { cache: "no-cache" })).json();
-  const key = await deriveKey(pass, meta);
-  KEY = key;
-  try { await openBlob(b64(meta.check).buffer); } catch (e) { KEY = null; throw new Error("wrong"); }
+async function unlock() {
+  KEY = await AMP.ready;               // the data key AMP got from the sign-in service (docs/accounts.md)
   const enc = await (await fetch("data.bin", { cache: "no-cache" })).arrayBuffer();
   const gz = await openBlob(enc);
   const text = await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
@@ -344,13 +333,13 @@ const byId = id => PHOTOS.find(p => p.i === id);
 // base64 in chunks: spreading a big file into String.fromCharCode overflows the call stack once the log grows
 function toB64(bytes) { let s = ""; for (let k = 0; k < bytes.length; k += 0x8000) s += String.fromCharCode(...bytes.subarray(k, k + 0x8000)); return btoa(s); }
 const SIZE_LABELS = { soc: "Social post", yh: "Yodeck horizontal", yv: "Yodeck vertical", web: "Website banner" };
-const canEdit = () => !!(DATA && DATA.store && DATA.store.token);
+const canEdit = () => !!(DATA && DATA.store && DATA.store.repo && AMP);
 const starsOf = r => (EDITS[r.i] && EDITS[r.i].s) || r.st || 0;
 const isDnu = r => !!(EDITS[r.i] && EDITS[r.i].x);
-function ghUrl() { const st = DATA.store; return `https://api.github.com/repos/${st.repo}/contents/${st.path.split("/").map(encodeURIComponent).join("/")}`; }
-function ghHeaders() { return { Authorization: `Bearer ${DATA.store.token}`, Accept: "application/vnd.github+json" }; }
+// GitHub calls go through AMP's sign-in service, which holds the token (2026-12-03).
+function ghPath() { const st = DATA.store; return `/repos/${st.repo}/contents/${st.path.split("/").map(encodeURIComponent).join("/")}`; }
 async function ghRead() {
-  const r = await fetch(ghUrl() + "?t=" + Date.now(), { headers: ghHeaders(), cache: "no-store" });
+  const r = await AMP.ghFetch(ghPath() + "?t=" + Date.now());
   if (r.status === 404) return { photos: {}, log: [], sha: null };
   if (!r.ok) throw new Error("GitHub " + r.status);
   const j = await r.json();
@@ -395,7 +384,7 @@ async function saveEdits(changes, reason) {
       const body = { message: reason ? "Photo Finder: rating reason" : "Photo Finder: team edit",
         content: toB64(new TextEncoder().encode(json)) };
       if (cur.sha) body.sha = cur.sha;
-      const r = await fetch(ghUrl(), { method: "PUT", headers: { ...ghHeaders(), "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const r = await AMP.ghFetch(ghPath(), { method: "PUT", body: JSON.stringify(body) });
       if (r.status === 409 || r.status === 422) { await new Promise(res => setTimeout(res, 400 + Math.random() * 800)); continue; }
       if (!r.ok) throw new Error("GitHub " + r.status);
       EDITS = photos; EDIT_SHA = (await r.json()).content.sha; EDITS_OK = true;
@@ -410,20 +399,6 @@ async function saveEdits(changes, reason) {
 }
 function starHtml(n) { return n ? `<span class="stars" title="${n} of 5 stars">${"★".repeat(n)}<span class="off">${"★".repeat(5 - n)}</span></span>` : ""; }
 
-$("lockForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  const pass = $("pass").value.trim(); if (!pass) return;
-  $("unlock").disabled = true; $("lockMsg").className = ""; $("lockMsg").textContent = "Opening…";
-  try {
-    await unlock(pass);
-    if ($("remember").checked) store.set(PASS_KEY, pass);
-    showApp();
-  } catch (err) {
-    $("lockMsg").className = "bad";
-    $("lockMsg").textContent = err.message === "wrong" ? "That passcode didn't work." : "Couldn't load the library: " + err.message;
-  }
-  $("unlock").disabled = false;
-});
 
 
 // ---------- search index ----------
@@ -859,12 +834,11 @@ function showApp() {
 }
 
 (async () => {
-  // Inside AMP the passcode has already been entered once; it is handed over for this browser session.
-  const saved = store.get(PASS_KEY) || (() => { try { return sessionStorage.getItem("amp_pass"); } catch (e) { return null; } })();
-  const askForIt = () => { document.documentElement.classList.remove("haspass"); $("pass").focus(); };
-  if (!saved) return askForIt();
-  try { await unlock(saved); showApp(); }
-  catch (e) { store.del(PASS_KEY); $("lockMsg").textContent = ""; askForIt(); }
+  // Inside AMP, which has already signed in and has the key.
+  const fail = msg => { document.documentElement.classList.remove("haspass"); $("lockMsg").className = "bad"; $("lockMsg").textContent = msg; };
+  if (!AMP) return fail("Photo Finder opens inside AMP.");
+  try { await unlock(); showApp(); }
+  catch (e) { fail("Couldn't load the photo library. Check your internet and reload the page."); }
 })();
 </script>
 </body>

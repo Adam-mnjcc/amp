@@ -1,7 +1,6 @@
 {
- "v": 1,
- "salt": "Ld9f4BkC4N+59Knne9nk4w==",
- "iterations": 310000,
- "check": "fSu1yQkiVqzH6TDwnuQkYA3FIp9TD/+VENKOo/FbBK7u7J5G",
- "count": 11240
+ "v": 2,
+ "check": "D1d4Dc7FB1Z1jnSA+j99w+0a3y5LbG+5F5THBC62n0bP3kL+",
+ "count": 11240,
+ "auth": "https://amp-auth.mnjcc-amp.workers.dev"
 }
