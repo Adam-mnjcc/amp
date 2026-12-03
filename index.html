@@ -530,7 +530,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
         <label style="display:flex;flex-direction:column;gap:4px">Shape<select name="orientation"><option value="horizontal">Horizontal (1920×1080): lobby 1–3 + fitness programs</option><option value="vertical">Vertical (1080×1920): vertical lobby + fitness</option></select></label>
         <button class="btn primary" style="padding:8px 14px">Put it on the screens</button>
       </form>
-      <p class="meta" style="margin:8px 0 0">A graphic shows for 12 seconds and comes down after the event start date. Videos (MP4 or MOV, up to 50 MB) play their own length: one about 12 seconds long takes turns like a graphic, so it's never on two lobby screens at once; a longer one plays on all three lobby screens together, in the same spot. It runs on Adam's computer within a couple of minutes.</p>
+      <p class="meta" style="margin:8px 0 0">A graphic shows for 12 seconds and comes down after the event start date. Videos (MP4 or MOV, up to 50 MB) play their own length: one about 12 seconds long takes turns like a graphic, so it's never on two lobby screens at once; a longer one plays on all three lobby screens together, in the same spot. It runs on the media server within a couple of minutes.</p>
     </div>
     <div id="yodeckDoc" data-only="main"></div>
   </section>
@@ -572,7 +572,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
       </div>
       <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" class="slowtag">
         <span><b>Slow tag</b> <span class="meta">one helper at a time instead of 12: uses Claude more slowly, takes longer</span></span></label>
-      <p class="meta" id="dropWhere" style="margin:8px 0 0">They go in SharePoint under 07 - Photos and Videos › year › department › event. Tagging runs on Adam's computer, which checks for new uploads every 10 seconds. Stay on this page only while the photos upload; after that you can close it and follow it from any device.</p>
+      <p class="meta" id="dropWhere" style="margin:8px 0 0">They go in SharePoint under 07 - Photos and Videos › year › department › event. Tagging runs on the media server, which checks for new uploads every 10 seconds. Stay on this page only while the photos upload; after that you can close it and follow it from any device.</p>
       <div id="dropMsg"></div>
     </form>
     <div class="card" style="padding:16px;margin:12px 0" data-only="main">
@@ -1402,7 +1402,7 @@ const usedToday = () => +(store.get(usedKey()) || 0);
 const LIMIT_TEXT = `You've reached today's limit of ${DAILY_LIMIT} requests to Claude on this device. It resets tomorrow. If you need more today, message Adam.`;
 
 // There is no live signal from Claude while it works, so the bar is an estimate from the usual time for each job.
-const STAGES = [[0, "Starting on Adam's computer"], [12, "Reading Asana and today's files"], [40, "Doing the work"], [80, "Checking and saving"]];
+const STAGES = [[0, "Starting on the media server"], [12, "Reading Asana and today's files"], [40, "Doing the work"], [80, "Checking and saving"]];
 function jobProgress() {
   const secs = (Date.now() - pending.start) / 1000, usual = JOBS[pending.job].usual;
   const pct = Math.min(96, 100 * (1 - Math.exp(-2.3 * secs / usual)));
@@ -1427,7 +1427,7 @@ function renderJobs() {
         You can close AMP or switch devices: it shows under “⏳ running” at the top on every device, and you get a notification when it’s done.
         <div class="prog" role="progressbar" aria-label="Estimated progress"><i data-jobbar style="width:${g.pct}%"></i></div>
         <div class="progline"><span data-jobstage>${g.stage}</span><span data-jobleft>${g.left}</span></div>
-        ${pending.late ? `<div class="meta" style="margin-top:6px"><b>Adam's computer hasn't picked this up yet</b>, so it may be off, asleep or offline. It starts by itself as soon as the computer checks again; you don't need to press anything. If it's still waiting in 10 minutes, message Adam.</div>` : ""}
+        ${pending.late ? `<div class="meta" style="margin-top:6px"><b>The media server hasn't picked this up yet</b>, so it may be off, asleep or offline. It starts by itself as soon as the computer checks again; you don't need to press anything. If it's still waiting in 10 minutes, message Adam.</div>` : ""}
         <button class="btn small" data-stopwait style="margin-top:8px">Stop waiting</button>
         <span class="meta"> (frees the buttons; Claude may still finish in the background)</span></div>`
       : res ? `<div class="note ${res.ok ? "good" : "bad"}"><span style="white-space:pre-line">${esc(res.text)}</span>${res.ok && res.next ? `<div style="margin-top:8px">${res.next}</div>` : ""}</div>` : "";
@@ -1468,7 +1468,7 @@ async function watchJob() {
       if (asChat || (j.date === pending.date && Date.parse(j.finished) > pending.start - 60000)) {
         finishJob(!!j.ok, j.summary || (j.ok ? "Done." : "That didn't work. Message Adam.")); break; }
     } catch (e) { /* not written yet */ }
-    if (pending.queue) {   // still waiting for Adam's computer after a minute? Say so plainly.
+    if (pending.queue) {   // still waiting for the media server after a minute? Say so plainly.
       const q = await readJSON(`data/job-queue/${pending.queue}.json`).catch(() => null);
       const late = !!q && q.status === "queued" && Date.now() - pending.start > 60000;
       if (late !== !!pending.late) { pending.late = late; renderJobs(); }
@@ -1487,8 +1487,8 @@ async function ask(job, extra = {}) {
   pending = { job, date: today(), start: Date.now(), id: extra.id || "" };
   session.set("amp.job", JSON.stringify(pending));
   renderJobs();
-  // Adam 2026-12-03: these jobs run on Adam's computer now, not in the cloud. The request is a small file in
-  // data/job-queue/; his computer sees it within about 10 seconds and starts Claude there (tools/amp_jobs.py).
+  // Adam 2026-12-03: these jobs run on the media server now, not in the cloud. The request is a small file in
+  // data/job-queue/; the media server sees it within about 10 seconds and starts Claude there (tools/amp_jobs.py).
   const realJob = j.via || job, rnd = Array.from(crypto.getRandomValues(new Uint8Array(6)), x => (x % 36).toString(36)).join("");
   const qid = realJob === "chat" ? "chat-" + extra.id : realJob + "-" + rnd;
   pending.queue = qid; session.set("amp.job", JSON.stringify(pending));
@@ -1584,6 +1584,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-03", changes: [
+    "**AMP's work moved to the media server.** Everything that used to run on Adam's computer (Claude's work, Schedule post, Yodeck, photo tagging) now runs on a computer that is always on. The waiting messages now say \"the media server\". Nothing changes in how you use AMP.",
     "**Faster.** Adam's computer now notices a request within about 10 seconds instead of up to 2 minutes (the waiting messages now say so), and Yodeck graphics waiting to go up are done together in one go. Refreshing the Yodeck list, removing expired graphics and putting up a file you added now take about a minute. Claude's own work (the posting package, stories, Mark as posted, Ask Claude, Meta ad plans) now runs on Adam's computer too, and reads Asana much faster; if his computer is off, the page says it's waiting and starts by itself when it's back.",
     "**New: How long things take** in the menu. It shows the usual wait for every task, from the real runs, and an estimate by amount (for example, how long 100 photos take to tag). It updates by itself.",
     "**Schedule post is quicker.** Alt text and tags are now written when the package is prepared, so a post is scheduled in a minute or two after you press the button. Packages prepared before today still take a few minutes. A post that gets stuck in Sprout no longer holds up the ones behind it.",
@@ -1662,7 +1663,7 @@ $("#chatForm").addEventListener("submit", async e => {
   say("me", text);
   $("#chatText").value = "";
   // The quick way first (Adam 2026-12-03): the sign-in service asks Claude directly and answers in a few seconds
-  // when no look-up or change is needed. Otherwise (or on any trouble) it goes to Claude on Adam's computer (data/job-queue).
+  // when no look-up or change is needed. Otherwise (or on any trouble) it goes to Claude on the media server (data/job-queue).
   if (usedToday() < DAILY_LIMIT) {
     $("#chatSend").disabled = true;
     $("#chatJob").innerHTML = `<div class="note info">Claude is reading your message…<div class="prog auto"><i></i></div></div>`;
@@ -1874,7 +1875,7 @@ async function loadTimings() {
   const t = await readJSON("data/timings.json");
   const tasks = (t && t.tasks) || [];
   if (!tasks.length) { box.innerHTML = `<div class="empty">Nothing has been timed yet. This fills in as tasks are run.</div>`; return; }
-  $("#timeMeta").textContent = `Each task's usual time is the middle of its last ${t.recent || 12} runs, so it keeps up as AMP gets faster. Adam's computer checks for new requests every 10 seconds.`;
+  $("#timeMeta").textContent = `Each task's usual time is the middle of its last ${t.recent || 12} runs, so it keeps up as AMP gets faster. The media server checks for new requests every 10 seconds.`;
   const top = Math.max(...tasks.map(x => x.usual));
   const row = x => {
     const few = x.counted < 3 ? ` <span class="meta">(only ${plural(x.counted, "run")} so far, so this is rough)</span>` : "";
@@ -1947,13 +1948,13 @@ async function notify(title, body) {
   } catch (e) {}
 }
 
-/* ---------- Schedule post: a request file in data/sprout-queue/, picked up by the Sprout scheduler on Adam's PC ---------- */
+/* ---------- Schedule post: a request file in data/sprout-queue/, picked up by the Sprout scheduler on the media server ---------- */
 const schedSlug = post => post.toLowerCase().replace(/\([^)]*\)/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
 const schedPath = (day, post) => `data/sprout-queue/${day}--${schedSlug(post)}.json`;
 const schedBox = (day, post) => `<div class="sched" data-sched="${esc(post)}" data-day="${esc(day)}"></div>`;
 let schedTimer = null;
-// Requests are done by hand: Adam runs them from his computer (the automatic 5-minute check is off, Adam 2026-11-30).
-const SCHED_HOURS = "This runs on Adam's computer, which checks for new requests every 10 seconds (while it's on). Posts go out one at a time, in the order you press the buttons.";
+// Requests are done by hand: the media server runs them (the automatic 5-minute check is off, Adam 2026-11-30).
+const SCHED_HOURS = "This runs on the media server, which checks for new requests every 10 seconds (while it's on). Posts go out one at a time, in the order you press the buttons.";
 // Where a post can go (Adam 2026-12-02): the networks it has copy for. Facebook and Instagram always; LinkedIn once requested.
 const NETS = { facebook: "Facebook", instagram: "Instagram", linkedin: "LinkedIn" };
 const netList = nets => { const n = nets.map(x => NETS[x] || x); return n.length < 2 ? n.join("") : n.slice(0, -1).join(", ") + " and " + n[n.length - 1]; };
@@ -1975,15 +1976,15 @@ async function readSched(path) {
   try { const f = await gh(repoPath(path)); return { sha: f.sha, req: JSON.parse(new TextDecoder().decode(b64(f.content.replace(/\s/g, "")))) }; }
   catch (e) { if (/404/.test(e.message)) return null; throw e; }
 }
-// Live progress (Adam 2026-12-01): Adam's PC writes data/progress/<request>.json at each step (tools/progress.py).
+// Live progress (Adam 2026-12-01): the media server writes data/progress/<request>.json at each step (tools/progress.py).
 const since = iso => { const s = Math.max(0, Math.round((Date.now() - new Date(iso)) / 1000)); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`; };
 function progressBox(r, p) {
   const fresh = p && r.requested && new Date(p.at) >= new Date(r.requested);
   let pct, line;
   if (fresh) { pct = Math.round(100 * p.step / p.of); line = `Step ${p.step} of ${p.of}: ${esc(p.text)}`; }
-  else if (r.status === "working") { pct = 8; line = "Adam's computer picked it up"; }
+  else if (r.status === "working") { pct = 8; line = "The media server picked it up"; }
   else {
-    pct = 3; line = "Waiting for Adam's computer: it checks every 10 seconds";
+    pct = 3; line = "Waiting for the media server: it checks every 10 seconds";
   }
   return `<div class="note info" style="flex-basis:100%"><b>${r.mode === "now" ? "Posting" : "Scheduling"}: ${pct}%</b> · ${line}
     <div class="prog" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.max(3, pct)}%"></i></div>
@@ -2054,7 +2055,7 @@ document.addEventListener("click", async e => {
     loadSched(box.closest(".card") || box);
   } catch (err) { go.disabled = false; go.textContent = "Schedule post"; box.insertAdjacentHTML("afterbegin", `<div class="note bad" style="flex-basis:100%">Couldn't send that. Try again, or message Adam.</div>`); }
 });
-/* ---------- Add photos (Adam 2026-12-01): originals -> photo-drop branch, request -> data/photo-queue/, tagged on Adam's PC ---------- */
+/* ---------- Add photos (Adam 2026-12-01): originals -> photo-drop branch, request -> data/photo-queue/, tagged on the media server ---------- */
 const DROP_BRANCH = "photo-drop", DROP_MAX = 95 * 1024 * 1024;   // GitHub takes files up to 100 MB
 let DROP = [], dropTimer = null;
 const isPhoto = f => /^image\//.test(f.type) || /\.(heic|heif|jpe?g|png|tiff?|webp)$/i.test(f.name);
@@ -2104,7 +2105,7 @@ function dropFolder() {
 }
 function dropWhere() {
   const folder = dropFolder();
-  if (folder) $("#dropWhere").textContent = `They'll go in SharePoint: 07 - Photos and Videos › ${folder.split("/").join(" › ")}. Tagging runs on Adam's computer, which checks for new uploads every 10 seconds. Stay on this page only while the photos upload; after that you can close it and follow it from any device.`;
+  if (folder) $("#dropWhere").textContent = `They'll go in SharePoint: 07 - Photos and Videos › ${folder.split("/").join(" › ")}. Tagging runs on the media server, which checks for new uploads every 10 seconds. Stay on this page only while the photos upload; after that you can close it and follow it from any device.`;
 }
 $("#dropZone").addEventListener("click", e => { if (e.target.id !== "dropFiles") $("#dropFiles").click(); });
 $("#dropZone").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#dropFiles").click(); } });
@@ -2135,7 +2136,7 @@ async function dropBranch() {
   catch (e) { if (!/422/.test(e.message)) throw e; }   // someone else made it a moment ago
 }
 const putQueue = (path, req, msg) => putRepo(path, JSON.stringify(req, null, 2) + "\n", msg);
-// Slow tag (Adam 2026-12-01): one tagging helper at a time on Adam's PC. Both tickboxes share one setting per device.
+// Slow tag (Adam 2026-12-01): one tagging helper at a time on the media server. Both tickboxes share one setting per device.
 const SLOW_KEY = "amp.slowtag", tagSpeed = () => store.get(SLOW_KEY) === "1" ? "slow" : "fast";
 document.querySelectorAll(".slowtag").forEach(b => { b.checked = tagSpeed() === "slow"; });
 document.addEventListener("change", e => {
@@ -2205,7 +2206,7 @@ $("#dropForm").addEventListener("submit", async e => {
     req.status = "queued";
     await putQueue(qp, req, `Add photos: ${files.length} for ${ev} (queued)`);
     DROP = []; f.reset(); dropPick([]);
-    msg.innerHTML = `<div class="note good">✓ All ${files.length} photos uploaded. Adam's computer checks every 10 seconds, picks them up, puts them in SharePoint and tags them. You can close this page; it says below when they're in Photo Finder.</div>`;
+    msg.innerHTML = `<div class="note good">✓ All ${files.length} photos uploaded. The media server checks every 10 seconds, picks them up, puts them in SharePoint and tags them. You can close this page; it says below when they're in Photo Finder.</div>`;
     notifyAsk();
     loadDropJobs();
   } catch (err) {
@@ -2219,8 +2220,8 @@ let UNTAGGED = null;
 function photoPct(j, p) { return p && j && new Date(p.at) >= new Date(j.requested) ? p.step : null; }
 function photoBar(j, p) {
   const pct = photoPct(j, p);
-  const line = pct !== null ? esc(p.text) : j.status === "working" ? "Adam's computer picked it up"
-    : "Waiting for Adam's computer: it checks every 10 seconds";
+  const line = pct !== null ? esc(p.text) : j.status === "working" ? "The media server picked it up"
+    : "Waiting for the media server: it checks every 10 seconds";
   const v = pct !== null ? pct : j.status === "working" ? 2 : 1;
   return `<div class="note info" style="margin-top:6px"><b>Tagging: ${v}%</b> · ${line}
     <div class="prog" role="progressbar" aria-valuenow="${v}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.max(3, v)}%"></i></div>
@@ -2233,7 +2234,7 @@ async function loadUntagged(jobs, progs = {}) {
   const pctOf = folder => { const j = busyJobs.find(x => x.folder === folder) || busyJobs.find(x => x.folder === "all"); const v = j && photoPct(j, progs[j.job]); return v === null || v === undefined ? "" : ` ${v}%`; };
   const scanning = (jobs || []).some(j => j.kind === "scan" && /queued|working/.test(j.status));
   $("#scanGo").disabled = scanning;
-  $("#scanGo").textContent = scanning ? "Looking… (Adam's computer checks every 10 seconds)" : "Look for photos that aren't in Photo Finder yet";
+  $("#scanGo").textContent = scanning ? "Looking… (the media server checks every 10 seconds)" : "Look for photos that aren't in Photo Finder yet";
   const u = UNTAGGED;
   if (!u) { $("#untagged").innerHTML = ""; return; }
   const when = new Date(u.scanned).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" });
@@ -2307,7 +2308,7 @@ async function loadDropJobs() {
   const hist = VIEW.addphotos === "history";
   const jobs = hist ? all.slice(0, 40) : all.filter(j => live[j.job]);
   const seen = window.__dropSeen = window.__dropSeen || {};
-  const label = { uploading: ["info", "Uploading"], queued: ["info", "Waiting for Adam's computer"], working: ["info", "Claude is tagging"],
+  const label = { uploading: ["info", "Uploading"], queued: ["info", "Waiting for the media server"], working: ["info", "Claude is tagging"],
     done: ["good", "In Photo Finder"], failed: ["bad", "Didn't work"] };
   jobs.forEach(j => { seen[j.job] = j.status; });   // the notification comes from Running now (loadActivity)
   // live progress for jobs that are waiting or working (Adam 2026-12-01): data/progress/<job>.json, written by drop.py
@@ -2326,7 +2327,7 @@ async function loadDropJobs() {
 }
 
 /* ---------- Running now (Adam 2026-12-01: "I should be able to see progress from any device without leaving it open").
-   Every request also gets data/progress/<name>.json (label, page, request file). Adam's PC updates it as it works
+   Every request also gets data/progress/<name>.json (label, page, request file). The media server updates it as it works
    (tools/progress.py, drop.py). Any device lists that folder, checks each request's status, shows what's still going,
    notifies when something finishes and deletes the record once it's done, so the folder only holds live work. ---------- */
 const nowIso = () => new Date().toISOString().replace(/\.\d+Z$/, "Z");
@@ -2389,8 +2390,8 @@ async function loadActivity() {
     if (age > 2 * 864e5) { clearActive(f.name, f.sha); return; }   // nothing has moved for two days
     const fresh = p.at && r.requested && Date.parse(p.at) >= Date.parse(r.requested) && p.step > 0;
     const pct = fresh ? Math.round(100 * p.step / (p.of || 100)) : r.status === "working" ? 5 : 2;
-    const text = fresh ? p.text : r.status === "working" ? "Adam's computer is on it"
-      : r.status === "uploading" ? "Uploading from the browser" : `Waiting for Adam's computer (it checks every 10 seconds)`;
+    const text = fresh ? p.text : r.status === "working" ? "The media server is on it"
+      : r.status === "uploading" ? "Uploading from the browser" : `Waiting for the media server (it checks every 10 seconds)`;
     items.push({ f, p: { ...p, label: p.label || r.post || r.event || r.name || r.kind }, r, pct, text,
       page: p.page || (reqPath.includes("photo-queue") ? "addphotos" : reqPath.includes("yodeck") ? "yodeck" : "posts") });
   }));
@@ -2408,7 +2409,7 @@ function renderActivity() {
   const b = $("#actBtn");
   b.hidden = !ACT.length;
   b.textContent = `⏳ ${ACT.length} running`;
-  $("#actPanel").innerHTML = `<div class="meta" style="padding:4px 10px 8px">Running on Adam's computer or in Claude. You can close AMP: this list is the same on every device.</div>` +
+  $("#actPanel").innerHTML = `<div class="meta" style="padding:4px 10px 8px">Running on the media server or in Claude. You can close AMP: this list is the same on every device.</div>` +
     ACT.map((x, i) => `<button class="actitem" data-act="${i}"><b>${esc(x.p.label || "Request")}</b>
       <span class="meta"> · ${esc(PAGE_NAME[x.page || x.p.page] || "")}</span>
       <div class="prog" role="progressbar" aria-valuenow="${x.pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.max(3, x.pct)}%"></i></div>
@@ -2427,9 +2428,9 @@ document.addEventListener("click", e => {
 
 /* ---------- Schedule all (Adam 2026-12-01; order panel 2026-12-02): every ready post not yet scheduled, at the next
    optimal times. Lauren doesn't like two samey posts side by side on the Instagram grid (two recaps, two Jewish Life
-   posts), so the button first asks Adam's PC to look at the grid (a request with kind "order" in data/sprout-queue/,
+   posts), so the button first asks the media server to look at the grid (a request with kind "order" in data/sprout-queue/,
    docs/sprout-scheduling.md section 7) and shows the suggested order. The teammate can drag the posts into another
-   order, then signs off. One request per post, written in that order; Adam's PC does them one at a time, oldest
+   order, then signs off. One request per post, written in that order; the media server does them one at a time, oldest
    first, and tools/sprout.py never gives a post a time before the one sent ahead of it. ---------- */
 const ORDER_FRESH = 3 * 3600e3;   // a suggestion for the same posts is reused for three hours
 let ORDER = null, orderTimer = null;
@@ -2501,8 +2502,8 @@ function renderOrder() {
   else if (o.err) { k = "bad"; status = "Couldn't ask Claude for an order. Check your internet. You can still set the order yourself below."; }
   else if (!r) status = "Asking Claude to check the Instagram grid…";
   else if (rec) { k = "good"; status = `<b>Claude's suggested order.</b> ${esc(r.message || "")}`; }
-  else if (r.status === "queued" && waited > 6 * 60000) { k = "wait"; status = "Adam's computer hasn't picked this up yet. It checks every 10 seconds while it's on. You can set the order yourself below and schedule anyway."; }
-  else if (r.status === "queued") status = "Waiting for Adam's computer to look at the Instagram grid (it checks every 10 seconds). You can drag the posts into your own order in the meantime.";
+  else if (r.status === "queued" && waited > 6 * 60000) { k = "wait"; status = "The media server hasn't picked this up yet. It checks every 10 seconds while it's on. You can set the order yourself below and schedule anyway."; }
+  else if (r.status === "queued") status = "Waiting for the media server to look at the Instagram grid (it checks every 10 seconds). You can drag the posts into your own order in the meantime.";
   else if (r.status === "working") status = "Claude is looking at the Instagram grid to suggest an order. This takes a minute or two.";
   else { k = "bad"; status = esc(r.message || "Claude couldn't check the Instagram grid.") + " You can still set the order yourself below."; }
   const mine = rec && o.touched && rec.join("\n") !== o.posts.join("\n");
@@ -2612,12 +2613,12 @@ async function sendOrder(btn) {
 }
 
 
-/* ---------- Yodeck: list, missing, requests (data/yodeck*.json, run by the AMP worker on Adam's PC) ---------- */
+/* ---------- Yodeck: list, missing, requests (data/yodeck*.json, run by the AMP worker on the media server) ---------- */
 async function putRepo(path, content, message) {
   const bytes = typeof content === "string" ? new TextEncoder().encode(content) : content;
   let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   // GitHub refuses a save (409) when something else is saved at the same moment: another request from this page, or
-  // Adam's PC writing progress. That stopped "Schedule all" after its first post (2026-12-02). So: wait and try again.
+  // the media server writing progress. That stopped "Schedule all" after its first post (2026-12-02). So: wait and try again.
   for (let tries = 0; ; tries++) {
     try {
       let sha; try { sha = (await gh(repoPath(path))).sha; } catch (e) { if (!/404/.test(e.message)) throw e; }
@@ -2645,9 +2646,9 @@ async function loadYodeck() {
         <button class="btn small" data-ymiss="${i}">Put it up</button></div>`).join("")}</div>`
     : miss ? `<div class="note good">Nothing missing: every approved Yodeck is on the screens (checked ${new Date(miss.updated).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" })}).</div>` : "";
   window.__ymiss = miss && miss.items || [];
-  // older than today: the daily 9 am check hasn't run yet (Adam's computer may be off), so say so plainly
+  // older than today: the daily 9 am check hasn't run yet (the media server may be off), so say so plainly
   const stale = d => d && new Date(d).toLocaleDateString("en-CA") < new Date().toLocaleDateString("en-CA");
-  const old = (miss && stale(miss.updated)) || (inv && stale(inv.updated)) ? `<div class="note wait">This hasn't been checked yet today. AMP checks every weekday at 9 am while Adam's computer is on. Press “Look for missing Yodecks” to check now.</div>` : "";
+  const old = (miss && stale(miss.updated)) || (inv && stale(inv.updated)) ? `<div class="note wait">This hasn't been checked yet today. AMP checks every weekday at 9 am while the media server is on. Press “Look for missing Yodecks” to check now.</div>` : "";
   const lists = inv ? inv.playlists.map(p => `<details class="card" style="padding:12px 16px;margin:8px 0" ${p.name.startsWith("01") ? "open" : ""}><summary><b>${esc(p.name)}</b> · ${p.items.filter(i => !i.expired).length} showing${p.items.some(i => i.expired) ? `, ${p.items.filter(i => i.expired).length} expired` : ""}</summary>
       <table style="width:100%;border-collapse:collapse;margin-top:8px">${p.items.map(i => `<tr style="border-top:1px solid var(--line)${i.expired ? ";opacity:.55" : ""}"><td style="padding:5px 8px 5px 0;width:2em">${i.position}</td>
         <td style="padding:5px 8px">${esc(i.name || "")}${i.type === "video" ? " (video)" : ""}</td><td style="padding:5px 8px;white-space:nowrap">${i.seconds}s</td>
@@ -2682,7 +2683,7 @@ async function showYodeckJobs() {
     }
     seen[j.id] = j.status;
   }
-  // live progress (Adam 2026-12-03): Adam's PC writes data/progress/<id>.json at each step (tools/yodeck.py STEPS)
+  // live progress (Adam 2026-12-03): the media server writes data/progress/<id>.json at each step (tools/yodeck.py STEPS)
   const progs = {};
   await Promise.all(jobs.filter(j => /queued|working/.test(j.status)).map(async j => { progs[j.id] = await readJSON(`data/progress/${j.id}.json`); }));
   $("#yodeckJob").innerHTML = (hist ? `<h3>History</h3>` + (jobs.length ? "" : `<div class="empty">Nothing yet.</div>`) : "") + jobs.map(j => {
@@ -2704,11 +2705,11 @@ function yodeckBar(j, what, p) {
   if (j.status === "done") { pct = 100; k = "good"; line = esc(j.message || "Finished."); }
   else if (j.status === "failed") { pct = 100; k = "bad"; line = esc(j.message || "Try again, or message Adam."); }
   else if (fresh) { pct = Math.round(100 * p.step / p.of); line = `Step ${p.step} of ${p.of}: ${esc(p.text)}`; }
-  else if (j.status === "working") { pct = 8; line = "Adam's computer picked it up"; }
+  else if (j.status === "working") { pct = 8; line = "The media server picked it up"; }
   else {
     pct = 3; line = Date.now() - Date.parse(j.requested) > 6 * 60000
-      ? "Waiting for Adam's computer. It hasn't picked this up yet, so it may be off or asleep. It starts by itself as soon as the computer checks again; you don't need to press anything."
-      : "Waiting for Adam's computer: it checks every 10 seconds";
+      ? "Waiting for the media server. It hasn't picked this up yet, so it may be off or asleep. It starts by itself as soon as the computer checks again; you don't need to press anything."
+      : "Waiting for the media server: it checks every 10 seconds";
   }
   const label = j.status === "done" ? "✓ Done" : j.status === "failed" ? "Didn't work" : pct + "%";
   return `<div class="note ${k}"><b>${what}: ${label}</b> · ${line}
@@ -2734,7 +2735,7 @@ document.addEventListener("click", async e => {
   if (m) ack = await acknowledge(`Claude will put “${it.name}” on the ${it.orientation === "vertical" ? "two vertical screens" : "lobby 1, 2, 3 and fitness programs screens"} until ${fmtDay(it.event_date)}, and re-arrange the lobby playlists so nothing overlaps.`);
   else if (q.dataset.yq === "remove_expired") ack = await acknowledge("Claude will take every graphic that's past its end date off the TV screens. Nothing else moves.");
   if (q && (window.__ykinds || new Set()).has(q.dataset.yq)) {
-    $("#yodeckJob").insertAdjacentHTML("afterbegin", `<div class="note info">That's already been sent and is waiting for Adam's computer. Watch the bar below.</div>`); return;
+    $("#yodeckJob").insertAdjacentHTML("afterbegin", `<div class="note info">That's already been sent and is waiting for the media server. Watch the bar below.</div>`); return;
   }
   if ((m || q.dataset.yq === "remove_expired") && !ack) return;
   b.disabled = true;
@@ -3488,7 +3489,7 @@ const HELP = {
     ["Prepare today's package", "Press the button. Claude reads the day's posts in Asana and builds the package. It takes a few minutes."],
     ["Download the graphic", "Each post shows its picture with a Download button."],
     ["Check the words", "Each post shows one copy box with an Instagram / Facebook switch above it. Press Edit to change the wording, then Save. Press Copy if you're posting it yourself."],
-    ["Or let Claude schedule it", "Under a ready post, pick “Next optimal time slot” or “Post immediately” and press “Schedule post”. Claude puts it in Sprout on Adam's computer with alt text and tags. It runs on Adam's computer within a couple of minutes."],
+    ["Or let Claude schedule it", "Under a ready post, pick “Next optimal time slot” or “Post immediately” and press “Schedule post”. Claude puts it in Sprout on the media server with alt text and tags. It runs on the media server within a couple of minutes."],
     ["Mark them as posted", "Once the posts have gone out, press “Mark today's posts as posted”. That completes them in Asana."] ],
     tip: "Posts under “Not ready” are missing something, usually copy or a graphic. The note says what." },
   stories: { title: "Story Maker", lead: "The day's Instagram stories, in the order to post them.", steps: [
@@ -3533,7 +3534,7 @@ const HELP = {
     ["See what's up", "Each playlist lists its graphics in order and the date each one comes down."],
     ["Look for missing Yodecks", "Finds graphics approved in Asana that aren't on the screens yet. Press “Put it up” next to one to add it."],
     ["Or put one up yourself", "Pick the file, give it a name, set the event start date and choose Horizontal or Vertical, then press “Put it on the screens”."],
-    ["Wait a couple of minutes", "Adam's computer does the work and the box at the top says when it's done."] ],
+    ["Wait a couple of minutes", "The media server does the work and the box at the top says when it's done."] ],
     tip: "Horizontal graphics go on lobby screens 1, 2, 3 and the fitness programs screen; vertical ones on the two vertical screens. They come down after the event start date." },
   meta: { title: "Meta Ads", lead: "Set up a Facebook and Instagram ad the MNjcc way.", steps: [
     ["Fill in the brief", "The name, the landing page, the budget, the dates and who it's for. It saves by itself once it has a name."],
