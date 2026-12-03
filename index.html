@@ -1561,11 +1561,9 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-03", changes: [
-    "**Yodeck: a real progress bar.** Look for missing Yodecks, Refresh the list, Remove expired items and Put it up now show a bar under the buttons that fills step by step, then says Done or what went wrong.",
-    "**Yodeck: Put them all up.** One button on the missing list puts every approved graphic up at once (one sign-off). Adam's computer does them one after another.",
-    "**Look for missing Yodecks also refreshes the list** of what's on each screen, first thing, so it's current as soon as the bar passes step 3.",
-    "**Yodeck jobs don't get stuck or doubled.** A job that stopped partway starts again by itself, pressing a button twice sends it once, and the bar says plainly when Adam's computer hasn't picked a job up yet.",
-    "**No more doubles on the screens.** Before putting a graphic up, AMP checks it isn't already there (same name or same Canva design). If it is, nothing is added and the bar says so.",
+    "**Faster.** Adam's computer now notices a request within about 10 seconds instead of up to 2 minutes, and Yodeck graphics waiting to go up are done together in one go.",
+    "**Yodeck: a progress bar and Put them all up.** Every Yodeck job shows a bar that fills step by step, then says Done or what went wrong. One button puts every approved graphic up at once, and Look for missing Yodecks refreshes the list of what's on the screens first.",
+    "**Yodeck: no doubles, nothing stuck.** AMP checks a graphic isn't already up before adding it, a job that stopped partway starts again by itself, and pressing a button twice sends it once.",
     "**Everyone has their own AMP sign-in now.** The team passcode is gone. The first time, press **First time here? Set your password**, type your work email, enter the code AMP emails you and choose a password (12+ characters; a few words works well).",
     "**Trust this device for 30 days** skips the email code on your own computer or phone. Change your password or sign out under **👤** at the top. Forgot your password? Ask Adam to reset it.",
   ] },
@@ -1634,8 +1632,19 @@ $("#chatForm").addEventListener("submit", async e => {
   const earlier = CHAT.slice(-6).map(m => `${m.who === "me" ? "Teammate" : "Claude"}: ${m.text}`).join("\n");
   const message = `(The teammate is on the ${PAGE_NAMES[TAB] || "Home"} page of AMP.)\n\n` + (earlier ? `Earlier in this conversation:\n${earlier}\n\n` : "") + `New message from the teammate:\n${text}`;
   const id = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => (b % 36).toString(36)).join("");
+  const history = CHAT.slice(-6).map(m => ({ who: m.who, text: m.text }));
   say("me", text);
   $("#chatText").value = "";
+  // The quick way first (Adam 2026-12-03): the sign-in service asks Claude directly and answers in a few seconds
+  // when no look-up or change is needed. Otherwise (or on any trouble) it goes to the cloud task as before.
+  if (usedToday() < DAILY_LIMIT) {
+    $("#chatSend").disabled = true;
+    $("#chatJob").innerHTML = `<div class="note info">Claude is reading your message…<div class="prog auto"><i></i></div></div>`;
+    let quick = null;
+    try { quick = await auth("/ask", { message: text, history, page: PAGE_NAMES[TAB] || "Home" }); } catch (e) { quick = null; }
+    $("#chatJob").innerHTML = ""; $("#chatSend").disabled = !!pending || !BACKEND;
+    if (quick && quick.answer) { say("claude", quick.answer, true); return; }
+  }
   await ask("chat", { id, message: message.slice(0, 6000) });
 });
 $("#chatText").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#chatForm").requestSubmit(); } });
@@ -2674,7 +2683,7 @@ document.addEventListener("click", async e => {
   notifyAsk();
   try {
     if (q) await queueYodeck({ kind: q.dataset.yq, ...(ack ? { ack } : {}) });
-    else await queueYodeck({ kind: "upload", name: it.name, expires: it.event_date, orientation: it.orientation || "horizontal", canva: it.canva, asana: it.asana, ack });
+    else await queueYodeck({ kind: "upload", from: "missing", name: it.name, expires: it.event_date, orientation: it.orientation || "horizontal", canva: it.canva, asana: it.asana, note: it.note || "", ack });
     if (ack) logAck({ ...ack, kind: m ? "yodeck_upload" : "yodeck_remove_expired", ...(it ? { item: it.name } : {}) });
     await showYodeckJobs();
   } catch (err) { $("#yodeckJob").insertAdjacentHTML("afterbegin", `<div class="note bad">Couldn't send that. Try again, or message Adam.</div>`); }
@@ -2693,7 +2702,7 @@ async function putAllUp(b) {
   let sent = 0;
   for (const it of items) {
     try {
-      await queueYodeck({ kind: "upload", name: it.name, expires: it.event_date, orientation: it.orientation || "horizontal", canva: it.canva, asana: it.asana, ack });
+      await queueYodeck({ kind: "upload", from: "missing", name: it.name, expires: it.event_date, orientation: it.orientation || "horizontal", canva: it.canva, asana: it.asana, note: it.note || "", ack });
       sent++;
     } catch (err) { /* said below */ }
   }
