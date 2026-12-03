@@ -1562,6 +1562,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 const PATCH_NOTES = [
   { date: "2026-12-03", changes: [
     "**Faster.** Adam's computer now notices a request within about 10 seconds instead of up to 2 minutes, and Yodeck graphics waiting to go up are done together in one go. Refreshing the Yodeck list, removing expired graphics and putting up a file you added now take about a minute.",
+    "**Schedule post is quicker.** Alt text and tags are now written when the package is prepared, so a post is scheduled in a minute or two after you press the button. Packages prepared before today still take a few minutes. A post that gets stuck in Sprout no longer holds up the ones behind it.",
     "**Ask Claude answers quick questions in a few seconds** (how AMP works, wording help). Anything that needs Asana, Canva or a change still takes a minute or two.",
     "**Yodeck: a progress bar and Put them all up.** Every Yodeck job shows a bar that fills step by step, then says Done or what went wrong. One button puts every approved graphic up at once, and Look for missing Yodecks refreshes the list of what's on the screens first.",
     "**Yodeck: no doubles, nothing stuck.** AMP checks a graphic isn't already up before adding it, a job that stopped partway starts again by itself, and pressing a button twice sends it once.",
