@@ -1564,6 +1564,7 @@ const PATCH_NOTES = [
     "**Yodeck: a real progress bar.** Look for missing Yodecks, Refresh the list, Remove expired items and Put it up now show a bar under the buttons that fills step by step, then says Done or what went wrong.",
     "**Yodeck: Put them all up.** One button on the missing list puts every approved graphic up at once (one sign-off). Adam's computer does them one after another.",
     "**Look for missing Yodecks also refreshes the list** of what's on each screen, first thing, so it's current as soon as the bar passes step 3.",
+    "**Yodeck jobs don't get stuck or doubled.** A job that stopped partway starts again by itself, pressing a button twice sends it once, and the bar says plainly when Adam's computer hasn't picked a job up yet.",
     "**No more doubles on the screens.** Before putting a graphic up, AMP checks it isn't already there (same name or same Canva design). If it is, nothing is added and the bar says so.",
     "**Everyone has their own AMP sign-in now.** The team passcode is gone. The first time, press **First time here? Set your password**, type your work email, enter the code AMP emails you and choose a password (12+ characters; a few words works well).",
     "**Trust this device for 30 days** skips the email code on your own computer or phone. Change your password or sign out under **👤** at the top. Forgot your password? Ask Adam to reset it.",
@@ -2596,6 +2597,8 @@ async function showYodeckJobs() {
   const fetched = (await Promise.all(files.map(f => readJSON("data/yodeck-queue/" + f.name)))).filter(Boolean);
   // graphics already on their way up: "Put it up" / "Put them all up" won't send them twice (Adam 2026-12-03)
   window.__ypending = new Set(fetched.filter(j => j.kind === "upload" && /queued|working/.test(j.status)).map(j => (j.name || "").toLowerCase()));
+  // and checks already waiting: pressing the button again doesn't send a second one (Adam 2026-12-03)
+  window.__ykinds = new Set(fetched.filter(j => j.kind !== "upload" && /queued|working/.test(j.status)).map(j => j.kind));
   const jobs = fetched.filter(j => {
     if (/queued|working/.test(j.status)) live[j.id] = 1;
     return hist || live[j.id] || (j.status === "needs_login" && Date.now() - Date.parse(j.requested) < 864e5);
@@ -2636,7 +2639,9 @@ function yodeckBar(j, what, p) {
   else if (j.status === "working") { pct = 8; line = "Adam's computer picked it up"; }
   else {
     const nxt = 120 - Math.floor(Date.now() / 1000) % 120;   // the watcher looks every 2 minutes, on even minutes
-    pct = 3; line = `Waiting for Adam's computer: it checks every 2 minutes, next check in about ${nxt} s (weekdays 9 am to 9 pm)`;
+    pct = 3; line = Date.now() - Date.parse(j.requested) > 6 * 60000
+      ? "Waiting for Adam's computer. It hasn't picked this up yet, so it may be off or asleep. It starts by itself as soon as the computer checks again; you don't need to press anything."
+      : `Waiting for Adam's computer: it checks every 2 minutes, next check in about ${nxt} s (weekdays 9 am to 9 pm)`;
   }
   const label = j.status === "done" ? "✓ Done" : j.status === "failed" ? "Didn't work" : pct + "%";
   return `<div class="note ${k}"><b>${what}: ${label}</b> · ${line}
@@ -2661,6 +2666,9 @@ document.addEventListener("click", async e => {
   let ack = null;
   if (m) ack = await acknowledge(`Claude will put “${it.name}” on the ${it.orientation === "vertical" ? "two vertical screens" : "lobby 1, 2, 3 and fitness programs screens"} until ${fmtDay(it.event_date)}, and re-arrange the lobby playlists so nothing overlaps.`);
   else if (q.dataset.yq === "remove_expired") ack = await acknowledge("Claude will take every graphic that's past its end date off the TV screens. Nothing else moves.");
+  if (q && (window.__ykinds || new Set()).has(q.dataset.yq)) {
+    $("#yodeckJob").insertAdjacentHTML("afterbegin", `<div class="note info">That's already been sent and is waiting for Adam's computer. Watch the bar below.</div>`); return;
+  }
   if ((m || q.dataset.yq === "remove_expired") && !ack) return;
   b.disabled = true;
   notifyAsk();
