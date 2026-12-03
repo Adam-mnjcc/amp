@@ -678,7 +678,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14v10H10l-4 4v-4H5z"/></svg>
   <span>Ask Claude</span><i class="dot hidden" id="chatDot"></i></button>
 <aside id="chatPanel" class="chatpanel hidden" aria-label="Ask Claude">
-  <div class="chathead"><div><b>Ask Claude</b><small>About our marketing, or how AMP works. Replies take a minute or two.</small></div>
+  <div class="chathead"><div><b>Ask Claude</b><small>About our marketing, or how AMP works. Quick questions take a few seconds; look-ups and changes take a minute or two.</small></div>
     <button class="btn small" id="chatClose" aria-label="Close chat">✕</button></div>
   <div class="chatbody" id="chatBody">
     <div id="chatLog" aria-live="polite"></div>
@@ -1562,6 +1562,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 const PATCH_NOTES = [
   { date: "2026-12-03", changes: [
     "**Faster.** Adam's computer now notices a request within about 10 seconds instead of up to 2 minutes, and Yodeck graphics waiting to go up are done together in one go.",
+    "**Ask Claude answers quick questions in a few seconds** (how AMP works, wording help). Anything that needs Asana, Canva or a change still takes a minute or two.",
     "**Yodeck: a progress bar and Put them all up.** Every Yodeck job shows a bar that fills step by step, then says Done or what went wrong. One button puts every approved graphic up at once, and Look for missing Yodecks refreshes the list of what's on the screens first.",
     "**Yodeck: no doubles, nothing stuck.** AMP checks a graphic isn't already up before adding it, a job that stopped partway starts again by itself, and pressing a button twice sends it once.",
     "**Everyone has their own AMP sign-in now.** The team passcode is gone. The first time, press **First time here? Set your password**, type your work email, enter the code AMP emails you and choose a password (12+ characters; a few words works well).",
