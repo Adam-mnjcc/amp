@@ -453,6 +453,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
       <button data-tab="yodeck">Yodeck</button>
       <button data-tab="meta">Meta Ads</button>
       <button data-tab="log">Accountability log</button>
+      <button data-tab="time">How long things take</button>
     </nav>
     </div>
       <div class="act" style="position:relative">
@@ -571,7 +572,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
       </div>
       <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" class="slowtag">
         <span><b>Slow tag</b> <span class="meta">one helper at a time instead of 12: uses Claude more slowly, takes longer</span></span></label>
-      <p class="meta" id="dropWhere" style="margin:8px 0 0">They go in SharePoint under 07 - Photos and Videos › year › department › event. Tagging runs on Adam's computer within a couple of minutes (weekdays 9 am to 9 pm). Stay on this page only while the photos upload; after that you can close it and follow it from any device.</p>
+      <p class="meta" id="dropWhere" style="margin:8px 0 0">They go in SharePoint under 07 - Photos and Videos › year › department › event. Tagging runs on Adam's computer, which checks for new uploads every 10 seconds (weekdays 9 am to 9 pm). Stay on this page only while the photos upload; after that you can close it and follow it from any device.</p>
       <div id="dropMsg"></div>
     </form>
     <div class="card" style="padding:16px;margin:12px 0" data-only="main">
@@ -633,6 +634,13 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
       <input type="search" class="field" id="logName" placeholder="Filter by name, e.g. Lauren" autocomplete="off" aria-label="Filter by name" style="max-width:260px">
       <span class="meta" id="logMeta" aria-live="polite"></span></div>
     <div id="logDoc" style="max-width:1000px"></div>
+  </section>
+
+  <section id="tab-time" class="hidden">
+    <div class="pagehead"><div class="eyebrow">How long things take</div><h2>The usual wait for each task</h2>
+      <p>Measured from the moment the button is pressed to the moment it's done, from the real runs. Where a task depends on how much there is (photos, posts, stories), the chart shows the estimate for different amounts.</p></div>
+    <p class="meta" id="timeMeta" aria-live="polite" style="margin:0 0 12px"></p>
+    <div id="timeDoc" style="max-width:1000px"></div>
   </section>
 
   <section id="tab-links" class="hidden">
@@ -991,6 +999,7 @@ function showTab(name) {
   if (name === "notes") $("#notesDoc").innerHTML = PATCH_NOTES.map(n => `<div class="card" style="padding:16px 20px;margin:12px 0">
     <h3 style="margin:0 0 8px">${fmtDay(n.date)}</h3><ul style="margin:0;padding-left:20px">${n.changes.map(c => `<li style="margin:6px 0">${inline(c)}</li>`).join("")}</ul></div>`).join("");
   if (name === "log") loadLog();
+  if (name === "time") loadTimings();
   $("#acctBtn").setAttribute("aria-current", name === "account" ? "page" : "false");
   if (name === "account") { renderAccount(); loadLicenses(); }
   if (name !== "photos") window.scrollTo(0, 0);
@@ -1556,12 +1565,13 @@ CTA: ${d.cta || "(none given)"}`).join("\n");
 let CHAT = [];
 try { CHAT = JSON.parse(store.get("amp.chat") || "[]"); } catch {}
 const IDEAS = ["How do I make a short link?", "You forgot a story today: ", "What's due in Asana this week?", "Where's the Canva design for: ", "Give me three caption ideas for: "];
-const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Package", stories: "Story Maker", links: "Deep Link Finder", short: "Short Link Maker", yodeck: "Yodeck", meta: "Meta Ads", notes: "What's new", log: "Accountability log" };
+const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Package", stories: "Story Maker", links: "Deep Link Finder", short: "Short Link Maker", yodeck: "Yodeck", meta: "Meta Ads", notes: "What's new", log: "Accountability log", time: "How long things take" };
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-03", changes: [
-    "**Faster.** Adam's computer now notices a request within about 10 seconds instead of up to 2 minutes, and Yodeck graphics waiting to go up are done together in one go. Refreshing the Yodeck list, removing expired graphics and putting up a file you added now take about a minute.",
+    "**Faster.** Adam's computer now notices a request within about 10 seconds instead of up to 2 minutes (the waiting messages now say so), and Yodeck graphics waiting to go up are done together in one go. Refreshing the Yodeck list, removing expired graphics and putting up a file you added now take about a minute.",
+    "**New: How long things take** in the menu. It shows the usual wait for every task, from the real runs, and an estimate by amount (for example, how long 100 photos take to tag). It updates by itself.",
     "**Schedule post is quicker.** Alt text and tags are now written when the package is prepared, so a post is scheduled in a minute or two after you press the button. Packages prepared before today still take a few minutes. A post that gets stuck in Sprout no longer holds up the ones behind it.",
     "**Ask Claude answers quick questions in a few seconds** (how AMP works, wording help). Anything that needs Asana, Canva or a change still takes a minute or two.",
     "**Yodeck: a progress bar and Put them all up.** Every Yodeck job shows a bar that fills step by step, then says Done or what went wrong. One button puts every approved graphic up at once, and Look for missing Yodecks refreshes the list of what's on the screens first.",
@@ -1839,6 +1849,40 @@ function closestName(typed, names) {
 }
 // "adam", "ADAM " and "Adma" in the log are all Adam.
 const logPerson = e => { const n = (e.name || "").trim(); return closestName(n, TEAM_NAMES) || (n ? n[0].toUpperCase() + n.slice(1) : "No name"); };
+/* ---------- How long things take (Adam 2026-12-03): data/timings.json, rebuilt by tools/timings.py after every job. */
+const dur = s => s < 90 ? `${Math.round(s)} seconds` : s < 3570 ? `${Math.round(s / 60)} minutes`
+  : `${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min`;
+const plural = (n, w) => `${n} ${w === "story" && n !== 1 ? "stories" : w + (n === 1 ? "" : "s")}`;
+async function loadTimings() {
+  const box = $("#timeDoc");
+  if (!BACKEND) { box.innerHTML = OFFLINE; return; }
+  if (!box.innerHTML) box.innerHTML = `<div class="empty">Loading…</div>`;
+  const t = await readJSON("data/timings.json");
+  const tasks = (t && t.tasks) || [];
+  if (!tasks.length) { box.innerHTML = `<div class="empty">Nothing has been timed yet. This fills in as tasks are run.</div>`; return; }
+  $("#timeMeta").textContent = `Each task's usual time is the middle of its last ${t.recent || 12} runs, so it keeps up as AMP gets faster. Adam's computer checks for new requests every 10 seconds on weekdays, 9 am to 9 pm.`;
+  const top = Math.max(...tasks.map(x => x.usual));
+  const row = x => {
+    const few = x.counted < 3 ? ` <span class="meta">(only ${plural(x.counted, "run")} so far, so this is rough)</span>` : "";
+    let est = "";
+    if (x.each) {
+      const seen = x.points.map(p => p.amount).filter(Boolean), hi = Math.max(...seen);
+      const steps = x.unit === "photo" ? [10, 50, 100, 250, 500] : x.unit === "image" ? [1, 4, 10] : [1, 3, 5, 8];
+      const amounts = steps.filter(n => n <= Math.max(hi * 1.5, steps[1]));
+      const big = x.base + x.each * amounts[amounts.length - 1];
+      est = `<div class="meta" style="margin:10px 0 4px">By amount: about ${dur(x.base)} to start, plus about ${dur(x.each)} for each ${x.unit}.</div>` +
+        amounts.map(n => { const s = x.base + x.each * n; return `<div style="display:flex;align-items:center;gap:10px;margin:4px 0">
+          <span style="flex:0 0 96px" class="meta">${plural(n, x.unit)}</span>
+          <div class="prog" style="flex:1;margin:0"><i style="width:${Math.max(3, Math.round(100 * s / big))}%;transition:none"></i></div>
+          <span style="flex:0 0 96px;text-align:right">${dur(s)}</span></div>`; }).join("");
+    } else if (x.unit && x.counted >= 3) est = `<div class="meta" style="margin-top:8px">Not enough runs with different amounts yet to say how much each ${x.unit} adds.</div>`;
+    return `<div class="card" style="padding:14px 18px;margin:10px 0">
+      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline"><b>${esc(x.label)}</b><span>usually <b>${dur(x.usual)}</b>${few}</span></div>
+      <div class="prog"><i style="width:${Math.max(2, Math.round(100 * x.usual / top))}%;transition:none"></i></div>
+      <div class="meta" style="margin-top:6px">Quickest ${dur(x.quickest)}, slowest ${dur(x.slowest)}, over the last ${plural(x.counted, "run")}.</div>${est}</div>`;
+  };
+  box.innerHTML = tasks.map(row).join("");
+}
 let LOG = null;
 async function loadLog() {
   if (!BACKEND) { $("#logDoc").innerHTML = OFFLINE; return; }
@@ -1895,7 +1939,7 @@ const schedPath = (day, post) => `data/sprout-queue/${day}--${schedSlug(post)}.j
 const schedBox = (day, post) => `<div class="sched" data-sched="${esc(post)}" data-day="${esc(day)}"></div>`;
 let schedTimer = null;
 // Requests are done by hand: Adam runs them from his computer (the automatic 5-minute check is off, Adam 2026-11-30).
-const SCHED_HOURS = "This runs on Adam's computer within a couple of minutes (weekdays 9 am to 9 pm, while it's on). Posts go out one at a time, in the order you press the buttons.";
+const SCHED_HOURS = "This runs on Adam's computer, which checks for new requests every 10 seconds (weekdays 9 am to 9 pm, while it's on). Posts go out one at a time, in the order you press the buttons.";
 // Where a post can go (Adam 2026-12-02): the networks it has copy for. Facebook and Instagram always; LinkedIn once requested.
 const NETS = { facebook: "Facebook", instagram: "Instagram", linkedin: "LinkedIn" };
 const netList = nets => { const n = nets.map(x => NETS[x] || x); return n.length < 2 ? n.join("") : n.slice(0, -1).join(", ") + " and " + n[n.length - 1]; };
@@ -1925,8 +1969,7 @@ function progressBox(r, p) {
   if (fresh) { pct = Math.round(100 * p.step / p.of); line = `Step ${p.step} of ${p.of}: ${esc(p.text)}`; }
   else if (r.status === "working") { pct = 8; line = "Adam's computer picked it up"; }
   else {
-    const nxt = 120 - Math.floor(Date.now() / 1000) % 120;   // the watcher looks every 2 minutes, on even minutes
-    pct = 3; line = `Waiting for Adam's computer: it checks every 2 minutes, next check in about ${nxt} s (weekdays 9 am to 9 pm)`;
+    pct = 3; line = "Waiting for Adam's computer: it checks every 10 seconds (weekdays 9 am to 9 pm)";
   }
   return `<div class="note info" style="flex-basis:100%"><b>${r.mode === "now" ? "Posting" : "Scheduling"}: ${pct}%</b> · ${line}
     <div class="prog" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.max(3, pct)}%"></i></div>
@@ -2047,7 +2090,7 @@ function dropFolder() {
 }
 function dropWhere() {
   const folder = dropFolder();
-  if (folder) $("#dropWhere").textContent = `They'll go in SharePoint: 07 - Photos and Videos › ${folder.split("/").join(" › ")}. Tagging runs on Adam's computer within a couple of minutes (weekdays 9 am to 9 pm). Stay on this page only while the photos upload; after that you can close it and follow it from any device.`;
+  if (folder) $("#dropWhere").textContent = `They'll go in SharePoint: 07 - Photos and Videos › ${folder.split("/").join(" › ")}. Tagging runs on Adam's computer, which checks for new uploads every 10 seconds (weekdays 9 am to 9 pm). Stay on this page only while the photos upload; after that you can close it and follow it from any device.`;
 }
 $("#dropZone").addEventListener("click", e => { if (e.target.id !== "dropFiles") $("#dropFiles").click(); });
 $("#dropZone").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#dropFiles").click(); } });
@@ -2148,7 +2191,7 @@ $("#dropForm").addEventListener("submit", async e => {
     req.status = "queued";
     await putQueue(qp, req, `Add photos: ${files.length} for ${ev} (queued)`);
     DROP = []; f.reset(); dropPick([]);
-    msg.innerHTML = `<div class="note good">✓ All ${files.length} photos uploaded. Adam's computer picks them up within a couple of minutes, puts them in SharePoint and tags them. You can close this page; it says below when they're in Photo Finder.</div>`;
+    msg.innerHTML = `<div class="note good">✓ All ${files.length} photos uploaded. Adam's computer checks every 10 seconds, picks them up, puts them in SharePoint and tags them. You can close this page; it says below when they're in Photo Finder.</div>`;
     notifyAsk();
     loadDropJobs();
   } catch (err) {
@@ -2163,7 +2206,7 @@ function photoPct(j, p) { return p && j && new Date(p.at) >= new Date(j.requeste
 function photoBar(j, p) {
   const pct = photoPct(j, p);
   const line = pct !== null ? esc(p.text) : j.status === "working" ? "Adam's computer picked it up"
-    : `Waiting for Adam's computer: it checks every 2 minutes, next check in about ${120 - Math.floor(Date.now() / 1000) % 120} s (weekdays 9 am to 9 pm)`;
+    : "Waiting for Adam's computer: it checks every 10 seconds (weekdays 9 am to 9 pm)";
   const v = pct !== null ? pct : j.status === "working" ? 2 : 1;
   return `<div class="note info" style="margin-top:6px"><b>Tagging: ${v}%</b> · ${line}
     <div class="prog" role="progressbar" aria-valuenow="${v}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.max(3, v)}%"></i></div>
@@ -2176,7 +2219,7 @@ async function loadUntagged(jobs, progs = {}) {
   const pctOf = folder => { const j = busyJobs.find(x => x.folder === folder) || busyJobs.find(x => x.folder === "all"); const v = j && photoPct(j, progs[j.job]); return v === null || v === undefined ? "" : ` ${v}%`; };
   const scanning = (jobs || []).some(j => j.kind === "scan" && /queued|working/.test(j.status));
   $("#scanGo").disabled = scanning;
-  $("#scanGo").textContent = scanning ? "Looking… (Adam's computer does this within a couple of minutes)" : "Look for photos that aren't in Photo Finder yet";
+  $("#scanGo").textContent = scanning ? "Looking… (Adam's computer checks every 10 seconds)" : "Look for photos that aren't in Photo Finder yet";
   const u = UNTAGGED;
   if (!u) { $("#untagged").innerHTML = ""; return; }
   const when = new Date(u.scanned).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" });
@@ -2333,7 +2376,7 @@ async function loadActivity() {
     const fresh = p.at && r.requested && Date.parse(p.at) >= Date.parse(r.requested) && p.step > 0;
     const pct = fresh ? Math.round(100 * p.step / (p.of || 100)) : r.status === "working" ? 5 : 2;
     const text = fresh ? p.text : r.status === "working" ? "Adam's computer is on it"
-      : r.status === "uploading" ? "Uploading from the browser" : `Waiting for Adam's computer (checks every 2 minutes, weekdays 9 am to 9 pm)`;
+      : r.status === "uploading" ? "Uploading from the browser" : `Waiting for Adam's computer (it checks every 10 seconds, weekdays 9 am to 9 pm)`;
     items.push({ f, p: { ...p, label: p.label || r.post || r.event || r.name || r.kind }, r, pct, text,
       page: p.page || (reqPath.includes("photo-queue") ? "addphotos" : reqPath.includes("yodeck") ? "yodeck" : "posts") });
   }));
@@ -2444,8 +2487,8 @@ function renderOrder() {
   else if (o.err) { k = "bad"; status = "Couldn't ask Claude for an order. Check your internet. You can still set the order yourself below."; }
   else if (!r) status = "Asking Claude to check the Instagram grid…";
   else if (rec) { k = "good"; status = `<b>Claude's suggested order.</b> ${esc(r.message || "")}`; }
-  else if (r.status === "queued" && waited > 6 * 60000) { k = "wait"; status = "Adam's computer hasn't picked this up yet. It checks every 2 minutes on weekdays, 9 am to 9 pm, while it's on. You can set the order yourself below and schedule anyway."; }
-  else if (r.status === "queued") status = "Waiting for Adam's computer to look at the Instagram grid (it checks every 2 minutes). You can drag the posts into your own order in the meantime.";
+  else if (r.status === "queued" && waited > 6 * 60000) { k = "wait"; status = "Adam's computer hasn't picked this up yet. It checks every 10 seconds on weekdays, 9 am to 9 pm, while it's on. You can set the order yourself below and schedule anyway."; }
+  else if (r.status === "queued") status = "Waiting for Adam's computer to look at the Instagram grid (it checks every 10 seconds). You can drag the posts into your own order in the meantime.";
   else if (r.status === "working") status = "Claude is looking at the Instagram grid to suggest an order. This takes a minute or two.";
   else { k = "bad"; status = esc(r.message || "Claude couldn't check the Instagram grid.") + " You can still set the order yourself below."; }
   const mine = rec && o.touched && rec.join("\n") !== o.posts.join("\n");
@@ -2649,10 +2692,9 @@ function yodeckBar(j, what, p) {
   else if (fresh) { pct = Math.round(100 * p.step / p.of); line = `Step ${p.step} of ${p.of}: ${esc(p.text)}`; }
   else if (j.status === "working") { pct = 8; line = "Adam's computer picked it up"; }
   else {
-    const nxt = 120 - Math.floor(Date.now() / 1000) % 120;   // the watcher looks every 2 minutes, on even minutes
     pct = 3; line = Date.now() - Date.parse(j.requested) > 6 * 60000
       ? "Waiting for Adam's computer. It hasn't picked this up yet, so it may be off or asleep. It starts by itself as soon as the computer checks again; you don't need to press anything."
-      : `Waiting for Adam's computer: it checks every 2 minutes, next check in about ${nxt} s (weekdays 9 am to 9 pm)`;
+      : "Waiting for Adam's computer: it checks every 10 seconds (weekdays 9 am to 9 pm)";
   }
   const label = j.status === "done" ? "✓ Done" : j.status === "failed" ? "Didn't work" : pct + "%";
   return `<div class="note ${k}"><b>${what}: ${label}</b> · ${line}
@@ -3460,6 +3502,10 @@ const HELP = {
     ["Pick the formats", "Tap each format it's for. None is picked to start with. Each one gets its own link, so you can see which one people clicked. Use Other for anything not listed."],
     ["Press Generate, then Copy", "It takes about 20 seconds."] ],
     tip: "For program registration, use Deep Link Finder instead. It finds the address for you." },
+  time: { title: "How long things take", lead: "The usual wait for each task, measured from the real runs.", steps: [
+    ["Find the task", "Each card is one button on AMP. The bold time is how long it usually takes, start to finish."],
+    ["Check the range", "Quickest and slowest show how much it varies. A task with only a run or two is a rough guess."],
+    ["Look at the amounts", "For photos, posts and stories, the bars show the estimate for different amounts."] ] },
   log: { title: "Accountability log", lead: "Every action Claude ran for the team, and who signed off on it.", steps: [
     ["Read down the list", "The newest is at the top: when it was, who signed off, what kind of action and what Claude did."],
     ["Pick a type", "Social posts, Yodeck or Meta Ads."],
