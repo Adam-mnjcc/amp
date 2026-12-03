@@ -311,6 +311,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   .dropzone.over, .dropzone:focus-visible { border-color: var(--accent); background: var(--chip); }
   .prog { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 10px; }
   .prog i { display: block; height: 100%; width: 3%; border-radius: 99px; background: var(--accent); transition: width 1s linear; }
+  .note.good .prog i { background: var(--ok); } .prog.bad i { background: var(--bad); }
   .prog.auto i { animation: fill 26s cubic-bezier(.15,.6,.3,1) forwards; transition: none; }
   @keyframes fill { from { width: 3%; } to { width: 95%; } }
   .progline { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; font-size: 14px; }
@@ -1560,6 +1561,9 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-03", changes: [
+    "**Yodeck: a real progress bar.** Look for missing Yodecks, Refresh the list, Remove expired items and Put it up now show a bar under the buttons that fills step by step, then says Done or what went wrong.",
+    "**Yodeck: Put them all up.** One button on the missing list puts every approved graphic up at once (one sign-off). Adam's computer does them one after another.",
+    "**No more doubles on the screens.** Before putting a graphic up, AMP checks it isn't already there (same name or same Canva design). If it is, nothing is added and the bar says so.",
     "**Everyone has their own AMP sign-in now.** The team passcode is gone. The first time, press **First time here? Set your password**, type your work email, enter the code AMP emails you and choose a password (12+ characters; a few words works well).",
     "**Trust this device for 30 days** skips the email code on your own computer or phone. Change your password or sign out under **👤** at the top. Forgot your password? Ask Adam to reset it.",
   ] },
@@ -2566,6 +2570,7 @@ async function loadYodeck() {
   $("#yodeckMeta").textContent = inv ? "List updated " + new Date(inv.updated).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" }) : "";
   const missing = miss && miss.items && miss.items.length ? `<div class="card" style="padding:16px;margin:12px 0"><h3 style="margin-top:0">Approved but not on the screens (${miss.items.length})</h3>
       <p class="meta">Checked ${new Date(miss.updated).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" })}</p>
+      ${miss.items.length > 1 ? `<p><button class="btn" data-yall>Put them all up (${miss.items.length})</button></p>` : ""}
       ${miss.items.map((m, i) => `<div class="approverow"><span><b>${esc(m.name)}</b> · ${esc(m.orientation || "horizontal")} · event ${fmtDay(m.event_date)}${m.asana ? ` · <a href="${esc(m.asana)}" target="_blank" rel="noopener">Asana ↗</a>` : ""}${m.note ? `<br><span class="meta">${esc(m.note)}</span>` : ""}</span>
         <button class="btn small" data-ymiss="${i}">Put it up</button></div>`).join("")}</div>`
     : miss ? `<div class="note good">Nothing missing: every approved Yodeck is on the screens (checked ${new Date(miss.updated).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" })}).</div>` : "";
@@ -2587,7 +2592,10 @@ async function showYodeckJobs() {
   // The page shows only what is running, what finished while you watched, and a sign-in that still needs Adam.
   // Everything else is under History.
   const hist = VIEW.yodeck === "history", live = window.__yodeckLive = window.__yodeckLive || {};
-  const jobs = (await Promise.all(files.map(f => readJSON("data/yodeck-queue/" + f.name)))).filter(Boolean).filter(j => {
+  const fetched = (await Promise.all(files.map(f => readJSON("data/yodeck-queue/" + f.name)))).filter(Boolean);
+  // graphics already on their way up: "Put it up" / "Put them all up" won't send them twice (Adam 2026-12-03)
+  window.__ypending = new Set(fetched.filter(j => j.kind === "upload" && /queued|working/.test(j.status)).map(j => (j.name || "").toLowerCase()));
+  const jobs = fetched.filter(j => {
     if (/queued|working/.test(j.status)) live[j.id] = 1;
     return hist || live[j.id] || (j.status === "needs_login" && Date.now() - Date.parse(j.requested) < 864e5);
   });
@@ -2602,16 +2610,37 @@ async function showYodeckJobs() {
     }
     seen[j.id] = j.status;
   }
+  // live progress (Adam 2026-12-03): Adam's PC writes data/progress/<id>.json at each step (tools/yodeck.py STEPS)
+  const progs = {};
+  await Promise.all(jobs.filter(j => /queued|working/.test(j.status)).map(async j => { progs[j.id] = await readJSON(`data/progress/${j.id}.json`); }));
   $("#yodeckJob").innerHTML = (hist ? `<h3>History</h3>` + (jobs.length ? "" : `<div class="empty">Nothing yet.</div>`) : "") + jobs.map(j => {
     const what = j.kind === "missing" ? "Looking for missing Yodecks" : j.kind === "inventory" ? "Refreshing the list"
       : j.kind === "remove_expired" ? "Removing expired items" : `Putting “${esc(j.name || "")}” on the screens`;
-    const k = j.status === "done" ? "good" : j.status === "failed" ? "bad" : j.status === "needs_login" ? "wait" : "info";
-    const wait = j.status === "queued" ? " Sent. Adam's computer picks this up within a couple of minutes (weekdays 9 am to 9 pm)." : j.status === "working" ? " Working on it now." : "";
     const when = hist && j.requested ? `<span class="meta">${new Date(j.requested).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" })} · </span>` : "";
-    return `<div class="note ${k}">${when}<b>${what}.</b>${wait} ${esc(j.message || "")}</div>`;
+    if (hist || !/queued|working|done|failed/.test(j.status)) {
+      const k = j.status === "done" ? "good" : j.status === "failed" ? "bad" : j.status === "needs_login" ? "wait" : "info";
+      return `<div class="note ${k}">${when}<b>${what}.</b> ${esc(j.message || (/queued|working/.test(j.status) ? "Still going." : ""))}</div>`;
+    }
+    return yodeckBar(j, what, progs[j.id]);
   }).join("");
   clearTimeout(yodeckTimer);
-  if (busy) yodeckTimer = setTimeout(loadYodeck, 30000);  // keep watching on any page, so the "done" notification comes
+  if (busy) yodeckTimer = setTimeout(loadYodeck, 10000);  // live progress; keeps watching on any page, so the "done" notification comes
+}
+function yodeckBar(j, what, p) {
+  const fresh = p && p.step > 0 && j.requested && Date.parse(p.at) >= Date.parse(j.requested);
+  let pct, line, k = "info";
+  if (j.status === "done") { pct = 100; k = "good"; line = esc(j.message || "Finished."); }
+  else if (j.status === "failed") { pct = 100; k = "bad"; line = esc(j.message || "Try again, or message Adam."); }
+  else if (fresh) { pct = Math.round(100 * p.step / p.of); line = `Step ${p.step} of ${p.of}: ${esc(p.text)}`; }
+  else if (j.status === "working") { pct = 8; line = "Adam's computer picked it up"; }
+  else {
+    const nxt = 120 - Math.floor(Date.now() / 1000) % 120;   // the watcher looks every 2 minutes, on even minutes
+    pct = 3; line = `Waiting for Adam's computer: it checks every 2 minutes, next check in about ${nxt} s (weekdays 9 am to 9 pm)`;
+  }
+  const label = j.status === "done" ? "✓ Done" : j.status === "failed" ? "Didn't work" : pct + "%";
+  return `<div class="note ${k}"><b>${what}: ${label}</b> · ${line}
+    <div class="prog${j.status === "failed" ? " bad" : ""}" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.max(3, pct)}%"></i></div>
+    ${/queued|working/.test(j.status) ? `<div class="meta" style="margin-top:6px">Sent ${since(j.requested)} ago${fresh ? ` · last update ${since(p.at)} ago` : ""} · You can leave this page: it shows under “⏳ running” at the top.</div>` : ""}</div>`;
 }
 async function queueYodeck(req) {
   const id = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14) + "-" + Math.random().toString(36).slice(2, 6);
@@ -2621,11 +2650,13 @@ async function queueYodeck(req) {
   return id;
 }
 document.addEventListener("click", async e => {
-  const q = e.target.closest("[data-yq]"), m = e.target.closest("[data-ymiss]");
+  const q = e.target.closest("[data-yq]"), m = e.target.closest("[data-ymiss]"), all = e.target.closest("[data-yall]");
+  if (all) return putAllUp(all);
   if (!q && !m) return;
   const b = q || m;
   // anything that changes the TV screens needs the acknowledgement first; looking things up doesn't
   const it = m ? window.__ymiss[+m.dataset.ymiss] : null;
+  if (it && (window.__ypending || new Set()).has((it.name || "").toLowerCase())) { $("#yodeckJob").insertAdjacentHTML("afterbegin", `<div class="note info">“${esc(it.name)}” is already on its way up. Watch the bar below.</div>`); return; }
   let ack = null;
   if (m) ack = await acknowledge(`Claude will put “${it.name}” on the ${it.orientation === "vertical" ? "two vertical screens" : "lobby 1, 2, 3 and fitness programs screens"} until ${fmtDay(it.event_date)}, and re-arrange the lobby playlists so nothing overlaps.`);
   else if (q.dataset.yq === "remove_expired") ack = await acknowledge("Claude will take every graphic that's past its end date off the TV screens. Nothing else moves.");
@@ -2640,6 +2671,28 @@ document.addEventListener("click", async e => {
   } catch (err) { $("#yodeckJob").insertAdjacentHTML("afterbegin", `<div class="note bad">Couldn't send that. Try again, or message Adam.</div>`); }
   b.disabled = false;
 });
+// "Put them all up" (Adam 2026-12-03): one sign-off, one upload request per missing graphic, done one at a time
+async function putAllUp(b) {
+  const pend = window.__ypending || new Set();
+  const items = (window.__ymiss || []).filter(it => !pend.has((it.name || "").toLowerCase()));
+  if (!items.length) { $("#yodeckJob").insertAdjacentHTML("afterbegin", `<div class="note info">They're all already on their way up. Watch the bars below.</div>`); return; }
+  const list = items.map(it => `“${it.name}” (${it.orientation === "vertical" ? "vertical screens" : "lobby and fitness screens"}, until ${fmtDay(it.event_date)})`).join(", ");
+  const ack = await acknowledge(`Claude will put all ${items.length} graphics on the screens: ${list}. It does them one at a time and re-arranges the lobby playlists so nothing overlaps.`);
+  if (!ack) return;
+  b.disabled = true; b.textContent = "Sending…";
+  notifyAsk();
+  let sent = 0;
+  for (const it of items) {
+    try {
+      await queueYodeck({ kind: "upload", name: it.name, expires: it.event_date, orientation: it.orientation || "horizontal", canva: it.canva, asana: it.asana, ack });
+      sent++;
+    } catch (err) { /* said below */ }
+  }
+  if (sent) logAck({ ...ack, kind: "yodeck_upload_all", item: items.slice(0, sent).map(it => it.name).join(", ") });
+  if (sent < items.length) $("#yodeckJob").insertAdjacentHTML("afterbegin", `<div class="note bad">Sent ${sent} of ${items.length}. Press “Put it up” on the ones that are left, or message Adam.</div>`);
+  await showYodeckJobs();
+  b.disabled = false; b.textContent = `Put them all up (${items.length})`;
+}
 $("#yodeckUp").addEventListener("submit", async e => {
   e.preventDefault();
   const f = e.target, file = f.file.files[0], btn = f.querySelector("button");
