@@ -403,8 +403,8 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
         <input type="email" class="lockin" id="email" placeholder="Work email, e.g. name@mnjcc.org" autocomplete="username" spellcheck="false">
         <div class="passrow"><input type="password" class="lockin" id="pass" placeholder="AMP password" autocomplete="current-password">
           <button type="button" class="showpw" data-show="pass" aria-pressed="false" aria-controls="pass">Show</button></div>
-        <label><input type="checkbox" id="trust" checked> Trust this device for 30 days</label>
-        <div class="lockhint">Untick on a shared computer. On a trusted device you stay signed in and won't need an email code for 30 days.</div>
+        <label><input type="checkbox" id="trust" checked> Trust this device for 90 days</label>
+        <div class="lockhint">Untick on a shared computer. On a trusted device you stay signed in and won't need an email code for 90 days.</div>
         <button class="btn primary wide" id="signinBtn" type="submit">Sign in</button>
         <div class="locklinks"><button type="button" class="linkbtn" data-go="setup">First time here? Set your password</button>
           <span>Forgot your password? Ask Adam to reset it.</span></div>
@@ -412,7 +412,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
       <div data-step="code" hidden>
         <p>We've emailed a 6-digit code to <b id="codeTo"></b>. It works for 10 minutes. Check your junk folder if it isn't there in a minute.</p>
         <input type="text" class="lockin code" id="code" placeholder="123456" inputmode="numeric" autocomplete="one-time-code" maxlength="7">
-        <label data-only-setup-hide><input type="checkbox" id="trust2"> Trust this device for 30 days</label>
+        <label data-only-setup-hide><input type="checkbox" id="trust2"> Trust this device for 90 days</label>
         <button class="btn primary wide" id="codeBtn" type="submit">Continue</button>
         <div class="locklinks"><button type="button" class="linkbtn" id="resend">Send a new code</button><button type="button" class="linkbtn" data-go="signin">Back</button></div>
       </div>
@@ -427,7 +427,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
         <div class="passrow"><input type="password" class="lockin" id="newPass" placeholder="New password" autocomplete="new-password">
           <button type="button" class="showpw" data-show="newPass" aria-pressed="false" aria-controls="newPass">Show</button></div>
         <ul class="pwrules" id="pwRules"></ul>
-        <label><input type="checkbox" id="trust3" checked> Trust this device for 30 days</label>
+        <label><input type="checkbox" id="trust3" checked> Trust this device for 90 days</label>
         <button class="btn primary wide" id="pwBtn" type="submit">Save password and open AMP</button>
       </div>
       <div id="lockMsg" aria-live="polite"></div>
@@ -807,7 +807,7 @@ $("#photoFrame").addEventListener("load", () => applyTheme(store.get(THEME_KEY))
 /* ---------- sign-in (2026-12-03, docs/accounts.md) ----------
    Everything except this page is encrypted with one random data key. Only the sign-in service (meta.json "auth", a
    Cloudflare Worker) hands that key out: to a license holder, after their password plus an emailed code, or on a device
-   they trusted in the last 30 days. It also holds the GitHub token and makes AMP's GitHub calls (ghFetch below). */
+   they trusted in the last 90 days. It also holds the GitHub token and makes AMP's GitHub calls (ghFetch below). */
 let KEY = null, SITE_META = null, ME = null;
 const b64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
 const getToken = () => store.get(SESSION_KEY) || session.get(SESSION_KEY);
@@ -958,7 +958,7 @@ function renderAccount() {
   if (!ME) return;
   $("#acctWho").textContent = ME.email; $("#chPwUser").value = ME.email;
   $("#acctBtn").title = "Signed in as " + ME.email;
-  $("#acctSub").textContent = ME.trusted ? "This device is trusted: you stay signed in for 30 days from when you signed in here."
+  $("#acctSub").textContent = ME.trusted ? "This device is trusted: you stay signed in for 90 days from when you signed in here."
     : "This device isn't trusted: you'll sign in again with a code next time you open AMP.";
   pwRules($("#chPwNew"), $("#chPwRules"), ME.email);
   $("#licCard").classList.toggle("hidden", !ME.admin);
@@ -1625,6 +1625,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 const PATCH_NOTES = [
   { date: "2026-12-04", changes: [
     "**New: Website announcement** in the menu. Write a notice for the bar at the top of mnjcc.org (a closure, an early close) and pick the dates. Claude makes it short and on-brand, you check it and press **Push to live**. It goes up and comes down by itself, and every one is in the Accountability log.",
+    "**Fewer sign-in codes.** “Trust this device” now keeps you signed in for **90 days** instead of 30. It starts the next time you sign in with a code.",
   ] },
   { date: "2026-12-03", changes: [
     "**Posting Package: mark a post Ready or Not ready yourself, and leave feedback.** Under each post, say why and press the button: the post moves straight away, can't be scheduled while it's not ready, and Claude keeps your call. Feedback is a note Claude acts on when it checks the package again.",
