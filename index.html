@@ -1841,7 +1841,7 @@ async function editPackage(day, change, message) {
   await gh("/contents/" + path.split("/").map(encodeURIComponent).join("/"), { method: "PUT",
     body: { message: message.slice(0, 120), content: btoa(bin), sha: f.sha, branch: "main" } });
 }
-const FIRST_NAMES = { adams: "Adam", irah: "Ira", laurens: "Lauren", nataliak: "Natalia" };   // the team's work emails
+const FIRST_NAMES = { adams: "Adam", irah: "Ira", laurens: "Lauren", nataliaka: "Natalia" };   // the team's work emails
 function whoAmI() {
   const n = ((ME && ME.email) || "").split("@")[0].replace(/[^a-z]/gi, "");
   if (FIRST_NAMES[n.toLowerCase()]) return FIRST_NAMES[n.toLowerCase()];
