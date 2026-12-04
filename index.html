@@ -1797,8 +1797,10 @@ async function editPackage(day, change, message) {
   await gh("/contents/" + path.split("/").map(encodeURIComponent).join("/"), { method: "PUT",
     body: { message: message.slice(0, 120), content: btoa(bin), sha: f.sha, branch: "main" } });
 }
+const FIRST_NAMES = { adams: "Adam", irah: "Ira", laurens: "Lauren", nataliak: "Natalia" };   // the team's work emails
 function whoAmI() {
   const n = ((ME && ME.email) || "").split("@")[0].replace(/[^a-z]/gi, "");
+  if (FIRST_NAMES[n.toLowerCase()]) return FIRST_NAMES[n.toLowerCase()];
   return n ? n[0].toUpperCase() + n.slice(1).toLowerCase() : "Someone";
 }
 function postSection(lines, post) {
@@ -2876,7 +2878,10 @@ function renderStories(md) {
     const [name, ...rest] = p.split("\n"), f = {};
     rest.forEach(l => { const m = l.match(/^- ([^:]+):\s*(.*)$/); if (m) f[m[1].trim().toLowerCase()] = m[2].trim(); });
     return { name: name.trim(), f };
-  }).filter(s => Object.keys(s.f).length);
+  // a story has its own Lauren / copy / link lines; a job's summary section ("Posting (prep for posting…)") or the
+  // Block for Lauren isn't a story, even when it has "- something: …" lines (Dec 3: it showed as story 1, "Not approved")
+  }).filter(s => Object.keys(s.f).length && ("lauren" in s.f || "copy" in s.f || "link" in s.f)
+    && !/^(block for lauren|posting\b|prep for posting|notes\b|summary\b)/i.test(s.name));
   if (!stories.length) return `<div class="empty">No stories are listed for this day.</div>`;
   const posted = /posted/i.test(status) && !/ready/i.test(status);
   const forLauren = !posted && !/ready/i.test(status);
