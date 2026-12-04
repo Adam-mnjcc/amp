@@ -92,6 +92,14 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   .btn.small.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--accent-text); }
   .btn.wide { width: 100%; margin-top: 14px; }
   .btn:disabled { opacity: .5; cursor: not-allowed; }
+  /* Button kinds (docs/site-design.md): solid = the one main step, outlined = a second choice, quiet = a small extra.
+     A main button that can't be pressed yet goes grey, so it reads as a hint and not as something to press. */
+  .btn.primary:disabled { background: var(--chip); border-color: var(--line); color: var(--muted); opacity: 1; }
+  .btn.small.quiet { border-color: transparent; background: none; color: var(--accent); padding: 5px 8px; }
+  .btn.small.quiet:hover { background: var(--accent-soft); border-color: transparent; }
+  .btn.small.primary.on { background: var(--card); color: var(--accent); }
+  .btn.small.primary.on::before { content: "✓"; }
+  .btn svg { width: 14px; height: 14px; flex: none; }
   .eyebrow { display: flex; align-items: center; gap: 12px; color: var(--accent); font-size: 13px; font-weight: 500;
     letter-spacing: 2px; text-transform: uppercase; }
   .asis { text-transform: none; }   /* MNjcc is never written in all caps */
@@ -265,22 +273,50 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   .sess { border-top: 1px solid var(--line); padding: 9px 14px; }
   .opts { margin: 6px 0 2px 14px; border-left: 2px solid var(--accent-soft); padding-left: 10px; }
   .opts .row { padding: 3px 0; font-size: 15px; }
+  .opts .hint { color: var(--muted); font-size: 13px; padding: 2px 0 4px; }
   .more { background: none; border: 0; color: var(--accent); cursor: pointer; padding: 2px 0; font-size: 14px; }
+  .more:hover { text-decoration: underline; }
+  .more.on { font-weight: 500; text-decoration: underline; }
+  .more .hit { color: var(--warn); }
+  .wider { border-top: 1px solid var(--line); padding: 8px 14px; font-size: 14px; color: var(--muted); background: var(--bg);
+    border-radius: 0 0 var(--r) var(--r); display: flex; flex-wrap: wrap; gap: 2px 14px; }
+  .wider span { white-space: nowrap; }
+  .guide { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin: 0 0 10px; padding: 9px 12px; border-radius: var(--r);
+    background: var(--accent-soft); font-size: 14px; }
+  .guide b { font-weight: 500; }
+  .panel .what { font-size: 14px; color: var(--muted); margin: 0 0 12px; }
   .panel { position: sticky; top: 78px; padding: 18px; }
   @media (max-width: 1180px) { .panel { top: 122px; } }
   @media (max-width: 980px) { .panel { position: static; order: -1; } }
   .panel h2 { font-size: 19px; overflow-wrap: anywhere; }
-  .panel .lvl { color: var(--muted); font-size: 14px; margin: 2px 0 12px; }
+  .panel .lvl { color: var(--muted); font-size: 14px; margin: 6px 0 6px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .panel h3, .lab { display: block; font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); margin: 18px 0 6px; }
   .url { display: flex; gap: 6px; }
   .url input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: var(--r); border: 1px solid var(--line); background: var(--bg); font-size: 14px; }
-  .formats { padding: 2px 0 0; }
-  .formats .chip { padding: 6px 14px; font-size: 15px; }
-  .formats .chip.on::before { content: "✓ "; }
+  /* Format colours (docs/site-design.md): each place a link goes has its own colour, the same everywhere on AMP.
+     Social networks and Yodeck use their official colours; print and email formats use The J's brand colours. */
+  [data-ch] { --fc: #4f5862; --ft: #ffffff; }
+  [data-ch="instagram"] { --fc: linear-gradient(45deg, #f58529, #dd2a7b 45%, #8134af 75%, #515bd4); }
+  [data-ch="facebook"] { --fc: #0866ff; }
+  [data-ch="linkedin"] { --fc: #0a66c2; }
+  [data-ch="meta-ads"] { --fc: linear-gradient(90deg, #0064e0, #0082fb); }
+  [data-ch="yodeck"] { --fc: #f26f26; --ft: #231000; }
+  [data-ch="flyer"] { --fc: #9c3795; }
+  [data-ch="postcard"] { --fc: #3b7751; }
+  [data-ch="newsletter"] { --fc: #017580; }
+  [data-ch="a-frame"] { --fc: #925b25; }
+  .formats { padding: 2px 0 0; gap: 8px; }
+  .formats .chip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 14px 6px 10px; font-size: 15px;
+    transition: border-color .15s, box-shadow .15s; }
+  .formats .chip::before { content: ""; width: 11px; height: 11px; border-radius: 50%; background: var(--fc); flex: none; }
+  .formats .chip:hover { border-color: var(--muted); }
+  .formats .chip.on { background: var(--fc) border-box; color: var(--ft); border-color: transparent; font-weight: 500; }
+  .formats .chip.on::before { content: "✓"; background: none; width: auto; height: auto; line-height: 1; }
+  .fdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--fc); margin-right: 7px; }
   .panel input[type=text], .panel input[type=url] { width: 100%; padding: 9px 11px; border-radius: var(--r); border: 1px solid var(--line); background: var(--bg); }
   .short { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
   .short td { padding: 6px 0; border-top: 1px solid var(--line); vertical-align: middle; }
-  .short td:first-child { color: var(--muted); width: 96px; overflow-wrap: anywhere; }
+  .short td:first-child { color: var(--muted); width: 112px; white-space: nowrap; overflow-wrap: anywhere; }
   .short code { font: 13px ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
 
   /* posts + stories */
@@ -656,10 +692,12 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
       <div>
         <input type="search" class="field" id="q" placeholder="Search programs, courses, sessions or dates (e.g. joy of fashion, swim, Jan 17)" autocomplete="off">
         <div class="chips" id="cats"></div>
+        <div class="guide"><span><b>Which link?</b> Use the <b>Session link</b>: it opens one class or series, ready to register.</span>
+          <span>Course and Program links are wider (people have to find the class themselves). An Option link opens a single date.</span></div>
         <div class="meta" id="meta"></div>
         <div id="results"></div>
       </div>
-      <aside class="card panel" id="panel"><div class="empty">Pick a program, course, session or option on the left to get its link.</div></aside>
+      <aside class="card panel" id="panel"><div class="empty">Press a <b>Session link</b> on the left to get its link and make short links for it.</div></aside>
     </div>
   </section>
 
@@ -1058,11 +1096,12 @@ document.querySelectorAll("[data-insta]").forEach(a => {
   if (ON_PHONE) a.removeAttribute("target");
 });
 const COPIES = [];
-const copyBtn = (text, label = "Copy") => `<button class="btn small" data-copy="${COPIES.push(text) - 1}">${label}</button>`;
+const COPY_ICON = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v6.5a1 1 0 0 0 1 1h.5"/></svg>`;
+const copyBtn = (text, label = "Copy") => `<button class="btn small" data-copy="${COPIES.push(text) - 1}">${label === "Copy" ? COPY_ICON : ""}${label}</button>`;
 async function copyText(btn, text) {
-  const old = btn.textContent;
+  const old = btn.innerHTML;   // the Copy button has an icon in it
   try { await navigator.clipboard.writeText(text); btn.textContent = "Copied ✓"; } catch { btn.textContent = "Couldn't copy"; }
-  setTimeout(() => { btn.textContent = old; }, 1500);
+  setTimeout(() => { btn.innerHTML = old; }, 1500);
 }
 
 /* ---------- talking to the private repo (files, short link job) ---------- */
@@ -1147,7 +1186,7 @@ function makeShortBox(root, target) {
       if (r && !clash && r.short) state = `<span class="badge ok">Ready</span> ${copyBtn(r.short)}`;
       else if (clash) state = `<span class="badge wait">Name taken</span>`;
       return { id: ch.send, missing: !(r && !clash && r.short), clash: !!clash,
-        html: `<tr><td>${ch.label}</td><td><code>${esc(`${SHORT_DOMAIN}/${s ? path : "…-" + ch.suffix}`)}</code></td><td style="text-align:right">${t.wait ? "" : state}</td></tr>` };
+        html: `<tr><td><i class="fdot" data-ch="${ch.id}"></i>${esc(ch.label)}</td><td><code>${esc(`${SHORT_DOMAIN}/${s ? path : "…-" + ch.suffix}`)}</code></td><td style="text-align:right">${t.wait ? "" : state}</td></tr>` };
     });
     root.querySelector(".short").innerHTML = rows.map(r => r.html).join("");
     const todo = rows.filter(r => r.missing && !r.clash), clash = rows.some(r => r.clash), go = root.querySelector("[data-go]");
@@ -1283,7 +1322,9 @@ function search() {
   return res;
 }
 const key = (c, si, oi) => [c.i, si ?? "", oi ?? ""].join("|");
-const pickBtn = (k, label) => `<button class="btn small${sel && sel.k === k ? " on" : ""}" data-pick="${k}">${label}</button>`;
+// The three looks say how often each link is the right one: solid = the usual one (Session), small outlined = a single
+// date (Option), plain text = the wider ones (Course, Program). docs/site-design.md.
+const pickBtn = (k, label, kind = "btn small") => `<button class="${kind}${sel && sel.k === k ? " on" : ""}" data-pick="${k}">${label}</button>`;
 function render() {
   const res = search(), max = 40;
   $("#meta").textContent = (res.loose ? `Nothing has every word you typed, so here ${res.length === 1 ? "is the closest match" : `are the ${res.length} closest matches`}` : `${res.length} of ${LINKS.courses.length} courses`) + ` · from the Salesforce report of ${fmtDate(LINKS.report_date)}`;
@@ -1292,15 +1333,18 @@ function render() {
     const sessions = c.s.map((s, si) => {
       if (hit && !hit.has(si + "")) return "";
       const w = windowOf(s), ok = key(c, si);
-      const showAll = open.has(ok);
-      const opts = s.o.map((o, oi) => ({ o, oi })).filter(x => showAll || (hit && hit.has(si + "." + x.oi)));
+      // Options (single dates) stay folded away until someone asks for them (Adam 2026-12-04), even when the search
+      // matched one: the button says so instead.
+      const showAll = open.has(ok), n = s.o.length;
+      const hits = hit ? s.o.filter((o, oi) => hit.has(si + "." + oi)).length : 0;
       return `<div class="sess"><div class="row"><div class="t"><b>${esc(s.n)}</b>
-        <span class="badge ${w.k}">${w.text}</span> ${s.o.length ? `<button class="more" data-open="${ok}">${showAll ? "Hide" : "Show"} ${s.o.length} option${s.o.length > 1 ? "s" : ""}</button>` : ""}</div>
-        ${pickBtn(ok, "Session link")}</div>
-        ${opts.length ? `<div class="opts">${opts.map(({ o, oi }) => `<div class="row"><div class="t">${esc(o.n)}</div>${pickBtn(key(c, si, oi), "Option link")}</div>`).join("")}</div>` : ""}</div>`;
+        <span class="badge ${w.k}">${w.text}</span> ${n ? `<button class="more" data-open="${ok}" aria-expanded="${showAll}">${showAll ? "Hide" : "Show"} ${n} option${n > 1 ? "s" : ""}${hits && !showAll ? ` <span class="hit">· ${hits} match${hits > 1 ? "" : "es"} your search</span>` : ""}</button>` : ""}</div>
+        ${pickBtn(ok, "Session link", "btn small primary")}</div>
+        ${showAll ? `<div class="opts"><div class="hint">Each of these opens one date or option only. Use one when the post is about just that one.</div>${s.o.map((o, oi) => `<div class="row"><div class="t">${esc(o.n)}</div>${pickBtn(key(c, si, oi), "Option link")}</div>`).join("")}</div>` : ""}</div>`;
     }).join("");
-    return `<div class="card course"><div class="row"><div class="t"><b>${esc(c.n)}</b><span>${esc(p.cat)} · ${esc(p.n)}</span></div>
-      ${pickBtn("p" + c.p, "Program link")}${pickBtn(key(c), "Course link")}</div>${sessions}</div>`;
+    return `<div class="card course"><div class="row"><div class="t"><b>${esc(c.n)}</b><span>${esc(p.cat)} · ${esc(p.n)}</span></div></div>${sessions}
+      <div class="wider"><span>Need something wider?</span><span>${pickBtn(key(c), "Course link", "more")} every session of this course</span>
+        <span>${pickBtn("p" + c.p, "Program link", "more")} the whole program page</span></div></div>`;
   }).join("") + (res.length > max ? `<div class="meta">Showing the first ${max}. Type more to narrow it down.</div>` : "")
     || `<div class="empty">Nothing matches. Try one or two words from the name, or the program may be newer than the report.</div>`;
 }
@@ -1314,6 +1358,13 @@ function resolve(k) {
   return { k, level: "Option", name: o.n, q: o.q, ctx: `${s.n} · ${p.n}`, sessions: [s], base: c.n };
 }
 let deepBox = { render() {} };
+// What each kind of link opens, in the team's words. Session is the one to use nearly always (Adam 2026-12-04).
+const LEVELS = {
+  Session: { tag: "Recommended", k: "ok", what: "Opens this one class or series, ready to register. This is the link to use nearly every time." },
+  Course: { tag: "Wide", k: "wait", what: "Opens every session of this course, so people have to find theirs. Use it only when a post covers all of them; otherwise pick a Session link." },
+  Program: { tag: "Widest", k: "wait", what: "Opens the whole program page with all its courses. Use it only for a post about the whole program; otherwise pick a Session link." },
+  Option: { tag: "Narrow", k: "wait", what: "Opens just this one date or option. Use it only when the post is about that one; otherwise pick the Session link." },
+};
 const SALESFORCE = "https://mnjcc.lightning.force.com/lightning/r/";
 function renderPanel() {
   if (!sel) return;
@@ -1323,15 +1374,16 @@ function renderPanel() {
   const waits = (sel.sessions || []).map(windowOf).filter(w => w.k !== "ok");
   const allWait = sel.sessions && waits.length === sel.sessions.length;
   $("#panel").innerHTML = `
-    <h2>${esc(sel.name)}</h2><div class="lvl">${sel.level} link · ${esc(sel.ctx)}</div>
+    <h2>${esc(sel.name)}</h2><div class="lvl"><span class="badge ${LEVELS[sel.level].k}">${sel.level} link · ${LEVELS[sel.level].tag}</span><span>${esc(sel.ctx)}</span></div>
+    <p class="what">${LEVELS[sel.level].what}</p>
     <div class="url"><input readonly value="${esc(url)}" aria-label="Registration link">${copyBtn(url)}
-      <a class="btn small" href="${esc(url)}" target="_blank" rel="noopener">Open</a></div>
+      <a class="btn small quiet" href="${esc(url)}" target="_blank" rel="noopener">Open ↗</a></div>
     ${allWait ? `<div class="note wait">${waits[0].k === "wait" ? `Registration o${waits[0].text.slice(1)}. Until then this link lands on the portal's general browse page.` : `${waits[0].text}. This link no longer opens the session.`}</div>` : ""}
     <div id="deepShort"></div>
     <details class="sfref"><summary>Salesforce record (for reference)</summary>
       <p class="meta">Opens this ${sel.level.toLowerCase()} in Salesforce, for checking details. Staff sign-in only: never use it in marketing.</p>
       <div class="url"><input readonly value="${esc(sfUrl)}" aria-label="Salesforce record link">${copyBtn(sfUrl)}
-        <a class="btn small" href="${esc(sfUrl)}" target="_blank" rel="noopener">Open</a></div></details>`;
+        <a class="btn small quiet" href="${esc(sfUrl)}" target="_blank" rel="noopener">Open ↗</a></div></details>`;
   const mine = sel;
   deepBox = makeShortBox($("#deepShort"), () => ({ url: LINKS.portal + mine.q, title: (mine.level === "Option" ? mine.base : mine.name).replace(season, "") }));
   deepBox.render();
@@ -1714,6 +1766,8 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-04", changes: [
+    "**Deep Link Finder is easier to read.** The **Session link** is now the big teal button, because it's the one to use nearly every time. Single dates are folded away, the wider Course and Program links sit at the bottom of each card, and the page says what each link opens.",
+    "**Formats have their own colours.** Instagram, Facebook, LinkedIn, Meta Ads and Yodeck use their own colours, and Flyer, Postcard, Newsletter and A-Frame use The J's. A button that can't be pressed yet is now grey.",
     "**New: Website announcement** in the menu. Write a notice for the bar at the top of mnjcc.org (a closure, an early close) and pick the dates. Claude makes it short and on-brand, you check it and press **Push to live**. It goes up and comes down by itself, and every one is in the Accountability log.",
     "**Story Maker: Story not needed.** Next to each story, say why it doesn't need one and it leaves the day's set and the message for Lauren. Claude remembers the reason and won't suggest that kind of story again.",
     "**Fewer sign-in codes.** “Trust this device” now keeps you signed in for **90 days** instead of 30. It starts the next time you sign in with a code.",
@@ -3802,9 +3856,9 @@ const HELP = {
     tip: "The link goes in Instagram's link sticker. The button text is what the sticker should say. A story that isn't needed? Press “Story not needed” next to it and say why: it leaves the day's set and Claude won't suggest that kind of story again." },
   links: { title: "Deep Link Finder", lead: "Get a registration link that opens the exact program.", steps: [
     ["Search for the program", "Type part of its name, a category or a date."],
-    ["Press the link you want", "Session link is usually right: it opens one class or series. Program link opens the whole program page; Option link opens one date."],
+    ["Press Session link", "It's the teal button, and it's right nearly every time: it opens one class or series, ready to register. Need one date only? Press “Show options” under the session. Need something wider? Course link and Program link are at the bottom of each card."],
     ["Need to check it in Salesforce?", "Under the link, “Salesforce record (for reference)” opens the same program, course, session or option in Salesforce. It's only for checking details: never put it in marketing."],
-    ["Pick the formats", "Tap each format it's for: Instagram, Facebook, Yodeck, a flyer and so on. Each one gets its own short link. Use Other for anything not listed."],
+    ["Pick the formats", "Tap each format it's for: Instagram, Facebook, Yodeck, a flyer and so on. Each has its own colour and fills in when it's picked. Each one gets its own short link. Use Other for anything not listed."],
     ["Press Generate, then Copy", "It takes about 20 seconds. Links that already exist show as Ready straight away."] ],
     tip: "A yellow “Opens …” badge means registration hasn't started. The link will work from that date." },
   chat: { title: "Ask Claude", lead: "Ask anything about our marketing, the way you'd ask a teammate.", steps: [
