@@ -19,6 +19,7 @@ if (window.top === window) location.replace("./" + location.hash); else document
     --accent: #017580; --accent-soft: #d1eef1; --accent-text: #ffffff; --chip: #eef2f4;
     --ok: #1d7a3d; --bad: #b3261e; --shadow: 0 1px 2px rgba(20,40,50,.05), 0 6px 20px rgba(20,40,50,.06);
     --star: #d99a00; --star-off: #d5d9e0; --bad-soft: #fdecea; --warn: #8a5a00; --warn-soft: #fff4dc;
+    --teal: #01a3b2; --accent-hover: #00626b; --ok-soft: #e4f4e9; --r: 4px; --r-lg: 10px;
   }
   /* follows the device unless AMP's sun/moon button picked light or dark (data-theme) */
   @media (prefers-color-scheme: dark) {
@@ -27,6 +28,7 @@ if (window.top === window) location.replace("./" + location.hash); else document
       --accent: #2bc4d2; --accent-soft: #143a40; --accent-text: #06242a; --chip: #212c32;
       --ok: #5cc47f; --bad: #ff7a70; --shadow: 0 1px 2px rgba(0,0,0,.3);
       --star: #f2c14e; --star-off: #3a414d; --bad-soft: #3b1f1f; --warn: #f2c14e; --warn-soft: #362c14;
+      --teal: #2bc4d2; --accent-hover: #55d3de; --ok-soft: #1a3324;
       color-scheme: dark;    }
   }
   :root[data-theme="dark"] {
@@ -34,11 +36,12 @@ if (window.top === window) location.replace("./" + location.hash); else document
       --accent: #2bc4d2; --accent-soft: #143a40; --accent-text: #06242a; --chip: #212c32;
       --ok: #5cc47f; --bad: #ff7a70; --shadow: 0 1px 2px rgba(0,0,0,.3);
       --star: #f2c14e; --star-off: #3a414d; --bad-soft: #3b1f1f; --warn: #f2c14e; --warn-soft: #362c14;
+      --teal: #2bc4d2; --accent-hover: #55d3de; --ok-soft: #1a3324;
       color-scheme: dark;  }
 
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--text);
-    font: 15px/1.45 Rubik, "Segoe UI", system-ui, -apple-system, sans-serif; }
+    font: 16px/1.5 Rubik, "Segoe UI", system-ui, -apple-system, sans-serif; }
   button, input, select { font: inherit; color: inherit; }
   a { color: var(--accent); }
   .hidden { display: none !important; }
@@ -56,9 +59,6 @@ if (window.top === window) location.replace("./" + location.hash); else document
   .lockbox input[type=password] { width: 100%; padding: 11px 12px; border-radius: 4px; border: 1px solid var(--line);
     background: var(--bg); }
   .lockbox label { display: flex; gap: 8px; align-items: center; margin: 12px 0 16px; color: var(--muted); font-size: 14px; }
-  .primary { background: var(--accent); color: var(--accent-text); border: 0; border-radius: 4px; padding: 10px 16px;
-    cursor: pointer; font-weight: 600; }
-  .primary:disabled { opacity: .6; cursor: wait; }
   #lockMsg { margin-top: 12px; font-size: 14px; min-height: 20px; }
   #lockMsg.bad { color: var(--bad); }
 
@@ -68,13 +68,11 @@ if (window.top === window) location.replace("./" + location.hash); else document
   .top { display: flex; gap: 12px; align-items: center; }
   .brand { font-weight: 700; font-size: 17px; white-space: nowrap; }
   .search { flex: 1; position: relative; }
-  .search input { width: 100%; padding: 11px 14px 11px 38px; border-radius: 4px; border: 1px solid var(--line);
+  .search input { width: 100%; height: 46px; padding: 10px 12px 10px 38px; border-radius: var(--r); border: 1px solid var(--line);
     background: var(--card); font-size: 16px; }
   .search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); }
-  .lockbtn { background: none; border: 1px solid var(--line); border-radius: 4px; padding: 9px 12px; cursor: pointer;
-    color: var(--muted); white-space: nowrap; }
   .chips { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 2px; scrollbar-width: thin; }
-  .chip { flex: none; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 5px 12px;
+  .chip { flex: none; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 4px 12px;
     cursor: pointer; font-size: 14px; white-space: nowrap; }
   .chip .n { color: var(--muted); margin-left: 4px; font-variant-numeric: tabular-nums; }
   .chip.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
@@ -83,25 +81,24 @@ if (window.top === window) location.replace("./" + location.hash); else document
   .subs .chip { font-size: 13px; padding: 4px 10px; background: var(--chip); }
   .subs .chip.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
   .filters { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding-top: 8px; font-size: 14px; }
-  .filters select { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); }
+  .filters select { height: 36px; padding: 0 8px; border-radius: var(--r); border: 1px solid var(--line); background: var(--card); }
   .filters label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; color: var(--muted); }
   .filters #fProg { max-width: 240px; } .filters #fEv { max-width: 300px; }
-  .filters .reset { margin-left: auto; background: none; border: 0; color: var(--accent); cursor: pointer; padding: 4px; }
+  .filters .reset { margin-left: auto; }
 
   main { max-width: 1400px; margin: 0 auto; padding: 14px 16px 60px; }
   .summary { color: var(--muted); font-size: 14px; margin-bottom: 12px; display: flex; gap: 12px; flex-wrap: wrap;
     align-items: center; }
   .summary b { color: var(--text); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; cursor: pointer;
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; cursor: pointer;
     box-shadow: var(--shadow); display: flex; flex-direction: column; text-align: left; padding: 0; }
-  .card:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   .thumb { aspect-ratio: 4 / 3; background: var(--chip); display: grid; place-items: center; overflow: hidden; }
   .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .meta { padding: 8px 10px 10px; display: grid; gap: 3px; }
   .cap { font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .badge { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 5px; background: var(--accent-soft);
+  .badge { display: inline-block; font-size: 11px; font-weight: 500; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft);
     color: var(--accent); margin-right: 4px; }
   .more { display: block; margin: 20px auto 0; }
   .stars { color: var(--star); letter-spacing: 1px; } .stars .off { color: var(--star-off); }
@@ -115,9 +112,9 @@ if (window.top === window) location.replace("./" + location.hash); else document
   .tips button { background: none; border: 0; color: var(--accent); cursor: pointer; padding: 0 2px; font-size: 13px; }
 
   /* detail */
-  #detail { position: fixed; inset: 0; z-index: 20; background: rgba(10,14,22,.6); display: grid; place-items: center;
+  #detail { position: fixed; inset: 0; z-index: 20; background: rgba(10,20,25,.55); display: grid; place-items: center;
     padding: 16px; }
-  .dbox { background: var(--card); border-radius: 14px; width: 100%; max-width: 980px; max-height: calc(100vh - 32px);
+  .dbox { background: var(--card); border-radius: var(--r-lg); box-shadow: 0 20px 60px rgba(0,0,0,.3); width: 100%; max-width: 980px; max-height: calc(100vh - 32px);
     overflow: auto; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
   .dimg { background: #0d1017; display: grid; place-items: center; min-height: 280px; position: relative; }
   .dimg img { max-width: 100%; max-height: 72vh; display: block; }
@@ -126,17 +123,15 @@ if (window.top === window) location.replace("./" + location.hash); else document
   .dnav.prev { left: 10px; } .dnav.next { right: 10px; }
   .dinfo { padding: 18px 18px 20px; display: grid; gap: 12px; align-content: start; }
   .dinfo h2 { margin: 0; font-size: 17px; line-height: 1.35; font-weight: 600; }
-  .close { justify-self: end; background: none; border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px;
-    cursor: pointer; }
+  .close { justify-self: end; }
   .facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14px; margin: 0; }
   .facts dt { color: var(--muted); } .facts dd { margin: 0; overflow-wrap: anywhere; }
   .tags { display: flex; flex-wrap: wrap; gap: 6px; }
   .tags button { border: 0; background: var(--chip); border-radius: 999px; padding: 3px 10px; cursor: pointer; font-size: 13px; }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .actions a, .actions button { text-decoration: none; }
-  .ghost { background: none; border: 1px solid var(--line); border-radius: 4px; padding: 9px 12px; cursor: pointer; }
   .note { font-size: 12px; color: var(--muted); }
-  .banner { border-radius: 4px; padding: 9px 12px; font-size: 14px; }
+  .banner { border-radius: var(--r); padding: 9px 12px; font-size: 14px; }
   .banner.dnu { background: var(--bad-soft); color: var(--bad); font-weight: 600; }
   .banner.check { background: var(--warn-soft); color: var(--warn); }
   .rate { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; }
@@ -151,11 +146,10 @@ if (window.top === window) location.replace("./" + location.hash); else document
   .reasons { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); margin-top: -6px; }
   .reasons .chip { font-size: 12px; padding: 3px 10px; background: var(--chip); }
   .reasons .detail { display: flex; gap: 6px; flex-basis: 100%; margin-top: 2px; }
-  .reasons .detail input { flex: 1; min-width: 0; padding: 6px 10px; border-radius: 4px; border: 1px solid var(--line); background: var(--bg); font-size: 13px; }
+  .reasons .detail input { flex: 1; min-width: 0; height: 36px; padding: 6px 10px; border-radius: var(--r); border: 1px solid var(--line); background: var(--bg); font-size: 13px; }
   .sizes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
   .sizes span { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); }
   .sizes span.yes { border-color: var(--ok); color: var(--ok); font-weight: 600; }
-  .ghost.dnubtn { color: var(--bad); border-color: var(--bad); }
   .review { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 6px; }
   .review b { font-size: 14px; }
   .rgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
@@ -166,7 +160,40 @@ if (window.top === window) location.replace("./" + location.hash); else document
   .rgrid button.on::after { content: "Do not use"; position: absolute; left: 0; right: 0; bottom: 0; background: var(--bad);
     color: #fff; font-size: 10px; font-weight: 700; padding: 1px 0; }
   .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg);
-    padding: 8px 14px; border-radius: 8px; font-size: 14px; z-index: 30; }
+    padding: 8px 14px; border-radius: var(--r); font-size: 14px; z-index: 30; }
+
+  /* ===== The same look as the rest of AMP (docs/site-design.md). Photo Finder is a page of AMP: its page head,
+     buttons, fields and tick boxes match web/index.html. A change to those styles there goes here too. ===== */
+  h1, h2, h3 { font-weight: 500; line-height: 1.2; }
+  :focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+  .pagehead { max-width: 1400px; margin: 0 auto; padding: 22px 16px 4px; }
+  .pagehead h2 { font-size: 28px; margin: 8px 0 6px; }
+  .pagehead p { margin: 0; color: var(--muted); max-width: 720px; }
+  .eyebrow { display: flex; align-items: center; gap: 12px; color: var(--accent); font-size: 13px; font-weight: 500;
+    letter-spacing: 2px; text-transform: uppercase; }
+  .eyebrow::before { content: ""; width: 28px; height: 1px; background: currentColor; opacity: .6; }
+  /* buttons: main (solid teal), second (outlined), quiet (teal text), careful (red) */
+  .primary, .ghost, .lockbtn, .close, .reset { display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border-radius: var(--r); padding: 10px 16px; font-weight: 500; cursor: pointer; border: 1px solid var(--text); background: transparent;
+    color: var(--text); text-decoration: none; white-space: nowrap; transition: background .15s, border-color .15s, color .15s; }
+  .ghost:hover, .lockbtn:hover { border-color: var(--accent); color: var(--accent); }
+  .primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  .primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .primary:disabled { background: var(--chip); border-color: var(--line); color: var(--muted); cursor: not-allowed; }
+  .lockbtn { padding: 5px 11px; font-size: 14px; border-color: var(--line); background: var(--card); height: 46px; }
+  .close, .reset, .linkbtn { border-color: transparent; background: none; color: var(--accent); padding: 5px 8px; font-size: 14px; font-weight: 500; border-radius: var(--r); }
+  .close:hover, .reset:hover { background: var(--accent-soft); }
+  .ghost.dnubtn { color: var(--bad); }
+  .ghost.dnubtn:hover { border-color: var(--bad); color: var(--bad); background: var(--bad-soft); }
+  .primary svg, .ghost svg { width: 14px; height: 14px; flex: none; }
+  .actions .primary { flex-basis: 100%; }
+  input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; flex: none; }
+  .search input:hover, .filters select:hover { border-color: var(--muted); }
+  .search input:focus-visible, .filters select:focus-visible { outline: 2px solid var(--teal); outline-offset: 0; border-color: var(--teal); }
+  ::placeholder { color: var(--muted); opacity: .75; }
+  .summary { font-size: 14px; } .cap { font-size: 14px; } .tips, .tips button { font-size: 14px; }
+  .tips button:hover { text-decoration: underline; }
+  header { box-shadow: 0 6px 12px -12px rgba(0,0,0,.35); }
 
   .mobile-only { display: none; }
   @media (max-width: 760px) {
@@ -195,6 +222,8 @@ if (window.top === window) location.replace("./" + location.hash); else document
 <div id="opening" aria-live="polite">Opening Photo Finder…</div>
 
 <div id="app" class="hidden">
+  <div class="pagehead"><div class="eyebrow">Photo Finder</div><h2>Find the right photo</h2>
+    <p>Search the whole photo library in plain words, then narrow it down by department, year and rating. Open a photo to rate it, see what it's good for and find it in SharePoint.</p></div>
   <header>
     <div class="bar">
       <div class="top">
@@ -280,10 +309,10 @@ if (window.top === window) location.replace("./" + location.hash); else document
       <dl class="facts" id="dFacts"></dl>
       <div class="tags" id="dTags"></div>
       <div class="actions">
-        <a class="primary" id="dOpen" target="_blank" rel="noopener">Open full photo in SharePoint</a>
+        <a class="primary" id="dOpen" target="_blank" rel="noopener">Open full photo in SharePoint ↗</a>
         <button class="ghost dnubtn" id="dDnuBtn">Mark Do Not Use</button>
         <button class="ghost" id="dEvent">More from this event</button>
-        <button class="ghost" id="dCopy">Copy file name</button>
+        <button class="ghost" id="dCopy"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v6.5a1 1 0 0 0 1 1h.5"/></svg>Copy file name</button>
       </div>
       <div class="note" id="dNote"></div>
       <div class="review hidden" id="review">
@@ -599,7 +628,7 @@ function run() {
   document.querySelectorAll("#depts .chip").forEach(c => c.classList.toggle("on", c.dataset.d === state.d));
   document.querySelectorAll("#subs .chip").forEach(c => c.classList.toggle("on", c.dataset.u === state.u));
   $("count").innerHTML = `<b>${RESULTS.length.toLocaleString()}</b> photo${RESULTS.length === 1 ? "" : "s"}` +
-    (state.event ? ` from <b>${esc(state.event)}</b> <button class="ghost" style="padding:2px 8px" id="clrEvent">✕</button>` : "");
+    (state.event ? ` from <b>${esc(state.event)}</b> <button class="reset" style="padding:2px 8px" id="clrEvent" aria-label="Show every event again">✕</button>` : "");
   if (state.event) $("clrEvent").onclick = () => { state.event = ""; run(); };
   $("tips").innerHTML = !state.q && !state.event ? `Try: ${["kids swimming", "Hanukkah", "choir concert", "seniors", "yoga", "volunteers", "Purim"].map(t => `<button data-t="${t}">${t}</button>`).join(" · ")}` : "";
   $("tips").querySelectorAll("button").forEach(b => b.onclick = () => { $("q").value = b.dataset.t; run(); });
