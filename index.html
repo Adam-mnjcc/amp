@@ -95,8 +95,6 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   /* Button kinds (docs/site-design.md): solid = the one main step, outlined = a second choice, quiet = a small extra.
      A main button that can't be pressed yet goes grey, so it reads as a hint and not as something to press. */
   .btn.primary:disabled { background: var(--chip); border-color: var(--line); color: var(--muted); opacity: 1; }
-  .btn.small.quiet { border-color: transparent; background: none; color: var(--accent); padding: 5px 8px; }
-  .btn.small.quiet:hover { background: var(--accent-soft); border-color: transparent; }
   .btn.small.primary.on { background: var(--card); color: var(--accent); }
   .btn.small.primary.on::before { content: "✓"; }
   .btn svg { width: 14px; height: 14px; flex: none; }
@@ -183,7 +181,6 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   .note { border-radius: var(--r); padding: 9px 12px; font-size: 14px; margin-top: 10px; }
   .note.wait { background: var(--warn-soft); color: var(--warn); }
   .approve { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; font-weight: 500; }
-  .approve input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
   .approve input:checked + span { color: var(--ok); }
   .sched { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 12px; }
   /* accountability pop-up before AI publishes or changes the screens (Adam 2026-11-30) */
@@ -199,7 +196,6 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   /* which networks a post goes to (Adam 2026-12-02) */
   .netpick { display: inline-flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; flex-basis: 100%; font-size: 15px; }
   .netpick label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 500; }
-  .netpick input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
   .lireq { margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
   .lireq .meta { margin: 0; }
   /* Schedule all: the order panel (Adam 2026-12-02) */
@@ -222,13 +218,12 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   .order .t .warn { color: var(--warn); font-size: 13px; font-weight: 500; margin-top: 2px; }
   .order .move { flex: none; display: flex; gap: 4px; }
   .order .move .btn { padding: 4px 9px; }
-  .sched select { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card, transparent); color: inherit; }
   .approverow { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); }
   .note.info { background: var(--chip); color: var(--muted); }
   .note.bad { background: var(--bad-soft); color: var(--bad); }
   .anndates { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; align-items: end; }
-  .anndates label { display: flex; flex-direction: column; gap: 4px; white-space: nowrap; }
-  .anndates .meta { display: inline; font-size: 12px; }
+  .anndates label { white-space: nowrap; }
+  .anndates .meta { display: inline; font-size: 11px; margin: 0; }
   .annbar { background: #00727c; color: #fff; padding: 10px 16px; border-radius: var(--r); text-align: center; font-size: 15px; line-height: 1.4; }
   .annbar a { color: #fff; text-decoration: underline; margin-left: 6px; }
   .badge { font-size: 12px; font-weight: 500; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
@@ -260,7 +255,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   /* link tools (Deep Link Finder + Short Link Maker) */
   .dl { display: grid; grid-template-columns: minmax(0, 1fr) 410px; gap: 18px; align-items: start; }
   @media (max-width: 980px) { .dl { grid-template-columns: minmax(0, 1fr); } }
-  .field { width: 100%; padding: 11px 14px; border-radius: var(--r); border: 1px solid var(--line); background: var(--card); }
+  .field { width: 100%; }
   .chips { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 0 4px; }
   .chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 4px 12px; cursor: pointer; font-size: 14px; white-space: nowrap; }
   .chip.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
@@ -292,7 +287,8 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   .panel .lvl { color: var(--muted); font-size: 14px; margin: 6px 0 6px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .panel h3, .lab { display: block; font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); margin: 18px 0 6px; }
   .url { display: flex; gap: 6px; }
-  .url input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: var(--r); border: 1px solid var(--line); background: var(--bg); font-size: 14px; }
+  .url { align-items: center; }
+  .url input { flex: 1; min-width: 0; font-size: 14px; min-height: 36px; height: 36px; padding: 6px 10px; }
   /* Format colours (docs/site-design.md): each place a link goes has its own colour, the same everywhere on AMP.
      Social networks and Yodeck use their official colours; print and email formats use The J's brand colours. */
   [data-ch] { --fc: #4f5862; --ft: #ffffff; }
@@ -313,7 +309,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   .formats .chip.on { background: var(--fc) border-box; color: var(--ft); border-color: transparent; font-weight: 500; }
   .formats .chip.on::before { content: "✓"; background: none; width: auto; height: auto; line-height: 1; }
   .fdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--fc); margin-right: 7px; }
-  .panel input[type=text], .panel input[type=url] { width: 100%; padding: 9px 11px; border-radius: var(--r); border: 1px solid var(--line); background: var(--bg); }
+  .panel input[type=text], .panel input[type=url] { width: 100%; }
   .short { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
   .short td { padding: 6px 0; border-top: 1px solid var(--line); vertical-align: middle; }
   .short td:first-child { color: var(--muted); width: 112px; white-space: nowrap; overflow-wrap: anywhere; }
@@ -321,7 +317,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
 
   /* posts + stories */
   .daybar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
-  .daybar select { padding: 9px 12px; border-radius: var(--r); border: 1px solid var(--line); background: var(--card); min-width: 220px; }
+  .daybar select { min-width: 220px; }
   /* Meta Ads page */
   .mcard { padding: 18px 20px; margin: 14px 0; max-width: 900px; }
   .mcard h3 { margin: 0 0 4px; font-size: 19px; }
@@ -338,7 +334,6 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   .mticks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
   .mtick { display: inline-flex; gap: 7px; align-items: center; border: 1px solid var(--line); border-radius: 999px; padding: 5px 13px 5px 9px;
     cursor: pointer; font-size: 14px; font-weight: 500; }
-  .mtick input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
   .mtick:has(input:checked) { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
   .mset { border: 1px solid var(--line); border-radius: var(--r); padding: 2px 14px 14px; margin: 12px 0; }
   .mchecks { list-style: none; padding: 0; margin: 8px 0; }
@@ -386,6 +381,61 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   .kv dt { color: var(--muted); } .kv dd { margin: 0; overflow-wrap: anywhere; }
   .stories { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
   .stories .item { margin: 0; }
+
+
+  /* ===== One look on every page (docs/site-design.md). Keep page-specific styles above this block; anything
+     that every page shares (fields, labels, buttons, cards) is set once here. ===== */
+  /* Fields: same height as a button, darker inside a card, lighter on the page */
+  :where(main, dialog, .chatpanel) :where(input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea) {
+    padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); color: var(--text);
+    min-height: 46px; max-width: 100%; transition: border-color .15s; }
+  :where(.card, dialog) :where(input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea) { background: var(--bg); }
+  :where(main, dialog) :where(input, select, textarea):hover { border-color: var(--muted); }
+  :where(main, dialog) :where(input, select, textarea):focus-visible { outline: 2px solid var(--teal); outline-offset: 0; border-color: var(--teal); }
+  :where(main, dialog) :where(input:not([type=checkbox]):not([type=radio]), select) { height: 46px; }
+  ::placeholder { color: var(--muted); opacity: .75; }
+  :where(main, dialog, .chatpanel) input:where([type=checkbox], [type=radio]) { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; flex: none; }
+  input[type=file] { font-size: 14px; color: var(--muted); max-width: 100%; }
+  input[type=file]::file-selector-button { font: inherit; font-size: 14px; font-weight: 500; padding: 10px 14px; margin-right: 10px; cursor: pointer;
+    border: 1px solid var(--text); border-radius: var(--r); background: transparent; color: var(--text); }
+  input[type=file]::file-selector-button:hover { border-color: var(--accent); color: var(--accent); }
+  /* Labels: small capitals above the field, everywhere */
+  .fl, .anndates label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 500; text-transform: uppercase;
+    letter-spacing: 1.2px; color: var(--muted); }
+  .fl > :where(input, select, textarea), .anndates label > input { font-size: 16px; font-weight: 400; text-transform: none; letter-spacing: 0; }
+  .fl small, .anndates small { text-transform: none; letter-spacing: 0; }
+  .sched { gap: 12px; }
+  main th { font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); white-space: nowrap; }
+  /* Cards */
+  .card.pad { padding: 18px 20px; margin: 0 0 14px; }
+  .card.pad > h3:first-child { margin: 0 0 10px; font-size: 19px; }
+  /* Buttons: see the table in docs/site-design.md */
+  .btn.quiet { border-color: transparent; background: none; color: var(--accent); padding-left: 10px; padding-right: 10px; }
+  .btn.quiet:hover { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+  .btn.small.quiet { padding: 5px 8px; }
+  .btn.finish { border-color: var(--ok); color: var(--ok); }
+  .btn.finish:hover { border-color: var(--ok); color: var(--ok); background: var(--ok-soft); }
+  .btn.finish::before { content: "✓"; }
+  .btn.danger { color: var(--bad); }
+  a.btn[download]::before { content: "↓"; }
+  .btn.danger:hover { border-color: var(--bad); color: var(--bad); background: var(--bad-soft); }
+  /* The steps of a page, in order: 1, 2, 3 on the buttons along the top */
+  .btn[data-n]::before { content: attr(data-n); display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 13px;
+    font-weight: 700; background: color-mix(in srgb, currentColor 20%, transparent); margin-left: -4px; }
+  .daybar { gap: 8px; }
+  .daybar .meta { margin: 0 0 0 4px; }
+  /* Phone: buttons and fields take the full width and long labels wrap, so nothing runs off the screen */
+  @media (max-width: 560px) {
+    .btn:not(.small) { white-space: normal; text-align: left; }
+    .daybar > .btn, .daybar > select, .sched > .btn { width: 100%; justify-content: flex-start; }
+    .fl, .fl > :where(input, select, textarea) { width: 100%; min-width: 0 !important; }
+    .tools .btn.small { padding: 6px 6px; }
+    #menuBtn span:not(.chev) { max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bar { gap: 6px; }
+  }
+  /* Format colours wherever a network is picked or shown */
+  .netswitch button[data-ch].on { background: var(--fc); color: var(--ft); }
+  .netpick label:has(input:not(:checked)) { color: var(--muted); }
 
   /* ask claude: a small chat window on every page */
   .fab { position: fixed; right: 18px; bottom: 18px; z-index: 12; display: flex; align-items: center; gap: 8px; padding: 12px 18px; border: 0;
@@ -528,11 +578,11 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
       <p>Each post has its graphic, Facebook copy, Instagram copy and tracking links. Pick a day, then copy what you need.</p></div>
     <div class="netswitch viewsw" data-view="posts" role="group" aria-label="What to show" style="margin:0 0 14px"><button type="button" class="on" data-v="main">Today</button><button type="button" data-v="history">History</button></div>
     <div class="daybar"><select id="postDay" aria-label="Day" data-only="history"></select>
-      <button class="btn primary" data-prepare="posts" data-only="main">Prepare today's package</button>
-      <button class="btn" id="schedAll" data-only="main" data-needs-backend title="Claude checks the Instagram grid and suggests an order. You can change it before anything is scheduled.">Schedule all ready posts</button>
-      <a class="btn" href="https://app.sproutsocial.com/publishing/" target="_blank" rel="noopener">Open Sprout ↗</a>
-      <a class="btn" data-insta="app" target="_blank" rel="noopener">Open Instagram ↗</a>
-      <button class="btn" data-prepare="posts_posted" data-only="main">Mark today's posts as posted</button><span class="meta" id="postMeta"></span></div>
+      <button class="btn primary" data-n="1" data-prepare="posts" data-only="main">Prepare today's package</button>
+      <button class="btn" data-n="2" id="schedAll" data-only="main" data-needs-backend title="Claude checks the Instagram grid and suggests an order. You can change it before anything is scheduled.">Schedule all ready posts</button>
+      <a class="btn quiet" href="https://app.sproutsocial.com/publishing/" target="_blank" rel="noopener">Open Sprout ↗</a>
+      <a class="btn quiet" data-insta="app" target="_blank" rel="noopener">Open Instagram ↗</a>
+      <button class="btn finish" data-n="3" data-prepare="posts_posted" data-only="main">Mark today's posts as posted</button><span class="meta" id="postMeta"></span></div>
     <div class="jobbox" id="postJob"></div>
     <div class="card hidden" id="orderBox"></div>
     <div class="doc" id="postDoc"></div>
@@ -543,10 +593,10 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
       <p>Each story has its copy, its link and its button text, in the order to post them. Pick a day, then copy each piece into Instagram.</p></div>
     <div class="netswitch viewsw" data-view="stories" role="group" aria-label="What to show" style="margin:0 0 14px"><button type="button" class="on" data-v="main">Today</button><button type="button" data-v="history">History</button></div>
     <div class="daybar"><select id="storyDay" aria-label="Day" data-only="history"></select>
-      <button class="btn primary" data-prepare="stories_lauren" data-only="main">Get today's stories ready for Lauren</button>
-      <button class="btn" data-prepare="stories_posting" data-only="main">Get today's stories ready to post</button>
-      <a class="btn" data-insta="story-camera" target="_blank" rel="noopener">Open Instagram ↗</a>
-      <button class="btn" data-prepare="stories_posted" data-only="main">Mark today's stories as posted</button><span class="meta" id="storyMeta"></span></div>
+      <button class="btn primary" data-n="1" data-prepare="stories_lauren" data-only="main">Get today's stories ready for Lauren</button>
+      <button class="btn" data-n="2" data-prepare="stories_posting" data-only="main">Get today's stories ready to post</button>
+      <a class="btn quiet" data-insta="story-camera" target="_blank" rel="noopener">Open Instagram ↗</a>
+      <button class="btn finish" data-n="3" data-prepare="stories_posted" data-only="main">Mark today's stories as posted</button><span class="meta" id="storyMeta"></span></div>
     <div class="jobbox" id="storyJob"></div>
     <div id="storyDoc"></div>
   </section>
@@ -559,18 +609,18 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
     <div class="daybar" data-only="main">
       <button class="btn primary" data-yq="missing">Look for missing Yodecks</button>
       <button class="btn" data-yq="inventory">Refresh the list</button>
-      <button class="btn" data-yq="remove_expired">Remove expired items</button>
-      <a class="btn" href="https://app.yodeck.com/" target="_blank" rel="noopener">Open Yodeck ↗</a>
+      <button class="btn danger" data-yq="remove_expired">Remove expired items</button>
+      <a class="btn quiet" href="https://app.yodeck.com/" target="_blank" rel="noopener">Open Yodeck ↗</a>
       <span class="meta" id="yodeckMeta"></span></div>
     <div class="jobbox" id="yodeckJob"></div>
-    <div class="card" style="padding:16px;margin:12px 0" data-only="main">
+    <div class="card pad" data-only="main">
       <h3 style="margin-top:0">Put a graphic on the screens</h3>
       <form id="yodeckUp" class="sched" style="align-items:flex-end">
-        <label style="display:flex;flex-direction:column;gap:4px">Graphic or video<input type="file" name="file" accept="image/png,image/jpeg,video/mp4,video/quicktime,.mp4,.mov" required></label>
-        <label style="display:flex;flex-direction:column;gap:4px">Name<input class="field" name="name" placeholder="e.g. Chanukah Party 2026" required style="min-width:220px"></label>
-        <label style="display:flex;flex-direction:column;gap:4px">Event start date<input class="field" type="date" name="expires" required></label>
-        <label style="display:flex;flex-direction:column;gap:4px">Shape<select name="orientation"><option value="horizontal">Horizontal (1920×1080): lobby 1–3 + fitness programs</option><option value="vertical">Vertical (1080×1920): vertical lobby + fitness</option></select></label>
-        <button class="btn primary" style="padding:8px 14px">Put it on the screens</button>
+        <label class="fl">Graphic or video<input type="file" name="file" accept="image/png,image/jpeg,video/mp4,video/quicktime,.mp4,.mov" required></label>
+        <label class="fl">Name<input class="field" name="name" placeholder="e.g. Chanukah Party 2026" required style="min-width:220px"></label>
+        <label class="fl">Event start date<input class="field" type="date" name="expires" required></label>
+        <label class="fl">Shape<select name="orientation"><option value="horizontal">Horizontal (1920×1080): lobby 1–3 + fitness programs</option><option value="vertical">Vertical (1080×1920): vertical lobby + fitness</option></select></label>
+        <button class="btn primary">Put it on the screens</button>
       </form>
       <p class="meta" style="margin:8px 0 0">A graphic shows for 12 seconds and comes down after the event start date. Videos (MP4 or MOV, up to 50 MB) play their own length: one about 12 seconds long takes turns like a graphic, so it's never on two lobby screens at once; a longer one plays on all three lobby screens together, in the same spot. It runs on Adam's Server within a couple of minutes.</p>
     </div>
@@ -583,7 +633,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
     <div class="netswitch viewsw" data-view="meta" role="group" aria-label="What to show" style="margin:0 0 14px"><button type="button" class="on" data-v="main">Campaign</button><button type="button" data-v="history">History</button></div>
     <div class="daybar"><select id="metaPick" aria-label="Campaign" class="hidden"></select>
       <button class="btn primary" id="metaNew" data-only="main">Start a new campaign</button>
-      <a class="btn" id="metaOpen" href="https://adsmanager.facebook.com/" target="_blank" rel="noopener">Open Ads Manager ↗</a>
+      <a class="btn quiet" id="metaOpen" href="https://adsmanager.facebook.com/" target="_blank" rel="noopener">Open Ads Manager ↗</a>
       <span class="meta" id="metaSaved" aria-live="polite"></span></div>
     <div id="metaDoc" data-only="main"></div>
     <div id="metaHist" data-only="history"></div>
@@ -593,7 +643,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
     <div class="pagehead"><div class="eyebrow">Add photos</div><h2>Put new photos in Photo Finder</h2>
       <p>Drop in the photos from an event. They go into the SharePoint photo library at full size, then Claude describes, tags and star-rates every one so they show up in Photo Finder searches.</p></div>
     <div class="netswitch viewsw" data-view="addphotos" role="group" aria-label="What to show" style="margin:0 0 14px"><button type="button" class="on" data-v="main">Add photos</button><button type="button" data-v="history">History</button></div>
-    <form id="dropForm" class="card" style="padding:16px;margin:12px 0" data-only="main">
+    <form id="dropForm" class="card pad" data-only="main">
       <label id="dropZone" class="dropzone" tabindex="0">
         <input type="file" id="dropFiles" multiple accept="image/*,.heic,.heif" hidden>
         <b>Drop photos or whole folders here</b><span class="meta">or click to choose photos</span><span id="dropCount" class="meta"></span>
@@ -601,23 +651,23 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
       <input type="file" id="dropDir" webkitdirectory multiple hidden>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
         <button type="button" class="btn" id="dropDirBtn">Choose a folder</button>
-        <button type="button" class="btn" id="dropClear" hidden>Clear</button>
+        <button type="button" class="btn quiet" id="dropClear" hidden>Clear</button>
         <span class="meta">Subfolders keep their names in SharePoint. Videos inside are left out.</span>
       </div>
       <div class="sched" style="align-items:flex-end;margin-top:12px">
-        <label style="display:flex;flex-direction:column;gap:4px">Department<select name="dept" required>
+        <label class="fl">Department<select name="dept" required>
           <option value="">Pick one…</option><option>Access and Inclusion</option><option>Aquatics</option><option>Arts &amp; Culture</option>
           <option>Children and Families</option><option>Fitness and Rec</option><option>General MNjcc</option><option>Jewish Life</option></select></label>
-        <label style="display:flex;flex-direction:column;gap:4px">Event name<input class="field" name="event" placeholder="e.g. Family Chanukah Party" required style="min-width:220px"></label>
-        <label style="display:flex;flex-direction:column;gap:4px">Event date<input class="field" type="date" name="date" required></label>
-        <button class="btn primary" style="padding:8px 14px" id="dropGo">Add photos</button>
+        <label class="fl">Event name<input class="field" name="event" placeholder="e.g. Family Chanukah Party" required style="min-width:220px"></label>
+        <label class="fl">Event date<input class="field" type="date" name="date" required></label>
+        <button class="btn primary" id="dropGo">Add photos</button>
       </div>
       <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" class="slowtag">
         <span><b>Slow tag</b> <span class="meta">one helper at a time instead of 12: uses Claude more slowly, takes longer</span></span></label>
       <p class="meta" id="dropWhere" style="margin:8px 0 0">They go in SharePoint under 07 - Photos and Videos › year › department › event. Tagging runs on Adam's Server, which checks for new uploads every 10 seconds. Stay on this page only while the photos upload; after that you can close it and follow it from any device.</p>
       <div id="dropMsg"></div>
     </form>
-    <div class="card" style="padding:16px;margin:12px 0" data-only="main">
+    <div class="card pad" data-only="main">
       <h3 style="margin-top:0">Photos already in SharePoint</h3>
       <p class="meta" style="margin-top:0">If photos were put straight into SharePoint, they aren't in Photo Finder yet. Don't upload them again: look for them here and Claude tags them where they are, without making copies.</p>
       <button class="btn" id="scanGo">Look for photos that aren't in Photo Finder yet</button>
@@ -638,7 +688,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
     <div class="pagehead"><div class="eyebrow">Your account</div><h2 id="acctWho">Signed in</h2>
       <p id="acctSub"></p></div>
     <div style="max-width:720px">
-      <div class="card" style="padding:18px 20px;margin:0 0 14px">
+      <div class="card pad">
         <h3 style="margin:0 0 10px">Change your password</h3>
         <form id="chPwForm" autocomplete="on">
           <input type="email" id="chPwUser" autocomplete="username" hidden>
@@ -652,12 +702,12 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
         </form>
         <p class="meta" style="margin:10px 0 0">Saving a new password signs you out on your other devices.</p>
       </div>
-      <div class="card" style="padding:18px 20px;margin:0 0 14px">
+      <div class="card pad">
         <h3 style="margin:0 0 10px">Sign out</h3>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="signOut">Sign out on this device</button>
-          <button class="btn" id="signOutAll">Sign out everywhere</button></div>
+          <button class="btn danger" id="signOutAll">Sign out everywhere</button></div>
       </div>
-      <div class="card hidden" id="licCard" style="padding:18px 20px;margin:0 0 14px">
+      <div class="card pad hidden" id="licCard">
         <h3 style="margin:0 0 4px">Licenses</h3>
         <p class="meta" style="margin:0 0 10px">Who can open AMP. Only you see this. A new license holder presses “First time here?” on the sign-in page to set their password.</p>
         <div id="licList"></div>
@@ -754,7 +804,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
     <p class="what" id="ackWhat"></p>
     <p id="ackLink" style="margin:0 0 14px"></p>
     <label class="agree"><input type="checkbox" id="ackBox"> <span>I acknowledge AI can make mistakes and I will check the final output.</span></label>
-    <label style="display:flex;flex-direction:column;gap:4px">Type your first name<input class="field" id="ackName" autocomplete="given-name" placeholder="First name"></label>
+    <label class="fl">Type your first name<input class="field" id="ackName" autocomplete="given-name" placeholder="First name"></label>
     <p class="meta" style="margin:8px 0 0">This is saved in AMP's accountability log with the date and time.</p>
     <div class="row"><button class="btn" value="cancel">Cancel</button><button class="btn primary" value="ok" id="ackOk" disabled>OK</button></div>
   </form>
@@ -1014,7 +1064,7 @@ async function loadLicenses() {
       ${l.devices.length ? `Signed in on ${l.devices.length} device${l.devices.length > 1 ? "s" : ""} (${l.devices.map(d => deviceName(d.ua) + (d.trusted ? ", trusted until " + when(d.until) : "")).map(esc).join("; ")})` : "Not signed in anywhere"}</span></div>
       <div class="acts">${l.email === ME.email ? "" : `<button class="btn small" data-lic="signout" data-email="${esc(l.email)}"${l.devices.length ? "" : " disabled"}>Sign out</button>
         <button class="btn small" data-lic="reset" data-email="${esc(l.email)}">Reset password</button>
-        <button class="btn small" data-lic="remove" data-email="${esc(l.email)}">Remove</button>`}</div></div>`).join("");
+        <button class="btn small danger" data-lic="remove" data-email="${esc(l.email)}">Remove</button>`}</div></div>`).join("");
   } catch (err) { $("#licList").innerHTML = `<p class="bad">${esc(err.message)}</p>`; }
 }
 $("#licList").addEventListener("click", async e => {
@@ -1097,7 +1147,7 @@ document.querySelectorAll("[data-insta]").forEach(a => {
 });
 const COPIES = [];
 const COPY_ICON = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v6.5a1 1 0 0 0 1 1h.5"/></svg>`;
-const copyBtn = (text, label = "Copy") => `<button class="btn small" data-copy="${COPIES.push(text) - 1}">${label === "Copy" ? COPY_ICON : ""}${label}</button>`;
+const copyBtn = (text, label = "Copy") => `<button class="btn small" data-copy="${COPIES.push(text) - 1}">${/^Copy\b/.test(label) ? COPY_ICON : ""}${label}</button>`;
 async function copyText(btn, text) {
   const old = btn.innerHTML;   // the Copy button has an icon in it
   try { await navigator.clipboard.writeText(text); btn.textContent = "Copied ✓"; } catch { btn.textContent = "Couldn't copy"; }
@@ -1523,7 +1573,7 @@ function renderJobs() {
         <div class="prog" role="progressbar" aria-label="Estimated progress"><i data-jobbar style="width:${g.pct}%"></i></div>
         <div class="progline"><span data-jobstage>${g.stage}</span><span data-jobleft>${g.left}</span></div>
         ${pending.late ? `<div class="meta" style="margin-top:6px"><b>Adam's Server hasn't picked this up yet</b>, so it may be off, asleep or offline. It starts by itself as soon as the computer checks again; you don't need to press anything. If it's still waiting in 10 minutes, message Adam.</div>` : ""}
-        <button class="btn small" data-stopwait style="margin-top:8px">Stop waiting</button>
+        <button class="btn small quiet" data-stopwait style="margin-top:8px">Stop waiting</button>
         <span class="meta"> (frees the buttons; Claude may still finish in the background)</span></div>`
       : res ? `<div class="note ${res.ok ? "good" : "bad"}"><span style="white-space:pre-line">${esc(res.text)}</span>${res.ok && res.next ? `<div style="margin-top:8px">${res.next}</div>` : ""}</div>` : "";
   }
@@ -1657,7 +1707,7 @@ document.addEventListener("change", async e => {
    before it builds any day's set, so the same kind of story isn't suggested again. ---------- */
 const boldText = t => [...t].map(c => /[A-Z]/.test(c) ? String.fromCodePoint(0x1D5D4 + c.charCodeAt(0) - 65) : /[a-z]/.test(c) ? String.fromCodePoint(0x1D5EE + c.charCodeAt(0) - 97)
   : /[0-9]/.test(c) ? String.fromCodePoint(0x1D7EC + c.charCodeAt(0) - 48) : c).join("");
-const notNeededBtn = (s, day) => `<button type="button" class="btn small" data-notneeded="${esc(s.name)}" data-day="${esc(day)}" data-needs-backend>Story not needed</button>`;
+const notNeededBtn = (s, day) => `<button type="button" class="btn small quiet" data-notneeded="${esc(s.name)}" data-day="${esc(day)}" data-needs-backend>Story not needed</button>`;
 // The day's file without that story. Throws "gone" when the story isn't there any more.
 function dropStory(md, name, note) {
   let lines = md.replace(/\r/g, "").split("\n");
@@ -1721,7 +1771,7 @@ document.addEventListener("click", async e => {
     if (row.querySelector("[data-nnform]")) return;
     b.hidden = true;
     row.insertAdjacentHTML("beforeend", `<div data-nnform style="flex-basis:100%;width:100%;margin-top:8px">
-      <textarea class="field" rows="2" maxlength="400" placeholder="Why isn't a story needed? e.g. info posts don't need a story" aria-label="Why ${esc(b.dataset.notneeded)} doesn't need a story"></textarea>
+      <textarea class="field" rows="2" maxlength="400" placeholder="Why isn't a story needed? e.g. this one is staff only" aria-label="Why ${esc(b.dataset.notneeded)} doesn't need a story"></textarea>
       <div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap"><button type="button" class="btn small primary" data-nnsave>Take it out</button>
       <button type="button" class="btn small" data-nncancel>Keep it</button><span class="meta" data-nnsay>Claude remembers the reason for future stories.</span></div></div>`);
     row.querySelector("[data-nnform] textarea").focus();
@@ -1766,6 +1816,8 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-04", changes: [
+    "**One look across every page.** Buttons now show what they are: teal for the main step, green for the one that finishes the job, red for anything that removes, and plain teal text for links that leave AMP. The buttons at the top of Posting Package and Story Maker are numbered 1, 2, 3 in the order to press them.",
+    "**Forms match everywhere.** Boxes, labels, date pickers and file pickers look the same on Yodeck, Add photos, Meta Ads and Website announcement, and everything fits on a phone.",
     "**Deep Link Finder is easier to read.** The **Session link** is now the big teal button, because it's the one to use nearly every time. Single dates are folded away, the wider Course and Program links sit at the bottom of each card, and the page says what each link opens.",
     "**Formats have their own colours.** Instagram, Facebook, LinkedIn, Meta Ads and Yodeck use their own colours, and Flyer, Postcard, Newsletter and A-Frame use The J's. A button that can't be pressed yet is now grey.",
     "**New: Website announcement** in the menu. Write a notice for the bar at the top of mnjcc.org (a closure, an early close) and pick the dates. Claude makes it short and on-brand, you check it and press **Push to live**. It goes up and comes down by itself, and every one is in the Accountability log.",
@@ -1886,7 +1938,7 @@ function renderPackage(md, dir) {
   // each ready post gets its own "Mark as posted" (Adam 2026-12-01); a post already marked shows a tick instead
   const doneBtn = () => !item || !item.ready || !day ? "" :
     /Marked (as )?posted in Asana|\(Posted\)/i.test(item.text) ? `<div class="note good" style="margin-top:10px">✓ Marked as posted in Asana</div>`
-    : `<div style="margin-top:10px"><button class="btn small" data-postdone="${esc(item.name)}" data-day="${esc(day)}" data-needs-backend>Mark as posted</button>
+    : `<div style="margin-top:10px"><button class="btn small finish" data-postdone="${esc(item.name)}" data-day="${esc(day)}" data-needs-backend>Mark as posted</button>
        <span class="meta"> once it has actually gone out: completes this post's task in Asana</span></div>`;
   // Ready / Not ready by hand, and feedback (Adam 2026-12-03): a person's call on a post overrides Claude's
   const statusBox = () => !item || !day ? "" : `<details class="poststatus"><summary>${item.ready ? "Not ready? Give feedback" : "Mark ready or give feedback"}</summary>
@@ -1907,7 +1959,7 @@ function renderPackage(md, dir) {
       // a post's own copy can be switched between networks and edited on the page (Adam 2026-12-01)
       const mine = label && item && day;
       html += `<div class="copybox"${mine ? ` data-net="${esc(label)}" data-post="${esc(item.name)}" data-day="${esc(day)}"` : ""}><div class="copyhead"><span>${esc(label || "Copy")}</span>
-        <span class="copyacts">${mine ? `<button class="btn small" data-editcopy data-needs-backend>Edit</button>` : ""}${copyBtn(text, "Copy " + (label || "text"))}</span></div><pre>${esc(text)}</pre></div>`;
+        <span class="copyacts">${mine ? `<button class="btn small quiet" data-editcopy data-needs-backend>Edit</button>` : ""}${copyBtn(text, "Copy " + (label || "text"))}</span></div><pre>${esc(text)}</pre></div>`;
       label = "";
     } else if (l.startsWith("### ")) { endItem(); html += `<div class="card item"><h3>${inline(l.slice(4).replace(/^POST:\s*/, ""))}</h3>`; inItem = true;
       item = { name: l.slice(4).trim(), ready, text: l };
@@ -1944,7 +1996,7 @@ function netSwitches(root) {
     const saved = store.get("amp.net"), on = nets.includes(saved) ? saved : nets.includes("Instagram") ? "Instagram" : nets[0];
     const bar = document.createElement("div");
     bar.className = "netswitch"; bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "Which network's copy to show");
-    bar.innerHTML = nets.map(n => `<button type="button" data-netpick="${esc(n)}">${esc(n)}</button>`).join("");
+    bar.innerHTML = nets.map(n => `<button type="button" data-netpick="${esc(n)}"${/^(instagram|facebook|linkedin)$/i.test(n) ? ` data-ch="${n.toLowerCase()}"` : ""}>${esc(n)}</button>`).join("");
     boxes[0].before(bar);
     showNet(card, on);
   });
@@ -2046,7 +2098,7 @@ document.addEventListener("click", async e => {
     area.value = pre.textContent; area.setAttribute("aria-label", box.dataset.net + " copy");
     pre.classList.add("hidden"); pre.after(area);
     const card = box.closest(".card.item"), scheduled = card && /Scheduled in Sprout:/.test(card.textContent);
-    area.insertAdjacentHTML("afterend", `<div class="copyfoot"><button class="btn small primary" data-savecopy>Save</button><button class="btn small" data-cancelcopy>Cancel</button>
+    area.insertAdjacentHTML("afterend", `<div class="copyfoot"><button class="btn small primary" data-savecopy>Save</button><button class="btn small quiet" data-cancelcopy>Cancel</button>
       <span class="meta" style="margin:0">${scheduled ? "This post is already scheduled in Sprout. Saving here won't change the scheduled post: change it in Sprout too." : "Saving changes what “Schedule post” sends to Sprout."}</span></div>`);
     box.querySelector("[data-editcopy]").classList.add("hidden"); area.focus(); return;
   }
@@ -2072,7 +2124,7 @@ function acknowledge(what, look) {
   const dlg = $("#ackDlg"), box = $("#ackBox"), name = $("#ackName"), ok = $("#ackOk");
   $("#ackWhat").textContent = what;
   // something to look at before signing off (the paused Meta campaign, for Go live)
-  $("#ackLink").innerHTML = look ? `<a class="btn small" href="${esc(look.href)}" target="_blank" rel="noopener">${esc(look.label)} ↗</a> <span class="meta">${esc(look.why || "")}</span>` : "";
+  $("#ackLink").innerHTML = look ? `<a class="btn small quiet" href="${esc(look.href)}" target="_blank" rel="noopener">${esc(look.label)} ↗</a> <span class="meta">${esc(look.why || "")}</span>` : "";
   // they type their first name every time (Adam 2026-11-30: it's the point of the check), then OK
   box.checked = false; name.value = "";
   const check = () => { ok.disabled = !(box.checked && /^[A-Za-zÀ-ÿ'’-]{2,}$/.test(name.value.trim())); };
@@ -2183,7 +2235,7 @@ function renderLog() {
       <tr><th style="text-align:left;padding:8px 8px 8px 0">When</th><th style="text-align:left;padding:8px">Signed off by</th><th style="text-align:left;padding:8px">Type</th><th style="text-align:left;padding:8px 0">What Claude ran</th></tr>
       ${rows.map(r => `<tr style="border-top:1px solid var(--line);vertical-align:top">
         <td style="padding:8px 8px 8px 0;white-space:nowrap">${new Date(r.at).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" })}</td>
-        <td style="padding:8px"><b>${esc(logPerson(r))}</b></td><td style="padding:8px;white-space:nowrap">${LOG_KINDS[logKind(r)]}</td>
+        <td style="padding:8px"><b>${esc(logPerson(r))}</b></td><td style="padding:8px;white-space:nowrap"><i class="fdot" data-ch="${{ social: "instagram", yodeck: "yodeck", meta: "meta-ads", website: "newsletter" }[logKind(r)] || "other"}"></i>${LOG_KINDS[logKind(r)]}</td>
         <td style="padding:8px 0">${esc(r.action || "")}</td></tr>`).join("")}</table></div>`;
 }
 $("#logKind").addEventListener("change", renderLog);
@@ -2269,7 +2321,7 @@ async function loadAnnounce() {
       <b>${labels[a.state] || a.state}</b><span class="meta">${a.startAt ? annWhen(a.startAt) : ""} to ${a.endAt ? annWhen(a.endAt) : "?"}</span></div>
     <p style="margin:8px 0">${esc(a.message)}${a.link ? ` <a href="${esc(a.link)}" target="_blank" rel="noopener">Details ↗</a>` : ""}</p>
     <div class="meta">${a.outside ? "Added in Webflow" : `Signed off by ${esc(a.by || "")}`}${a.endedBy ? ` · taken down by ${esc(a.endedBy)}` : ""}${a.error ? ` · <span style="color:var(--bad)">Webflow didn't take the last try: ${esc(a.error)} AMP tries again every 10 minutes. Tell Adam if this stays.</span>` : ""}</div>
-    ${a.state === "live" || a.state === "scheduled" ? `<button class="btn small" style="margin-top:8px" data-annoff="${esc(a.id)}">${a.state === "live" ? "Take it down now" : "Cancel"}</button>` : ""}</div>`).join("");
+    ${a.state === "live" || a.state === "scheduled" ? `<button class="btn small danger" style="margin-top:8px" data-annoff="${esc(a.id)}">${a.state === "live" ? "Take it down now" : "Cancel"}</button>` : ""}</div>`).join("");
 }
 $("#annList").addEventListener("click", async e => {
   const b = e.target.closest("[data-annoff]"); if (!b) return;
@@ -2322,9 +2374,9 @@ const isDirect = box => { const t = (box.closest(".card.item") || box).textConte
 function schedForm(why, nets) {
   return `${why ? `<div class="note ${why.k}" style="flex-basis:100%">${esc(why.text)}</div>` : `<p class="meta" style="flex-basis:100%;margin:0">${SCHED_HOURS}</p>`}
     <span class="netpick" role="group" aria-label="Where to post"><span class="meta" style="margin:0">Post to:</span>${(nets || []).map(n =>
-      `<label><input type="checkbox" data-sched-net="${n}" checked>${NETS[n]}</label>`).join("")}</span>
+      `<label><input type="checkbox" data-sched-net="${n}" checked><i class="fdot" data-ch="${esc(n)}" style="margin:0"></i>${NETS[n]}</label>`).join("")}</span>
     <select data-sched-mode aria-label="When to post"><option value="optimal">Next optimal time slot</option><option value="now">Post immediately</option></select>
-    <button class="btn primary" style="padding:8px 14px" data-sched-go>Schedule post</button>`;
+    <button class="btn primary" data-sched-go>Schedule post</button>`;
 }
 async function readSched(path) {
   try { const f = await gh(repoPath(path)); return { sha: f.sha, req: JSON.parse(new TextDecoder().decode(b64(f.content.replace(/\s/g, "")))) }; }
@@ -2601,7 +2653,7 @@ async function loadUntagged(jobs, progs = {}) {
         const on = busy.has(label) || busy.has("all");
         return `<div class="sched" style="align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0">
           <span><b>${esc(label)}</b> · ${f.count} photo${f.count > 1 ? "s" : ""}</span>
-          <button class="btn" data-tagfolder="${i}" ${on ? "disabled" : ""}>${on ? `Tagging…${pctOf(label)}` : "Tag these"}</button></div>`;
+          <button class="btn small" data-tagfolder="${i}" ${on ? "disabled" : ""}>${on ? `Tagging…${pctOf(label)}` : "Tag these"}</button></div>`;
       }).join("") + (u.folders.length > 40 ? `<p class="meta">And ${u.folders.length - 40} more folders: tag these first, then they'll show.</p>` : "");
 }
 $("#scanGo").addEventListener("click", async () => {
@@ -2993,9 +3045,9 @@ async function loadYodeck() {
   if (miss && miss.items) miss.items = miss.items.filter(m => !m.event_date || m.event_date >= new Date().toLocaleDateString("en-CA"));
   const today = new Date().toISOString().slice(0, 10), soon = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
   $("#yodeckMeta").textContent = inv ? "List updated " + new Date(inv.updated).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" }) : "";
-  const missing = miss && miss.items && miss.items.length ? `<div class="card" style="padding:16px;margin:12px 0"><h3 style="margin-top:0">Approved but not on the screens (${miss.items.length})</h3>
+  const missing = miss && miss.items && miss.items.length ? `<div class="card pad"><h3 style="margin-top:0">Approved but not on the screens (${miss.items.length})</h3>
       <p class="meta">Checked ${new Date(miss.updated).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" })}</p>
-      ${miss.items.length > 1 ? `<p><button class="btn" data-yall>Put them all up (${miss.items.length})</button></p>` : ""}
+      ${miss.items.length > 1 ? `<p><button class="btn primary" data-yall>Put them all up (${miss.items.length})</button></p>` : ""}
       ${miss.items.map((m, i) => `<div class="approverow"><span><b>${esc(m.name)}</b> · ${esc(m.orientation || "horizontal")} · event ${fmtDay(m.event_date)}${m.asana ? ` · <a href="${esc(m.asana)}" target="_blank" rel="noopener">Asana ↗</a>` : ""}${m.note ? `<br><span class="meta">${esc(m.note)}</span>` : ""}</span>
         <button class="btn small" data-ymiss="${i}">Put it up</button></div>`).join("")}</div>`
     : miss ? `<div class="note good">Nothing missing: every approved Yodeck is on the screens (checked ${new Date(miss.updated).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" })}).</div>` : "";
@@ -3192,7 +3244,7 @@ function renderStories(md) {
           <input class="field" name="cta" maxlength="60" placeholder="Button text, e.g. GET TICKETS" aria-label="Button text for ${esc(s.name)}" style="margin-top:6px"></div>`;
       }).join("")}
       <div style="border-top:1px solid var(--line);padding-top:10px">
-        <button class="btn primary" style="padding:8px 16px" data-needs-backend data-drafts-btn>${needs.length > 1 ? `Send all ${needs.length} drafts to Claude` : "Send this draft to Claude"}</button>
+        <button class="btn primary" data-needs-backend data-drafts-btn>${needs.length > 1 ? `Send all ${needs.length} drafts to Claude` : "Send this draft to Claude"}</button>
         <p class="meta" style="margin:6px 0 0">${needs.length > 1 ? "Sends every draft above in one go. Leave a story blank to skip it for now. " : ""}Claude edits them to our story style, shows you what it changed and adds them to the message.</p></div></form>` : "";
   // Lauren's approval: stories count as approved once they're sent to her (Adam 2026-11-27). The "Lauren:" line in the
   // day's file says so; the switches below change it. Older files without that line go by "Approved copy".
@@ -3211,7 +3263,7 @@ function renderStories(md) {
       <div class="copybox"><div class="copyhead"><span>For Lauren</span>${copyBtn(message, "Copy all")}</div><pre>${esc(message)}</pre></div>
       ${waiting ? `<div class="note wait">${waiting.split("\n").filter(l => l.trim()).map(l => `<p>${inline(l)}</p>`).join("")}${drafts}</div>` : drafts ? `<div class="note wait">${drafts}</div>` : ""}
       ${postNotes ? `<p class="meta">${inline(postNotes)}</p>` : ""}${approvals}</div>`;
-  return `<div class="meta"><span class="badge ${posted ? "off" : /ready/i.test(status) ? "ok" : "wait"}">${esc((status || "In progress").replace(/^./, c => c.toUpperCase()))}</span> · ${stories.length} stor${stories.length > 1 ? "ies" : "y"}, in posting order</div>
+  return `<div class="meta"><span class="badge ${posted ? "off" : /ready|approved/i.test(status) && !/not approved|waiting/i.test(status) ? "ok" : "wait"}">${esc((status || "In progress").replace(/^./, c => c.toUpperCase()))}</span> · ${stories.length} stor${stories.length > 1 ? "ies" : "y"}, in posting order</div>
     ${forLauren ? laurenBox + `<details style="margin-top:16px"><summary>Each story on its own (with links)</summary>` : ""}
     <div class="stories">${stories.map((s, n) => {
       const copy = (s.f["approved copy"] || s.f["draft copy"] || "").replace(/\s+\/\s+/g, "\n"), cta = s.f["approved cta"] || s.f["draft cta"] || "";
@@ -3384,7 +3436,7 @@ function metaRender() {
     <details style="margin-top:10px"><summary class="meta" style="cursor:pointer">Or ask Claude yourself</summary>
       <p class="meta">Copy the request, paste it into Claude, then paste the answer into the box above. This way Claude can't see Asana or Canva, so give it Lauren's copy yourself.</p>
       <button class="btn small" data-mcopy="ask">Copy the request</button>
-      <a class="btn small" href="https://claude.ai/new" target="_blank" rel="noopener">Open Claude ↗</a></details>
+      <a class="btn small quiet" href="https://claude.ai/new" target="_blank" rel="noopener">Open Claude ↗</a></details>
   </div>
 
   <div class="card mcard"><h3>3. Build it in Meta</h3>
@@ -3441,7 +3493,7 @@ function metaSheetDraw() {
     <div class="mgrid">
       <div><label class="lab" for="mb_${i}_int">Interests (optional, separated by commas)</label><input class="field" id="mb_${i}_int" data-b="adsets.${i}.interests" value="${v((x.interests || []).join(", "))}" placeholder="e.g. Classic rock, The Beatles"><div data-bintnote="${i}"></div></div>
       <div><label class="lab" for="mb_${i}_min">Minimum spend, $ (optional)</label><input class="field" id="mb_${i}_min" type="number" min="0" data-b="adsets.${i}.min_spend" value="${v(x.min_spend)}"></div></div>
-    <div style="margin-top:10px"><button class="btn small" data-bdel="${i}">Remove this ad set</button></div></div>`).join("")
+    <div style="margin-top:10px"><button class="btn small danger" data-bdel="${i}">Remove this ad set</button></div></div>`).join("")
   + `<div><button class="btn small" data-badd>Add an ad set</button>${c.planSheet ? ` <button class="btn small" data-bfill>Fill it in again from Claude's plan</button>` : ""}</div>
     <div class="mset"><div class="mgrid">
       <div><label class="lab" for="mb_ad_name">The ad: name</label><input class="field" id="mb_ad_name" data-b="ad.name" value="${v(b.ad.name)}" placeholder="e.g. BF26 | 12 for 10 | Static 4x5"></div>
@@ -3521,7 +3573,7 @@ function metaBuildBox() {
         <ul class="mchecks">${st.checks.map(x => `<li class="${x.ok ? "" : "no"}">${x.ok ? "✓" : "✗"} ${esc(x.rule)}${x.detail ? ` <span class="meta">(${esc(x.detail)})</span>` : ""}</li>`).join("")}</ul></details>`;
       if ((st.manual || []).length && !live) html += `<p style="margin:10px 0 4px"><b>Check these yourself in Ads Manager</b> <span class="meta">(Meta doesn't let AMP control them)</span></p>
         <ul style="margin:0;padding-left:20px">${st.manual.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
-      if (st.link) html += `<p style="margin:10px 0 0"><a class="btn small" href="${esc(st.link)}" target="_blank" rel="noopener">Open it in Ads Manager ↗</a></p>`;
+      if (st.link) html += `<p style="margin:10px 0 0"><a class="btn small quiet" href="${esc(st.link)}" target="_blank" rel="noopener">Open it in Ads Manager ↗</a></p>`;
     }
     if ((st.notes || []).length) html += `<ul class="meta" style="padding-left:20px">${st.notes.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
   }
@@ -3530,7 +3582,7 @@ function metaBuildBox() {
     ? `<button class="btn" data-mjob="pause"${off}>Pause it</button><span class="meta">Live since ${esc(metaWhen(st.live_at))}${st.live_by ? ", switched on by " + esc(st.live_by) : ""}.</span>`
     : `<button class="btn ${drafted ? "" : "primary"}" data-mjob="build"${off}>${drafted ? "Build it again (replaces the draft)" : "Build it in Meta as a paused draft"}</button>`
       + (drafted ? `<button class="btn primary" data-mjob="golive"${off}>Go live</button>` : "")
-      + (drafted && !st.live_at ? `<button class="btn" data-mjob="delete"${off}>Delete the draft</button>` : "")) + `</div><div id="metaBuildNote"></div>`;
+      + (drafted && !st.live_at ? `<button class="btn danger" data-mjob="delete"${off}>Delete the draft</button>` : "")) + `</div><div id="metaBuildNote"></div>`;
   box.innerHTML = html;
 }
 async function metaJob(job) {
@@ -3575,7 +3627,7 @@ function metaRefresh() {
   if (!edited && sm.value !== metaSummary(c)) sm.value = metaSummary(c);
   else if (edited && document.activeElement !== sm && sm.value !== c.summaryEdit) sm.value = c.summaryEdit;
   $("#metaSumNote").innerHTML = edited ? `<p class="meta">You've edited this, so it no longer updates by itself.
-    <button class="btn small" data-sumreset>Go back to the automatic summary</button></p>` : "";
+    <button class="btn small quiet" data-sumreset>Go back to the automatic summary</button></p>` : "";
   $("#metaSend").textContent = c.adRequest ? "Update it in Asana" : "Send to Asana";
   $("#metaAdReq").innerHTML = c.adRequest ? `<p class="meta"><a href="${esc(c.adRequest)}" target="_blank" rel="noopener">Open the Ad Request in Asana ↗</a>${c.adRequestAt ? " · sent " + esc(metaWhen(c.adRequestAt)) : ""}</p>` : "";
   $("#metaBudgetNote").innerHTML = g.check_budget_over && +c.budget > g.check_budget_over
