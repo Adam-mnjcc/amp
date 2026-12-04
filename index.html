@@ -230,6 +230,12 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   .badge.ok { background: var(--ok-soft); color: var(--ok); }
   .badge.wait { background: var(--warn-soft); color: var(--warn); }
   .badge.off { background: var(--chip); color: var(--muted); }
+  .badge.info { background: var(--accent-soft); color: var(--accent); }
+  .badge.bad { background: var(--bad-soft); color: var(--bad); }
+  /* every post says whether it's scheduled, right under its title (Adam 2026-12-04) */
+  .schedtag { margin: -4px 0 10px; }
+  .schedtag .badge { display: inline-block; font-size: 13px; padding: 3px 11px; white-space: normal; }
+  .card.item.is-sched { border-left: 4px solid var(--ok); }
   .empty { color: var(--muted); }
   .meta { color: var(--muted); font-size: 14px; margin: 8px 0 10px; }
 
@@ -1816,6 +1822,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-04", changes: [
+    "**A post can't be scheduled twice.** Every post now says under its title whether it's scheduled, with the time, and a scheduled post has a green edge. Once a post is scheduled or on its way, the Schedule post button is gone for it. If AMP isn't sure a post went out, it asks you to look in Sprout before it will send again.",
     "**Photo Finder looks like the rest of AMP.** It has the same heading, buttons and boxes as every other page. Nothing about how it works has changed.",
     "**One look across every page.** Buttons now show what they are: teal for the main step, green for the one that finishes the job, red for anything that removes, and plain teal text for links that leave AMP. The buttons at the top of Posting Package and Story Maker are numbered 1, 2, 3 in the order to press them.",
     "**Forms match everywhere.** Boxes, labels, date pickers and file pickers look the same on Yodeck, Add photos, Meta Ads and Website announcement, and everything fits on a phone.",
@@ -2372,6 +2379,41 @@ const pickedNets = box => [...box.querySelectorAll("[data-sched-net]")].filter(c
 // More than 10 photos (or "Post directly" in the Notes): straight to Instagram and Facebook, right away only.
 const isDirect = box => { const t = (box.closest(".card.item") || box).textContent, m = t.match(/(\d+)-(?:photo|slide|image) carousel/i);
   return /Post directly/i.test(t) || (m && +m[1] > 10); };
+// No double scheduling (Adam 2026-12-04). A network counts as gone when the request says so OR the package does
+// ("Scheduled in Sprout: …", "Posted directly: …", "Posted: …" under the post), so a renamed or re-made request can't hide it.
+const pkgSent = box => { const card = box.closest(".card.item"); if (!card) return [];
+  const said = [...card.querySelectorAll("p, li")].map(x => x.textContent.trim()).filter(t => /^(Scheduled in Sprout|Posted directly|Posted):/i.test(t)).join(" ");
+  return Object.keys(NETS).filter(n => new RegExp("\\b" + NETS[n] + "\\b", "i").test(said)); };
+const sentNets = (box, r) => [...new Set([...Object.keys((r && r.scheduled) || {}), ...pkgSent(box)])].filter(n => NETS[n]);
+// The last try stopped partway, so it may be in Sprout already: nothing is sent again until someone has looked.
+const unsure = r => !!r && r.status === "failed" && (r.unsure === true || /may or may not|look in Sprout/i.test(r.message || ""));
+// Asked at the moment of sending, from GitHub and not from what the page last showed: a second press, a second tab
+// or a teammate's computer can't schedule the same post twice.
+async function schedGuard(box, networks) {
+  const path = schedPath(box.dataset.day, box.dataset.sched), old = await readSched(path), r = old && old.req;
+  if (r && /queued|working/.test(r.status)) return { stop: "This post is already being scheduled, so nothing was sent again." };
+  if (unsure(r) && box.dataset.unlock !== r.requested) return { stop: "AMP isn't sure whether this post went out last time. Look in Sprout first." };
+  const sent = sentNets(box, r), left = networks.filter(n => !sent.includes(n));
+  if (!left.length) return { stop: `This post is already scheduled on ${netList(networks)}, so nothing was sent again.` };
+  return { path, old, networks: left };
+}
+// The tag under each post's title: scheduled, part scheduled, scheduling now, not scheduled.
+function schedTag(box, r, left, busy) {
+  const card = box.closest(".card.item"), h = card && card.querySelector("h3");
+  if (!h) return;
+  const sent = sentNets(box, r), times = r && r.scheduled ? Object.entries(r.scheduled).filter(([n]) => NETS[n]).map(([n, t]) => `${NETS[n]} ${t === "now" ? "right away" : t}`).join(" · ") : "";
+  let k = "off", text = "Not scheduled yet";
+  if (busy) { k = "info"; text = r.mode === "now" ? "Posting now…" : "Scheduling now…"; }
+  else if (unsure(r)) { k = "wait"; text = "Check Sprout: AMP isn't sure this went out"; }
+  else if (sent.length && !left.length) { k = "ok"; text = `✓ ${r && r.mode === "now" && r.status === "done" ? "Posted" : "Scheduled"}${times ? ": " + times : ""}`; }
+  else if (sent.length) { k = "wait"; text = `Scheduled on ${netList(sent)} only · ${netList(left)} still to go`; }
+  else if (r && r.status === "needs_login") { k = "wait"; text = "Not scheduled: Sprout needs signing in"; }
+  else if (r && r.status === "failed") { k = "bad"; text = "Not scheduled: the last try didn't work"; }
+  let tag = card.querySelector(".schedtag");
+  if (!tag) { tag = document.createElement("div"); tag.className = "schedtag"; h.after(tag); }
+  tag.innerHTML = `<span class="badge ${k}">${esc(text)}</span>`;
+  card.classList.toggle("is-sched", k === "ok");
+}
 function schedForm(why, nets) {
   return `${why ? `<div class="note ${why.k}" style="flex-basis:100%">${esc(why.text)}</div>` : `<p class="meta" style="flex-basis:100%;margin:0">${SCHED_HOURS}</p>`}
     <span class="netpick" role="group" aria-label="Where to post"><span class="meta" style="margin:0">Post to:</span>${(nets || []).map(n =>
@@ -2414,12 +2456,19 @@ async function showSched(box) {
   if (r) window.__schedSeen[path] = r.status;
   const busy = !!r && (r.status === "working" || r.status === "queued");
   // networks this post has already gone to are never offered again, so nothing goes up twice
-  const left = postNets(box).filter(n => !(r && r.scheduled && r.scheduled[n]));
+  const left = postNets(box).filter(n => !sentNets(box, r).includes(n));
+  const locked = unsure(r) && box.dataset.unlock !== r.requested;
+  schedTag(box, r, left, busy);
   // an untouched form stays as it is while other posts refresh, so ticks and the time choice aren't lost
-  const state = (r ? r.status + r.requested : "none") + "|" + left.join(",");
+  const state = (r ? r.status + r.requested : "none") + "|" + left.join(",") + "|" + (locked ? "locked" : "");
   if (!busy && box.dataset.state === state && box.children.length) return false;
   box.dataset.state = state;
-  if (!r) box.innerHTML = schedForm(null, left);
+  if (!r) box.innerHTML = left.length ? schedForm(null, left)
+    : `<div class="note good" style="flex-basis:100%">✓ Already scheduled or posted everywhere this post has copy for. Nothing more to send.</div>`;
+  else if (locked) box.innerHTML = `<div class="note wait" style="flex-basis:100%"><b>AMP isn't sure this went out.</b> ${esc(r.message || "")}
+      Look for it in Sprout before anything else: if it's there, leave it; if it isn't, send it again.
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><a class="btn small" href="https://app.sproutsocial.com/publishing/" target="_blank" rel="noopener">Open Sprout ↗</a>
+        <button type="button" class="btn small danger" data-sched-unlock="${esc(r.requested)}">It isn't in Sprout: send it again</button></div></div>`;
   else if (r.status === "done") box.innerHTML = `<div class="note good" style="flex-basis:100%">✓ ${esc(r.message || "Scheduled in Sprout.")}
       ${times ? `<div class="when">${r.mode === "now" ? "Posted" : "Scheduled for"}: ${esc(times)}</div>` : ""}${who}</div>` +
       (left.length ? schedForm({ k: "info", text: `Not sent to ${netList(left)} yet. Tick where else it should go and press Schedule post.` }, left) : "");
@@ -2437,8 +2486,10 @@ async function loadSched(root) {
   if (busy) schedTimer = setTimeout(() => { if (document.contains(root)) loadSched(root); }, 8000);   // live progress
 }
 document.addEventListener("click", async e => {
+  const un = e.target.closest("[data-sched-unlock]");
+  if (un) { const b = un.closest("[data-sched]"); b.dataset.unlock = un.dataset.schedUnlock; b.dataset.state = ""; showSched(b); return; }
   const go = e.target.closest("[data-sched-go]");
-  if (!go) return;
+  if (!go || go.disabled) return;
   const box = go.closest("[data-sched]"), mode = box.querySelector("[data-sched-mode]").value;
   const post = box.dataset.sched.replace(/\s*\(\d{4}-\d\d-\d\d\)$/, "");
   const networks = pickedNets(box);
@@ -2450,7 +2501,10 @@ document.addEventListener("click", async e => {
   if (!ack) return;
   go.disabled = true; go.textContent = "Sending…";
   try {
-    const path = schedPath(box.dataset.day, box.dataset.sched), old = await readSched(path);
+    const g = await schedGuard(box, networks);
+    if (g.stop) { box.dataset.state = ""; await showSched(box);
+      box.insertAdjacentHTML("afterbegin", `<div class="note info" style="flex-basis:100%">${esc(g.stop)}</div>`); return; }
+    const path = g.path, old = g.old; networks.splice(0, networks.length, ...g.networks);
     const req = { date: box.dataset.day, post: box.dataset.sched, mode, networks, status: "queued", requested: new Date().toISOString().replace(/\.\d+Z$/, "Z"), message: "", ack,
       ...(old && old.req.scheduled && Object.keys(old.req.scheduled).length ? { scheduled: old.req.scheduled } : {}) };   // what already went out stays on record
     logAck({ ...ack, kind: "schedule_post", post: box.dataset.sched, mode, networks });
@@ -2859,7 +2913,8 @@ $("#schedAll").addEventListener("click", async () => {
   for (const box of boxes) {
     const r = await readSched(schedPath(box.dataset.day, box.dataset.sched)).catch(() => null);
     if (r && !/failed|needs_login/.test(r.req.status)) continue;
-    if (r && r.req.scheduled && Object.keys(r.req.scheduled).length) continue;   // partly out already: finish it on the post itself
+    if (r && unsure(r.req)) continue;                                           // may already be in Sprout: decided on the post itself
+    if (sentNets(box, r && r.req).length) continue;                             // partly or fully out already: finish it on the post itself
     (isDirect(box) ? direct : todo).push(box.dataset.sched);
   }
   $("#schedAll").disabled = false;
@@ -3000,18 +3055,22 @@ async function sendOrder(btn) {
     : `Claude will schedule these ${todo.length} posts in this order, each at the next optimal time after the one before it and at least an hour apart, with alt text and tags:\n${lines}\nYou'll see each time under its post once it's booked.`);
   if (!ack || !ORDER) return;
   btn.disabled = true; btn.textContent = "Sending…";
-  const batch = Date.now().toString(36), day = ORDER.day;
+  const batch = Date.now().toString(36), day = ORDER.day, skipped = [];
   try {
     for (const [k, t] of todo.entries()) {
-      const path = schedPath(day, t.name);
-      const req = { date: day, post: t.name, mode: "optimal", networks: t.networks, status: "queued", batch, order: k + 1,
-        requested: new Date(Date.now() + k * 1000).toISOString().replace(/\.\d+Z$/, "Z"), message: "", ack };
+      const g = await schedGuard(t.box, t.networks);   // checked again as each one is sent
+      if (g.stop) { skipped.push(shortName(t.name)); continue; }
+      const path = g.path;
+      const req = { date: day, post: t.name, mode: "optimal", networks: g.networks, status: "queued", batch, order: k + 1,
+        requested: new Date(Date.now() + k * 1000).toISOString().replace(/\.\d+Z$/, "Z"), message: "", ack,
+        ...(g.old && g.old.req.scheduled && Object.keys(g.old.req.scheduled).length ? { scheduled: g.old.req.scheduled } : {}) };
       await putQueue(path, req, `Schedule all: ${t.name} (${k + 1} of ${todo.length}, ${netList(t.networks)}, next optimal time)`.slice(0, 160));
       await markActive(path.split("/").pop().replace(/\.json$/, ""), { request: path, label: shortName(t.name), page: "posts", of: 9 });   // one save at a time
     }
     logAck({ ...ack, kind: "schedule_all", posts: todo.map(t => t.name), mode: "optimal" });
     notifyAsk();
     ORDER = null; clearTimeout(orderTimer); renderOrder();
+    if (skipped.length) alert(`Not sent again, because ${skipped.length > 1 ? "they were" : "it was"} already scheduled or being scheduled:\n${skipped.join("\n")}`);
   } catch (err) {
     alert("Some posts couldn't be sent. Press “Schedule all ready posts” again: it only sends the ones that aren't scheduled yet.");
     ORDER = null; renderOrder();
