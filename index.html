@@ -218,6 +218,8 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   .approverow { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); }
   .note.info { background: var(--chip); color: var(--muted); }
   .note.bad { background: var(--bad-soft); color: var(--bad); }
+  .annbar { background: #00727c; color: #fff; padding: 10px 16px; border-radius: var(--r); text-align: center; font-size: 15px; line-height: 1.4; }
+  .annbar a { color: #fff; text-decoration: underline; margin-left: 6px; }
   .badge { font-size: 12px; font-weight: 500; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
   .badge.ok { background: var(--ok-soft); color: var(--ok); }
   .badge.wait { background: var(--warn-soft); color: var(--warn); }
@@ -450,6 +452,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
       <button data-tab="stories">Story Maker</button>
       <button data-tab="links">Deep Link Finder</button>
       <button data-tab="short">Short Link Maker</button>
+      <button data-tab="announce">Website announcement</button>
       <button data-tab="yodeck">Yodeck</button>
       <button data-tab="meta">Meta Ads</button>
       <button data-tab="log">Accountability log</button>
@@ -629,8 +632,8 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
 
   <section id="tab-log" class="hidden">
     <div class="pagehead"><div class="eyebrow">Accountability log</div><h2>What Claude ran, and who signed off</h2>
-      <p>Before Claude publishes a post, changes the TV screens or switches on an ad, someone ticks “I acknowledge AI can make mistakes and I will check the final output” and types their name. Every one is listed here, newest first.</p></div>
-    <div class="daybar"><select id="logKind" aria-label="Type of action"><option value="">All types</option><option value="social">Social posts</option><option value="yodeck">Yodeck</option><option value="meta">Meta Ads</option></select>
+      <p>Before Claude publishes a post, changes the TV screens, puts a notice on the website or switches on an ad, someone ticks “I acknowledge AI can make mistakes and I will check the final output” and types their name. Every one is listed here, newest first.</p></div>
+    <div class="daybar"><select id="logKind" aria-label="Type of action"><option value="">All types</option><option value="social">Social posts</option><option value="yodeck">Yodeck</option><option value="meta">Meta Ads</option><option value="website">Website</option></select>
       <input type="search" class="field" id="logName" placeholder="Filter by name, e.g. Lauren" autocomplete="off" aria-label="Filter by name" style="max-width:260px">
       <span class="meta" id="logMeta" aria-live="polite"></span></div>
     <div id="logDoc" style="max-width:1000px"></div>
@@ -668,6 +671,40 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
       <input type="text" id="sTitle" placeholder="e.g. Chanukah party tickets" maxlength="80">
       <div id="sBox"></div>
     </div>
+  </section>
+
+  <section id="tab-announce" class="hidden">
+    <div class="pagehead"><div class="eyebrow">Website announcement</div><h2>The bar at the top of mnjcc.org</h2>
+      <p>For closures and changes people need to know about: a pool closure, an early close, a broken elevator. Write it in your own words and pick the dates. Claude makes it short and on-brand, you check it, and it goes up and comes down by itself.</p></div>
+    <div id="annWebflow"></div>
+    <form id="annForm" class="card panel" style="position:static;max-width:720px" autocomplete="off">
+      <label class="lab" for="annDraft" style="margin-top:0">What do people need to know?</label>
+      <textarea class="field" id="annDraft" rows="3" maxlength="2000" placeholder="e.g. The saunas will close at 4pm on Saturday, December 5 for cleaning."></textarea>
+      <div class="sched" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px">
+        <label style="display:flex;flex-direction:column;gap:4px">Starts<input class="field" type="date" id="annStartDay" required></label>
+        <label style="display:flex;flex-direction:column;gap:4px">at <span class="meta" style="display:inline">(optional)</span><input class="field" type="time" id="annStartTime"></label>
+        <label style="display:flex;flex-direction:column;gap:4px">Ends (last day shown)<input class="field" type="date" id="annEndDay" required></label>
+        <label style="display:flex;flex-direction:column;gap:4px">at <span class="meta" style="display:inline">(optional)</span><input class="field" type="time" id="annEndTime"></label>
+      </div>
+      <p class="meta" style="margin:6px 0 0">Toronto time. With no times it shows from the start of the first day to the end of the last day.</p>
+      <label class="lab" for="annLink">Link for more details <span style="text-transform:none;letter-spacing:0">(optional)</span></label>
+      <input class="field" type="url" id="annLink" placeholder="https://www.mnjcc.org/schedules" spellcheck="false">
+      <div style="margin-top:14px"><button class="btn primary" type="submit" id="annEdit">Make it on-brand</button> <span class="meta" id="annSay" aria-live="polite"></span></div>
+      <div id="annResult" hidden>
+        <label class="lab" for="annText">What goes on the website <span style="text-transform:none;letter-spacing:0">(change anything you like)</span></label>
+        <textarea class="field" id="annText" rows="2" maxlength="300"></textarea>
+        <div class="meta" id="annCount" style="margin-top:4px"></div>
+        <div id="annNotes"></div>
+        <div class="lab">How it looks</div>
+        <div class="annbar" id="annPreview"></div>
+        <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button class="btn primary" type="button" id="annPush">Push to live</button>
+          <button class="btn" type="button" id="annOriginal">Use my words instead</button>
+          <span class="meta" id="annPushSay" aria-live="polite"></span></div>
+      </div>
+    </form>
+    <h3 style="margin:28px 0 6px">On the website and coming up</h3>
+    <div id="annList"><div class="empty">Loading…</div></div>
   </section>
 </main>
 <dialog class="ack" id="ackDlg" aria-labelledby="ackTitle">
@@ -732,6 +769,7 @@ const ICON = {
   chat: '<path d="M5 5h14v10H10l-4 4v-4H5z"/>',
   yodeck: '<rect x="3" y="5" width="18" height="11" rx="1.5"/><path d="M9 20h6M12 16v4"/>',
   meta: '<path d="M4 10v4h3l6 4V6l-6 4z"/><path d="M16.5 9.5a3.5 3.5 0 0 1 0 5M19 7a7 7 0 0 1 0 10"/>',
+  announce: '<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15 9h6M15 12h6M15 15h4"/>',
   short: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
 };
 const svg = k => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
@@ -742,6 +780,7 @@ const APPS = [
   { id: "stories", name: "Story Maker", c: "var(--b-families)", t: "var(--t-families)", text: "The day's Instagram stories in posting order: copy, link and button text for each one." },
   { id: "links", name: "Deep Link Finder", c: "var(--b-jewish)", t: "var(--t-jewish)", text: "Find the registration link for any program, course or session, and make a short link for each place you'll use it." },
   { id: "short", name: "Short Link Maker", c: "var(--b-aquatics)", t: "var(--t-aquatics)", text: "Turn any web address into short mnjcc.s.gy links that show whether people came from Instagram, Facebook, Yodeck or a flyer." },
+  { id: "announce", name: "Website announcement", c: "var(--b-teal)", t: "var(--t-teal)", text: "Put a notice in the bar at the top of mnjcc.org, like a closure or an early close. Claude makes it short and on-brand, and it comes down by itself on the end date." },
   { id: "yodeck", name: "Yodeck", c: "var(--b-fitness)", t: "var(--t-fitness)", text: "What's on the TV screens and when each graphic comes down. Put a new graphic up, or find approved ones that aren't up yet." },
   { id: "meta", name: "Meta Ads", c: "var(--b-arts)", t: "var(--t-arts)", text: "Set up a Facebook and Instagram ad the MNjcc way: a short brief, a plan from Claude, then nine steps in Ads Manager. Every campaign is saved for the team." },
   { id: "chat", name: "Ask Claude", c: "var(--b-teal)", t: "var(--t-teal)", text: "A chat window on every page. Ask anything about our marketing or how AMP works: fix a story, find something in Asana or Canva, get caption ideas." },
@@ -995,6 +1034,7 @@ function showTab(name) {
   if (name === "stories") loadDays("stories");
   if (name === "yodeck") loadYodeck();
   if (name === "meta") loadMeta();
+  if (name === "announce") loadAnnounce();
   if (name === "addphotos") loadDropJobs();
   if (name === "notes") $("#notesDoc").innerHTML = PATCH_NOTES.map(n => `<div class="card" style="padding:16px 20px;margin:12px 0">
     <h3 style="margin:0 0 8px">${fmtDay(n.date)}</h3><ul style="margin:0;padding-left:20px">${n.changes.map(c => `<li style="margin:6px 0">${inline(c)}</li>`).join("")}</ul></div>`).join("");
@@ -1579,10 +1619,13 @@ CTA: ${d.cta || "(none given)"}`).join("\n");
 let CHAT = [];
 try { CHAT = JSON.parse(store.get("amp.chat") || "[]"); } catch {}
 const IDEAS = ["How do I make a short link?", "You forgot a story today: ", "What's due in Asana this week?", "Where's the Canva design for: ", "Give me three caption ideas for: "];
-const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Package", stories: "Story Maker", links: "Deep Link Finder", short: "Short Link Maker", yodeck: "Yodeck", meta: "Meta Ads", notes: "What's new", log: "Accountability log", time: "How long things take" };
+const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Package", stories: "Story Maker", links: "Deep Link Finder", short: "Short Link Maker", announce: "Website announcement", yodeck: "Yodeck", meta: "Meta Ads", notes: "What's new", log: "Accountability log", time: "How long things take" };
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
+  { date: "2026-12-04", changes: [
+    "**New: Website announcement** in the menu. Write a notice for the bar at the top of mnjcc.org (a closure, an early close) and pick the dates. Claude makes it short and on-brand, you check it and press **Push to live**. It goes up and comes down by itself, and every one is in the Accountability log.",
+  ] },
   { date: "2026-12-03", changes: [
     "**Posting Package: mark a post Ready or Not ready yourself, and leave feedback.** Under each post, say why and press the button: the post moves straight away, can't be scheduled while it's not ready, and Claude keeps your call. Feedback is a note Claude acts on when it checks the package again.",
     "**AMP's work moved to Adam's Server.** Everything that used to run on Adam's computer (Claude's work, Schedule post, Yodeck, photo tagging) now runs on a computer that is always on. The waiting messages now say \"Adam's Server\". Nothing changes in how you use AMP.",
@@ -1912,8 +1955,8 @@ async function logAck(entry) {
 
 /* ---------- Accountability log page (Adam 2026-12-02): every sign-off, filtered by type of action and by name.
    Names are matched without caring about capitals, and a typo goes to the closest name. */
-const LOG_KINDS = { social: "Social post", yodeck: "Yodeck", meta: "Meta Ads" };
-const logKind = e => /^yodeck/.test(e.kind || "") ? "yodeck" : /^meta/.test(e.kind || "") ? "meta" : "social";
+const LOG_KINDS = { social: "Social post", yodeck: "Yodeck", meta: "Meta Ads", website: "Website" };
+const logKind = e => /^yodeck/.test(e.kind || "") ? "yodeck" : /^meta/.test(e.kind || "") ? "meta" : /^website/.test(e.kind || "") ? "website" : "social";
 const TEAM_NAMES = ["Adam", "Lauren", "Natalia", "Ira"];
 function editDistance(a, b) {
   // letters added, missed, wrong or swapped ("Adma") each count as one slip
@@ -1999,6 +2042,101 @@ function renderLog() {
 }
 $("#logKind").addEventListener("change", renderLog);
 $("#logName").addEventListener("input", renderLog);
+
+/* ---------- Website announcement (Adam 2026-12-04, docs/website-announcements.md): the bar at the top of mnjcc.org.
+   The teammate drafts it and picks dates; Claude (through the sign-in service, /announce/edit) returns a brief,
+   purely informational version they can change; "Push to live" asks for the AI sign-off, logs it, and the sign-in
+   service puts it in Webflow's Announcements collection. Its timer puts it up at the start and takes it down at the end. */
+const annToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
+const annWhen = t => t ? new Date(t).toLocaleString("en-CA", { timeZone: "America/Toronto", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+const ANN_MAX = 140;
+let ANN_DRAFT = "", ANN_LABEL = "";
+function annFields() {
+  return { startDay: $("#annStartDay").value, startTime: $("#annStartTime").value, endDay: $("#annEndDay").value, endTime: $("#annEndTime").value,
+    link: $("#annLink").value.trim() };
+}
+function annPreview() {
+  const t = $("#annText").value.trim(), n = t.length, link = $("#annLink").value.trim();
+  $("#annCount").textContent = `${n} of ${ANN_MAX} characters` + (n > ANN_MAX ? `: too long to fit on a phone. Cut ${n - ANN_MAX}.` : "");
+  $("#annCount").style.color = n > ANN_MAX ? "var(--bad)" : "";
+  $("#annPreview").innerHTML = esc(t || "…") + (link ? `<a href="${esc(link)}" target="_blank" rel="noopener">Details</a>` : "");
+  $("#annPush").disabled = !t || n > ANN_MAX;
+}
+$("#annText").addEventListener("input", annPreview);
+$("#annLink").addEventListener("input", () => { if (!$("#annResult").hidden) annPreview(); });
+$("#annStartDay").addEventListener("change", () => { if (!$("#annEndDay").value || $("#annEndDay").value < $("#annStartDay").value) $("#annEndDay").value = $("#annStartDay").value; });
+$("#annOriginal").addEventListener("click", () => { $("#annText").value = ANN_DRAFT; annPreview(); $("#annText").focus(); });
+function annCheckDates() {
+  const f = annFields();
+  if (!f.startDay || !f.endDay) return "Pick a start and an end date.";
+  if (f.endDay < annToday()) return "That end date has already passed.";
+  if (`${f.endDay} ${f.endTime || "23:59"}` <= `${f.startDay} ${f.startTime || "00:00"}`) return "The end has to be after the start.";
+  if (f.link && !/^https:\/\/\S+$/.test(f.link)) return "The link needs to be a full web address starting with https://";
+  return "";
+}
+$("#annForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const draft = $("#annDraft").value.trim(), say = $("#annSay");
+  if (!draft) { say.textContent = "Type the announcement first."; $("#annDraft").focus(); return; }
+  const bad = annCheckDates(); if (bad) { say.textContent = bad; return; }
+  $("#annEdit").disabled = true; say.textContent = "Claude is editing it (a few seconds)…";
+  try {
+    const r = await auth("/announce/edit", { draft, ...annFields() });
+    ANN_DRAFT = draft; ANN_LABEL = r.label || "";
+    $("#annText").value = r.message;
+    $("#annNotes").innerHTML = (r.flags.length ? `<div class="note bad" style="margin-top:10px"><b>Check before pushing:</b><ul style="margin:6px 0 0;padding-left:20px">${r.flags.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "")
+      + (r.changes.length ? `<div class="note info" style="margin-top:10px">What Claude changed:<ul style="margin:6px 0 0;padding-left:20px">${r.changes.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "");
+    $("#annResult").hidden = false; $("#annPushSay").textContent = ""; say.textContent = "";
+    annPreview();
+  } catch (err) { say.textContent = err.message; }
+  $("#annEdit").disabled = false;
+});
+$("#annPush").addEventListener("click", async () => {
+  const message = $("#annText").value.trim().replace(/\s+/g, " "), f = annFields(), say = $("#annPushSay");
+  const bad = annCheckDates(); if (bad) { say.textContent = bad; return; }
+  if (!message || message.length > ANN_MAX) return;
+  const startNow = `${f.startDay} ${f.startTime || "00:00"}` <= new Date().toLocaleString("sv-SE", { timeZone: "America/Toronto" }).slice(0, 16);
+  const span = `${fmtDate(f.startDay)}${f.startTime ? " " + f.startTime : ""} to ${fmtDate(f.endDay)}${f.endTime ? " " + f.endTime : ""}`;
+  const ack = await acknowledge(`Claude will put this on mnjcc.org, in the bar at the top of every page, ${startNow ? "now" : "when it starts"} (${span}), and take it down by itself when it ends: “${message}”`);
+  if (!ack) return;
+  $("#annPush").disabled = true; say.textContent = "Putting it on the website…";
+  logAck({ ...ack, kind: "website_announcement", item: message, starts: f.startDay, ends: f.endDay });
+  try {
+    const r = await auth("/announce/publish", { message, label: ANN_LABEL, name: ack.name, ...f });
+    say.textContent = "";
+    $("#annForm").reset(); $("#annResult").hidden = true; ANN_DRAFT = ""; ANN_LABEL = "";
+    $("#annSay").textContent = r.item.state === "live" ? "Done: it's on the website now. It can take a minute or two to show (reload mnjcc.org)." : `Done: it goes up ${annWhen(r.item.startAt)}.`;
+    loadAnnounce();
+  } catch (err) { say.textContent = err.message; $("#annPush").disabled = false; }
+});
+async function loadAnnounce() {
+  if (!$("#annStartDay").value) { $("#annStartDay").value = annToday(); }
+  $("#annStartDay").min = $("#annEndDay").min = annToday();
+  let r;
+  try { r = await auth("/announce/list"); }
+  catch (err) { $("#annList").innerHTML = `<div class="empty">${esc(err.message)}</div>`; return; }
+  $("#annWebflow").innerHTML = r.webflow ? "" : `<div class="note bad" style="margin:0 0 12px">AMP isn't connected to Webflow yet, so nothing can go on the website from here. Ask Adam.</div>`;
+  const labels = { live: "On the website", scheduled: "Coming up", hidden: "Switched off in Webflow", ended: "Ended", cancelled: "Cancelled" };
+  const rows = r.items.filter(a => a.state !== "cancelled" || Date.now() - (a.endedAt || 0) < 7 * 864e5);
+  $("#annList").innerHTML = !rows.length ? `<div class="empty">Nothing on the website right now.</div>` : rows.map(a => `<div class="card" style="padding:14px 18px;margin:10px 0">
+    <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline">
+      <b>${labels[a.state] || a.state}</b><span class="meta">${a.startAt ? annWhen(a.startAt) : ""} to ${a.endAt ? annWhen(a.endAt) : "?"}</span></div>
+    <p style="margin:8px 0">${esc(a.message)}${a.link ? ` <a href="${esc(a.link)}" target="_blank" rel="noopener">Details ↗</a>` : ""}</p>
+    <div class="meta">${a.outside ? "Added in Webflow" : `Signed off by ${esc(a.by || "")}`}${a.endedBy ? ` · taken down by ${esc(a.endedBy)}` : ""}${a.error ? ` · <span style="color:var(--bad)">Webflow didn't take the last try: ${esc(a.error)} AMP tries again every 10 minutes. Tell Adam if this stays.</span>` : ""}</div>
+    ${a.state === "live" || a.state === "scheduled" ? `<button class="btn small" style="margin-top:8px" data-annoff="${esc(a.id)}">${a.state === "live" ? "Take it down now" : "Cancel"}</button>` : ""}</div>`).join("");
+}
+$("#annList").addEventListener("click", async e => {
+  const b = e.target.closest("[data-annoff]"); if (!b) return;
+  const card = b.closest(".card"), what = card.querySelector("p").textContent.trim(), live = /down/.test(b.textContent);
+  if (!confirm(live ? `Take this off the website now?\n\n${what}` : `Cancel this announcement? It won't go up.\n\n${what}`)) return;
+  b.disabled = true; b.textContent = live ? "Taking it down…" : "Cancelling…";
+  try {
+    const name = whoAmI();
+    await auth("/announce/remove", { id: b.dataset.annoff, name });
+    logAck({ name, at: new Date().toISOString().replace(/\.\d+Z$/, "Z"), action: `${live ? "Took down" : "Cancelled"} the website announcement “${what}”.`, kind: "website_announcement_remove", item: what });
+    loadAnnounce();
+  } catch (err) { b.disabled = false; b.textContent = err.message; }
+});
 
 /* ---------- Notifications: tell people when things are done, in the browser and on phones ---------- */
 let swReady = null;
@@ -3584,6 +3722,12 @@ const HELP = {
     ["Check the result", "Open Posting Package or Story Maker to see the change."],
     ["Follow up if needed", "Claude remembers the last few messages, so you can say “make it shorter”."] ],
     tip: "Claude can read Asana and Canva but won't change them, post anything or message anyone. Copy it writes is a draft until Lauren approves it. Big projects are better done with Adam." },
+  announce: { title: "Website announcement", lead: "A short notice in the bar at the top of every page of mnjcc.org.", steps: [
+    ["Write what people need to know", "In your own words: what's affected, what happens and when. Claude tidies it up."],
+    ["Pick the dates", "The first and last day it shows. Add times only if it should go up or come down partway through a day."],
+    ["Press Make it on-brand", "Claude makes it short and to the point, with no apologies or thank-yous: the bar is just for information. Read it, and change anything you like. “Use my words instead” puts your draft back."],
+    ["Press Push to live", "Tick the box and type your name. It goes up now, or by itself on the start date, and comes down by itself after the last day."] ],
+    tip: "Changed your mind? “Take it down now” or “Cancel” in the list underneath. Notices added straight in Webflow show there too, and also come down by themselves on their end date." },
   short: { title: "Short Link Maker", lead: "Short links for any web page that isn't a registration page.", steps: [
     ["Paste the web address", "The full address, starting with https://"],
     ["Say what it's for", "A few words, like “Chanukah party tickets”. This names the short link."],
