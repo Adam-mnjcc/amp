@@ -218,6 +218,9 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   .approverow { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); }
   .note.info { background: var(--chip); color: var(--muted); }
   .note.bad { background: var(--bad-soft); color: var(--bad); }
+  .anndates { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; align-items: end; }
+  .anndates label { display: flex; flex-direction: column; gap: 4px; white-space: nowrap; }
+  .anndates .meta { display: inline; font-size: 12px; }
   .annbar { background: #00727c; color: #fff; padding: 10px 16px; border-radius: var(--r); text-align: center; font-size: 15px; line-height: 1.4; }
   .annbar a { color: #fff; text-decoration: underline; margin-left: 6px; }
   .badge { font-size: 12px; font-weight: 500; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
@@ -680,11 +683,11 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
     <form id="annForm" class="card panel" style="position:static;max-width:720px" autocomplete="off">
       <label class="lab" for="annDraft" style="margin-top:0">What do people need to know?</label>
       <textarea class="field" id="annDraft" rows="3" maxlength="2000" placeholder="e.g. The saunas will close at 4pm on Saturday, December 5 for cleaning."></textarea>
-      <div class="sched" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px">
-        <label style="display:flex;flex-direction:column;gap:4px">Starts<input class="field" type="date" id="annStartDay" required></label>
-        <label style="display:flex;flex-direction:column;gap:4px">at <span class="meta" style="display:inline">(optional)</span><input class="field" type="time" id="annStartTime"></label>
-        <label style="display:flex;flex-direction:column;gap:4px">Ends (last day shown)<input class="field" type="date" id="annEndDay" required></label>
-        <label style="display:flex;flex-direction:column;gap:4px">at <span class="meta" style="display:inline">(optional)</span><input class="field" type="time" id="annEndTime"></label>
+      <div class="anndates">
+        <label><span>Starts</span><input class="field" type="date" id="annStartDay" required></label>
+        <label><span>Start time <small class="meta">(optional)</small></span><input class="field" type="time" id="annStartTime"></label>
+        <label><span>Last day shown</span><input class="field" type="date" id="annEndDay" required></label>
+        <label><span>End time <small class="meta">(optional)</small></span><input class="field" type="time" id="annEndTime"></label>
       </div>
       <p class="meta" style="margin:6px 0 0">Toronto time. With no times it shows from the start of the first day to the end of the last day.</p>
       <label class="lab" for="annLink">Link for more details <span style="text-transform:none;letter-spacing:0">(optional)</span></label>
