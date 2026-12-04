@@ -1584,6 +1584,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-03", changes: [
+    "**Posting Package: mark a post Ready or Not ready yourself, and leave feedback.** Under each post, say why and press the button: the post moves straight away, can't be scheduled while it's not ready, and Claude keeps your call. Feedback is a note Claude acts on when it checks the package again.",
     "**AMP's work moved to the media server.** Everything that used to run on Adam's computer (Claude's work, Schedule post, Yodeck, photo tagging) now runs on a computer that is always on. The waiting messages now say \"the media server\". Nothing changes in how you use AMP.",
     "**Faster.** Adam's computer now notices a request within about 10 seconds instead of up to 2 minutes (the waiting messages now say so), and Yodeck graphics waiting to go up are done together in one go. Refreshing the Yodeck list, removing expired graphics and putting up a file you added now take about a minute. Claude's own work (the posting package, stories, Mark as posted, Ask Claude, Meta ad plans) now runs on Adam's computer too, and reads Asana much faster; if his computer is off, the page says it's waiting and starts by itself when it's back.",
     "**New: How long things take** in the menu. It shows the usual wait for every task, from the real runs, and an estimate by amount (for example, how long 100 photos take to tag). It updates by itself.",
@@ -1698,7 +1699,14 @@ function renderPackage(md, dir) {
     /Marked (as )?posted in Asana|\(Posted\)/i.test(item.text) ? `<div class="note good" style="margin-top:10px">✓ Marked as posted in Asana</div>`
     : `<div style="margin-top:10px"><button class="btn small" data-postdone="${esc(item.name)}" data-day="${esc(day)}" data-needs-backend>Mark as posted</button>
        <span class="meta"> once it has actually gone out: completes this post's task in Asana</span></div>`;
-  const endItem = () => { endList(); if (inItem) { html += doneBtn() + "</div>"; inItem = false; item = null; } };
+  // Ready / Not ready by hand, and feedback (Adam 2026-12-03): a person's call on a post overrides Claude's
+  const statusBox = () => !item || !day ? "" : `<details class="poststatus"><summary>${item.ready ? "Not ready? Give feedback" : "Mark ready or give feedback"}</summary>
+    <textarea class="field" data-fbtext rows="3" aria-label="Feedback on this post" placeholder="${item.ready ? "Why it isn't ready, or a note for Claude (e.g. we don't post carousels on Facebook)" : "What changed, or a note for Claude"}"></textarea>
+    <div class="row" style="margin-top:8px;gap:8px;display:flex;flex-wrap:wrap">
+      <button class="btn small${item.ready ? "" : " primary"}" data-poststatus="${item.ready ? "notready" : "ready"}" data-post="${esc(item.name)}" data-day="${esc(day)}" data-needs-backend>${item.ready ? "Mark not ready" : "Mark ready"}</button>
+      <button class="btn small" data-poststatus="feedback" data-post="${esc(item.name)}" data-day="${esc(day)}" data-needs-backend>Save feedback only</button>
+      <span class="meta" data-fbsay></span></div></details>`;
+  const endItem = () => { endList(); if (inItem) { html += doneBtn() + statusBox() + "</div>"; inItem = false; item = null; } };
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i];
     if (item && !l.startsWith("### ")) item.text += "\n" + l;
@@ -1777,6 +1785,66 @@ async function savePostCopy(day, post, net, text) {
   await gh("/contents/" + path.split("/").map(encodeURIComponent).join("/"), { method: "PUT",
     body: { message: `Posting Package: ${net} copy edited on AMP (${post})`.slice(0, 120), content: btoa(bin), sha: f.sha, branch: "main" } });
 }
+/* ---------- Ready / Not ready by hand, and feedback (Adam 2026-12-03). The post's whole section in posts.md moves
+   under "✅ Ready" or "⛔ Not ready", and a line says who did it, when and why. "Schedule post" only sends posts under
+   Ready, and Claude keeps a person's call when it checks the package again (posting-package skill, section 0). ---------- */
+async function editPackage(day, change, message) {
+  const path = `posts/packages/${day}/posts.md`, f = await gh(repoPath(path));
+  const lines = new TextDecoder().decode(Uint8Array.from(atob(f.content.replace(/\s/g, "")), c => c.charCodeAt(0))).replace(/\r/g, "").split("\n");
+  const md = change(lines).join("\n");
+  const bytes = new TextEncoder().encode(md);
+  let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  await gh("/contents/" + path.split("/").map(encodeURIComponent).join("/"), { method: "PUT",
+    body: { message: message.slice(0, 120), content: btoa(bin), sha: f.sha, branch: "main" } });
+}
+function whoAmI() {
+  const n = ((ME && ME.email) || "").split("@")[0].replace(/[^a-z]/gi, "");
+  return n ? n[0].toUpperCase() + n.slice(1).toLowerCase() : "Someone";
+}
+function postSection(lines, post) {
+  const head = lines.findIndex(l => l.startsWith("### ") && l.slice(4).trim() === post);
+  if (head < 0) throw new Error("gone");
+  let end = head + 1; while (end < lines.length && !lines[end].startsWith("### ") && !lines[end].startsWith("## ")) end++;
+  return [head, end];
+}
+function addLine(block, line) {   // a line at the end of the post's section, before its trailing blank lines
+  let k = block.length; while (k > 1 && !block[k - 1].trim()) k--;
+  return [...block.slice(0, k), "", line, ...block.slice(k)];
+}
+async function setPostStatus(day, post, what, text) {
+  const when = new Date().toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" }), who = whoAmI();
+  const said = text ? `: ${text.replace(/\s*\n\s*/g, " ")}` : "";
+  await editPackage(day, lines => {
+    const [head, end] = postSection(lines, post);
+    let block = lines.slice(head, end);
+    if (what === "feedback") return [...lines.slice(0, head), ...addLine(block, `Feedback on AMP (${who}, ${when})${said}`), ...lines.slice(end)];
+    const ready = what === "ready";
+    block = addLine(block, `${ready ? "Marked ready" : "Marked not ready"} on AMP (${who}, ${when})${said}`);
+    if (block[block.length - 1].trim()) block.push("");
+    const rest = [...lines.slice(0, head), ...lines.slice(end)];
+    const isTarget = l => l.startsWith("## ") && (ready ? /ready/i.test(l) && !/not ready/i.test(l) : /not ready/i.test(l));
+    let at = rest.findIndex(isTarget);
+    if (at < 0) {   // no such heading yet: Not ready goes after the Ready section, Ready goes first
+      const r = rest.findIndex(l => l.startsWith("## ") && /ready/i.test(l) && !/not ready/i.test(l));
+      let put = r < 0 ? rest.findIndex(l => l.startsWith("## ")) : rest.findIndex((l, k) => k > r && l.startsWith("## "));
+      if (put < 0) put = rest.length;
+      rest.splice(put, 0, ready ? "## ✅ Ready" : "## ⛔ Not ready", "");
+      at = put;
+    }
+    let ins = at + 1; while (ins < rest.length && !rest[ins].trim()) ins++;
+    return [...rest.slice(0, ins), ...block, ...rest.slice(ins)];
+  }, `Posting Package: ${post} ${what === "feedback" ? "feedback" : what === "ready" ? "marked ready" : "marked not ready"} on AMP by ${who}`);
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-poststatus]"); if (!b) return;
+  const box = b.closest(".poststatus"), say = t => { box.querySelector("[data-fbsay]").textContent = t; };
+  const text = box.querySelector("[data-fbtext]").value.trim();
+  if (b.dataset.poststatus === "feedback" && !text) { say("Type the feedback first."); return; }
+  box.querySelectorAll("button").forEach(x => x.disabled = true); say("Saving…");
+  try { await setPostStatus(b.dataset.day, b.dataset.post, b.dataset.poststatus, text); DAYS.posts.loaded = false; await loadDay("posts", b.dataset.day); }
+  catch (err) { box.querySelectorAll("button").forEach(x => x.disabled = false);
+    say(/409|422/.test(err.message) ? "The package changed just now. Reload the page and try again." : err.message === "gone" ? "That post isn't in the package any more. Reload the page." : "Couldn't save. Check your internet and try again, or message Adam."); }
+});
 document.addEventListener("click", async e => {
   const pick = e.target.closest("[data-netpick]");
   if (pick) { store.set("amp.net", pick.dataset.netpick); showNet(pick.closest(".card.item"), pick.dataset.netpick); return; }
