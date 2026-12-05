@@ -774,6 +774,9 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
     <div class="pagehead"><div class="eyebrow">Website announcement</div><h2>The bar at the top of mnjcc.org</h2>
       <p>For closures and changes people need to know about: a pool closure, an early close, a broken elevator. Write it in your own words and pick the dates. Claude makes it short and on-brand, you check it, and it goes up and comes down by itself.</p></div>
     <div id="annWebflow"></div>
+    <div class="note info" id="annListSay" style="max-width:720px;margin:0 0 12px" aria-live="polite" hidden></div>
+    <div id="annList" style="max-width:720px;margin:0 0 24px"><div class="empty">Loading…</div></div>
+    <h3 style="margin:0 0 10px">New announcement</h3>
     <form id="annForm" class="card panel" style="position:static;max-width:720px" autocomplete="off">
       <label class="lab" for="annDraft" style="margin-top:0">What do people need to know?</label>
       <textarea class="field" id="annDraft" rows="3" maxlength="2000" placeholder="e.g. The saunas will close at 4pm on Saturday, December 5 for cleaning."></textarea>
@@ -800,8 +803,6 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
           <span class="meta" id="annPushSay" aria-live="polite"></span></div>
       </div>
     </form>
-    <h3 style="margin:28px 0 6px">On the website and coming up</h3>
-    <div id="annList"><div class="empty">Loading…</div></div>
   </section>
 </main>
 <dialog class="ack" id="ackDlg" aria-labelledby="ackTitle">
@@ -1822,6 +1823,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-04", changes: [
+    "**Website announcement: change a notice after it's up.** The page now opens on what's on the website now and what's coming up. Press **Change it** to fix the words, dates or link, then **Save changes**. **Take it down now** is still there too.",
     "**A post can't be scheduled twice.** Every post now says under its title whether it's scheduled, with the time, and a scheduled post has a green edge. Once a post is scheduled or on its way, the Schedule post button is gone for it. If AMP isn't sure a post went out, it asks you to look in Sprout before it will send again.",
     "**Photo Finder looks like the rest of AMP.** It has the same heading, buttons and boxes as every other page. Nothing about how it works has changed.",
     "**One look across every page.** Buttons now show what they are: teal for the main step, green for the one that finishes the job, red for anything that removes, and plain teal text for links that leave AMP. The buttons at the top of Posting Package and Story Maker are numbered 1, 2, 3 in the order to press them.",
@@ -2256,7 +2258,7 @@ $("#logName").addEventListener("input", renderLog);
 const annToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
 const annWhen = t => t ? new Date(t).toLocaleString("en-CA", { timeZone: "America/Toronto", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
 const ANN_MAX = 140;
-let ANN_DRAFT = "", ANN_LABEL = "";
+let ANN_DRAFT = "", ANN_LABEL = "", ANN_ITEMS = {};
 function annFields() {
   return { startDay: $("#annStartDay").value, startTime: $("#annStartTime").value, endDay: $("#annEndDay").value, endTime: $("#annEndTime").value,
     link: $("#annLink").value.trim() };
@@ -2322,23 +2324,129 @@ async function loadAnnounce() {
   try { r = await auth("/announce/list"); }
   catch (err) { $("#annList").innerHTML = `<div class="empty">${esc(err.message)}</div>`; return; }
   $("#annWebflow").innerHTML = r.webflow ? "" : `<div class="note bad" style="margin:0 0 12px">AMP isn't connected to Webflow yet, so nothing can go on the website from here. Ask Adam.</div>`;
+  ANN_ITEMS = Object.fromEntries(r.items.map(a => [a.id, a]));
+  const recent = a => Date.now() - (a.endedAt || a.endAt || 0) < 7 * 864e5;
+  const groups = [
+    ["On the website now", r.items.filter(a => a.state === "live"), "Nothing is on the website right now."],
+    ["Coming up", r.items.filter(a => a.state === "scheduled"), ""],
+    ["Ended in the last week", r.items.filter(a => (a.state === "ended" || a.state === "cancelled" || a.state === "hidden") && recent(a)), ""] ];
+  $("#annList").innerHTML = groups.filter(([, rows, none]) => rows.length || none).map(([title, rows, none]) =>
+    `<h3 style="margin:0 0 6px">${title}</h3>` + (rows.length ? rows.map(annCard).join("") : `<div class="empty" style="margin:0 0 16px">${none}</div>`)).join("");
+}
+function annCard(a) {
   const labels = { live: "On the website", scheduled: "Coming up", hidden: "Switched off in Webflow", ended: "Ended", cancelled: "Cancelled" };
-  const rows = r.items.filter(a => a.state !== "cancelled" || Date.now() - (a.endedAt || 0) < 7 * 864e5);
-  $("#annList").innerHTML = !rows.length ? `<div class="empty">Nothing on the website right now.</div>` : rows.map(a => `<div class="card" style="padding:14px 18px;margin:10px 0">
+  const open = a.state === "live" || a.state === "scheduled";
+  return `<div class="card" style="padding:14px 18px;margin:10px 0" data-annid="${esc(a.id)}">
     <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline">
       <b>${labels[a.state] || a.state}</b><span class="meta">${a.startAt ? annWhen(a.startAt) : ""} to ${a.endAt ? annWhen(a.endAt) : "?"}</span></div>
     <p style="margin:8px 0">${esc(a.message)}${a.link ? ` <a href="${esc(a.link)}" target="_blank" rel="noopener">Details ↗</a>` : ""}</p>
-    <div class="meta">${a.outside ? "Added in Webflow" : `Signed off by ${esc(a.by || "")}`}${a.endedBy ? ` · taken down by ${esc(a.endedBy)}` : ""}${a.error ? ` · <span style="color:var(--bad)">Webflow didn't take the last try: ${esc(a.error)} AMP tries again every 10 minutes. Tell Adam if this stays.</span>` : ""}</div>
-    ${a.state === "live" || a.state === "scheduled" ? `<button class="btn small danger" style="margin-top:8px" data-annoff="${esc(a.id)}">${a.state === "live" ? "Take it down now" : "Cancel"}</button>` : ""}</div>`).join("");
+    <div class="meta">${a.outside ? "Added in Webflow" : `Signed off by ${esc(a.by || "")}`}${a.changedBy ? ` · changed by ${esc(a.changedBy)}` : ""}${a.endedBy ? ` · taken down by ${esc(a.endedBy)}` : ""}${a.error ? ` · <span style="color:var(--bad)">Webflow didn't take the last try: ${esc(a.error)} AMP tries again every 10 minutes. Tell Adam if this stays.</span>` : ""}</div>
+    ${open ? `<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn small" data-annedit="${esc(a.id)}">Change it</button>
+      <button class="btn small danger" data-annoff="${esc(a.id)}">${a.state === "live" ? "Take it down now" : "Cancel"}</button></div>` : ""}
+    <div class="annedit"></div></div>`;
+}
+// Toronto day and time of a moment, for the date boxes ("2026-12-05", "16:00")
+const annParts = t => { const p = new Date(t).toLocaleString("sv-SE", { timeZone: "America/Toronto" }); return [p.slice(0, 10), p.slice(11, 16)]; };
+function annOpenEditor(card, a) {
+  const [sd, st] = a.startAt ? annParts(a.startAt) : [annToday(), ""], [ed, et] = a.endAt ? annParts(a.endAt) : ["", ""];
+  const box = card.querySelector(".annedit");
+  box.innerHTML = `<div style="border-top:1px solid var(--line, #ddd);margin-top:12px;padding-top:12px">
+    <label class="lab" style="margin-top:0">What goes on the website</label>
+    <textarea class="field" data-f="text" rows="2" maxlength="300"></textarea>
+    <div class="meta" data-f="count" style="margin-top:4px"></div>
+    <div data-f="notes"></div>
+    <div class="anndates">
+      <label><span>Starts</span><input class="field" type="date" data-f="startDay" value="${sd}"></label>
+      <label><span>Start time <small class="meta">(optional)</small></span><input class="field" type="time" data-f="startTime" value="${st === "00:00" ? "" : st}"></label>
+      <label><span>Last day shown</span><input class="field" type="date" data-f="endDay" value="${ed}" min="${annToday()}"></label>
+      <label><span>End time <small class="meta">(optional)</small></span><input class="field" type="time" data-f="endTime" value="${et === "23:59" ? "" : et}"></label>
+    </div>
+    <label class="lab">Link for more details <span style="text-transform:none;letter-spacing:0">(optional)</span></label>
+    <input class="field" type="url" data-f="link" spellcheck="false" placeholder="https://www.mnjcc.org/schedules">
+    <div class="lab">How it looks</div>
+    <div class="annbar" data-f="preview"></div>
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <button class="btn primary small" type="button" data-annsave>Save changes</button>
+      <button class="btn small" type="button" data-anntidy>Make it on-brand</button>
+      <button class="btn small quiet" type="button" data-anncancel>Never mind</button>
+      <span class="meta" data-f="say" aria-live="polite"></span></div></div>`;
+  const q = f => box.querySelector(`[data-f="${f}"]`);
+  q("text").value = a.message || ""; q("link").value = a.link || "";
+  box.dataset.claude = "";
+  const preview = () => {
+    const t = q("text").value.trim(), n = t.length, link = q("link").value.trim();
+    q("count").textContent = `${n} of ${ANN_MAX} characters` + (n > ANN_MAX ? `: too long to fit on a phone. Cut ${n - ANN_MAX}.` : "");
+    q("count").style.color = n > ANN_MAX ? "var(--bad)" : "";
+    q("preview").innerHTML = esc(t || "…") + (link ? `<a href="${esc(link)}" target="_blank" rel="noopener">Details</a>` : "");
+    box.querySelector("[data-annsave]").disabled = !t || n > ANN_MAX;
+  };
+  q("text").addEventListener("input", preview); q("link").addEventListener("input", preview); preview();
+  card.querySelector("[data-annedit]").hidden = true;
+  q("text").focus();
+}
+function annEditFields(box) {
+  const q = f => box.querySelector(`[data-f="${f}"]`);
+  return { startDay: q("startDay").value, startTime: q("startTime").value, endDay: q("endDay").value, endTime: q("endTime").value, link: q("link").value.trim() };
+}
+function annBadDates(f) {
+  if (!f.startDay || !f.endDay) return "Pick a start and an end date.";
+  if (f.endDay < annToday()) return "That end date has already passed.";
+  if (`${f.endDay} ${f.endTime || "23:59"}` <= `${f.startDay} ${f.startTime || "00:00"}`) return "The end has to be after the start.";
+  if (f.link && !/^https:\/\/\S+$/.test(f.link)) return "The link needs to be a full web address starting with https://";
+  return "";
 }
 $("#annList").addEventListener("click", async e => {
+  const card = e.target.closest("[data-annid]"); if (!card) return;
+  const a = ANN_ITEMS[card.dataset.annid], box = card.querySelector(".annedit");
+  const q = f => box.querySelector(`[data-f="${f}"]`);
+  if (e.target.closest("[data-annedit]")) return annOpenEditor(card, a);
+  if (e.target.closest("[data-anncancel]")) { box.innerHTML = ""; card.querySelector("[data-annedit]").hidden = false; return; }
+  if (e.target.closest("[data-anntidy]")) {                   // Claude's on-brand edit of the changed text
+    const b = e.target.closest("[data-anntidy]"), f = annEditFields(box), draft = q("text").value.trim();
+    if (!draft) { q("say").textContent = "Type the announcement first."; return; }
+    b.disabled = true; q("say").textContent = "Claude is editing it (a few seconds)…";
+    try {
+      const r = await auth("/announce/edit", { draft, ...f });
+      q("text").value = r.message; box.dataset.claude = "1"; q("say").textContent = "";
+      q("notes").innerHTML = (r.flags.length ? `<div class="note bad" style="margin-top:10px"><b>Check before saving:</b><ul style="margin:6px 0 0;padding-left:20px">${r.flags.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "")
+        + (r.changes.length ? `<div class="note info" style="margin-top:10px">What Claude changed:<ul style="margin:6px 0 0;padding-left:20px">${r.changes.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "");
+      q("text").dispatchEvent(new Event("input"));
+    } catch (err) { q("say").textContent = err.message; }
+    b.disabled = false; return;
+  }
+  if (e.target.closest("[data-annsave]")) {                   // Change it -> Save changes
+    const b = e.target.closest("[data-annsave]"), f = annEditFields(box), message = q("text").value.trim().replace(/\s+/g, " ");
+    const bad = annBadDates(f); if (bad) { q("say").textContent = bad; return; }
+    if (!message || message.length > ANN_MAX) return;
+    const span = `${fmtDate(f.startDay)}${f.startTime ? " " + f.startTime : ""} to ${fmtDate(f.endDay)}${f.endTime ? " " + f.endTime : ""}`;
+    const what = `Change the website announcement “${a.message}” to “${message}” (${span}).`;
+    let name;
+    if (box.dataset.claude) {                                 // Claude wrote some of it: the usual AI sign-off
+      const ack = await acknowledge(`Claude will change the notice in the bar at the top of mnjcc.org to “${message}” (${span}).`);
+      if (!ack) return;
+      name = ack.name; logAck({ ...ack, kind: "website_announcement_update", item: message, was: a.message, starts: f.startDay, ends: f.endDay });
+    } else {
+      if (!confirm(`Change this on the website?\n\nNow: ${a.message}\nNew: ${message}\n${span}`)) return;
+      name = whoAmI(); logAck({ name, at: new Date().toISOString().replace(/\.\d+Z$/, "Z"), action: what, kind: "website_announcement_update", item: message, was: a.message, starts: f.startDay, ends: f.endDay });
+    }
+    b.disabled = true; q("say").textContent = "Saving it on the website…";
+    try {
+      const r = await auth("/announce/update", { id: a.id, message, name, ...f });
+      $("#annListSay").textContent = r.item.state === "live" ? "Changed: the new version is on the website. It can take a minute or two to show (reload mnjcc.org)."
+        : `Changed: it goes up ${annWhen(r.item.startAt)}.`;
+      $("#annListSay").hidden = false;
+      loadAnnounce();
+    } catch (err) { q("say").textContent = err.message; b.disabled = false; }
+    return;
+  }
   const b = e.target.closest("[data-annoff]"); if (!b) return;
-  const card = b.closest(".card"), what = card.querySelector("p").textContent.trim(), live = /down/.test(b.textContent);
+  const what = a.message, live = a.state === "live";
   if (!confirm(live ? `Take this off the website now?\n\n${what}` : `Cancel this announcement? It won't go up.\n\n${what}`)) return;
   b.disabled = true; b.textContent = live ? "Taking it down…" : "Cancelling…";
   try {
     const name = whoAmI();
-    await auth("/announce/remove", { id: b.dataset.annoff, name });
+    await auth("/announce/remove", { id: a.id, name });
     logAck({ name, at: new Date().toISOString().replace(/\.\d+Z$/, "Z"), action: `${live ? "Took down" : "Cancelled"} the website announcement “${what}”.`, kind: "website_announcement_remove", item: what });
     loadAnnounce();
   } catch (err) { b.disabled = false; b.textContent = err.message; }
@@ -3984,7 +4092,7 @@ const HELP = {
     ["Pick the dates", "The first and last day it shows. Add times only if it should go up or come down partway through a day."],
     ["Press Make it on-brand", "Claude makes it short and to the point, with no apologies or thank-yous: the bar is just for information. Read it, and change anything you like. “Use my words instead” puts your draft back."],
     ["Press Push to live", "Tick the box and type your name. It goes up now, or by itself on the start date, and comes down by itself after the last day."] ],
-    tip: "Changed your mind? “Take it down now” or “Cancel” in the list underneath. Notices added straight in Webflow show there too, and also come down by themselves on their end date." },
+    tip: "What's up now is at the top of the page. “Change it” fixes the words, dates or link; “Take it down now” or “Cancel” removes it. Notices added straight in Webflow show there too, and also come down by themselves on their end date." },
   short: { title: "Short Link Maker", lead: "Short links for any web page that isn't a registration page.", steps: [
     ["Paste the web address", "The full address, starting with https://"],
     ["Say what it's for", "A few words, like “Chanukah party tickets”. This names the short link."],
