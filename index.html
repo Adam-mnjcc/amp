@@ -1908,6 +1908,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-07", changes: [
+    "**Story Maker warns when a recurring story didn't repeat.** After stories are marked as posted, a red warning at the top says which story has no task for its next day. Tell Claude and it will fix it.",
     "**Fits on a phone again.** The top bar no longer runs off the screen: on a phone, **What's new** is in the ☰ menu, Help is the **?** button, and the menu opens across the whole screen.",
     "**Short Link Maker: History.** Switch to **History** to see every short link made so far, newest first, and copy any of them again. Search by name, address or format, and **Add another format** makes one more link with the same name.",
     "**Story Maker: new stories always wait for Adam's draft.** When a new story is added to the calendar, Claude adds it as **Waiting for Adam's draft** and never fills in copy itself, even if a story with a similar name was approved before.",
@@ -3467,7 +3468,10 @@ async function loadMedia(root) {
 function renderStories(md) {
   const parts = md.replace(/\r/g, "").split(/\n## /), head = parts.shift().split("\n");
   const status = (head.find(l => l.startsWith("Status:")) || "").slice(7).trim();
-  const notes = head.filter(l => l.trim() && !l.startsWith("# ") && !l.startsWith("Status:"));
+  // "Warning: …" lines at the top of the day's file show as a red box above everything (Adam 2026-12-07: a recurring
+  // story that didn't repeat in Asana is flagged here, and Adam asks Claude to fix it).
+  const warnings = head.filter(l => /^Warning:/.test(l)).map(l => l.slice(8).trim()).filter(Boolean);
+  const notes = head.filter(l => l.trim() && !l.startsWith("# ") && !l.startsWith("Status:") && !/^Warning:/.test(l));
   const stories = parts.map(p => {
     const [name, ...rest] = p.split("\n"), f = {};
     rest.forEach(l => { const m = l.match(/^- ([^:]+):\s*(.*)$/); if (m) f[m[1].trim().toLowerCase()] = m[2].trim(); });
@@ -3521,7 +3525,7 @@ function renderStories(md) {
       <div class="copybox"><div class="copyhead"><span>For Lauren</span>${copyBtn(message, "Copy all")}</div><pre>${esc(message)}</pre></div>
       ${waiting ? `<div class="note wait">${waiting.split("\n").filter(l => l.trim()).map(l => `<p>${inline(l)}</p>`).join("")}${drafts}</div>` : drafts ? `<div class="note wait">${drafts}</div>` : ""}
       ${postNotes ? `<p class="meta">${inline(postNotes)}</p>` : ""}${approvals}</div>`;
-  return `<div class="meta"><span class="badge ${posted ? "off" : /ready|approved/i.test(status) && !/not approved|waiting/i.test(status) ? "ok" : "wait"}">${esc((status || "In progress").replace(/^./, c => c.toUpperCase()))}</span> · ${stories.length} stor${stories.length > 1 ? "ies" : "y"}, in posting order</div>
+  return `${warnings.map(w => `<div class="note bad" style="max-width:900px;margin:0 0 12px">⚠️ ${inline(w)}</div>`).join("")}<div class="meta"><span class="badge ${posted ? "off" : /ready|approved/i.test(status) && !/not approved|waiting/i.test(status) ? "ok" : "wait"}">${esc((status || "In progress").replace(/^./, c => c.toUpperCase()))}</span> · ${stories.length} stor${stories.length > 1 ? "ies" : "y"}, in posting order</div>
     ${forLauren ? laurenBox + `<details style="margin-top:16px"><summary>Each story on its own (with links)</summary>` : ""}
     <div class="stories">${stories.map((s, n) => {
       const copy = (s.f["approved copy"] || s.f["draft copy"] || "").replace(/\s+\/\s+/g, "\n"), cta = s.f["approved cta"] || s.f["draft cta"] || "";
