@@ -446,7 +446,16 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
     .tools .btn.small { padding: 6px 6px; }
     #menuBtn span:not(.chev) { max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .bar { gap: 6px; }
+    /* Phone header (Adam 2026-12-07: Help ran off the screen and the page slid sideways, cutting the menu off).
+       What's new moves into the menu, Help becomes "?", and the menu opens across the screen under the header. */
+    #notesBtn, .hide-phone { display: none; }
+    .tools { min-width: 0; flex: 1; justify-content: flex-end; }
+    .menu { position: static; min-width: 0; }
+    #menuBtn { max-width: 100%; }
+    nav#tabs { position: fixed; left: 10px; right: 10px; top: 62px; min-width: 0; max-height: calc(100dvh - 80px); overflow-y: auto; }
+    nav#tabs button { white-space: normal; }
   }
+  @media (min-width: 561px) { nav#tabs .phone-only { display: none; } }
   /* Format colours wherever a network is picked or shown */
   .netswitch button[data-ch].on { background: var(--fc); color: var(--ft); }
   .netpick label:has(input:not(:checked)) { color: var(--muted); }
@@ -560,6 +569,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
       <button data-tab="meta">Meta Ads</button>
       <button data-tab="log">Accountability log</button>
       <button data-tab="time">How long things take</button>
+      <button data-tab="notes" class="phone-only">What's new</button>
     </nav>
     </div>
       <div class="act" style="position:relative">
@@ -569,7 +579,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
       <button class="btn small" data-tab="notes" id="notesBtn">What's new</button>
       <button class="btn small" data-tab="account" id="acctBtn" title="Your account" aria-label="Your account">👤</button>
       <button class="btn small theme-btn" id="themeBtn" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">🌙</button>
-      <button class="btn small" id="helpBtn">? Help</button>    </div>
+      <button class="btn small" id="helpBtn" aria-label="Help">?<span class="hide-phone"> Help</span></button>    </div>
   </div>
 </header>
 
@@ -1898,6 +1908,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-07", changes: [
+    "**Fits on a phone again.** The top bar no longer runs off the screen: on a phone, **What's new** is in the ☰ menu, Help is the **?** button, and the menu opens across the whole screen.",
     "**Short Link Maker: History.** Switch to **History** to see every short link made so far, newest first, and copy any of them again. Search by name, address or format, and **Add another format** makes one more link with the same name.",
     "**Story Maker: new stories always wait for Adam's draft.** When a new story is added to the calendar, Claude adds it as **Waiting for Adam's draft** and never fills in copy itself, even if a story with a similar name was approved before.",
   ] },
