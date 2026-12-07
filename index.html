@@ -314,6 +314,14 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   .formats .chip:hover { border-color: var(--muted); }
   .formats .chip.on { background: var(--fc) border-box; color: var(--ft); border-color: transparent; font-weight: 500; }
   .formats .chip.on::before { content: "✓"; background: none; width: auto; height: auto; line-height: 1; }
+  .shist { margin: 0 0 12px; padding: 14px 18px; }
+  .shist h3 { margin: 0; font-size: 17px; }
+  .shist .shead { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; justify-content: space-between; }
+  .shist .dest { overflow-wrap: anywhere; font-size: 14px; margin: 4px 0 8px; }
+  .shist table.short { margin: 0 0 8px; width: 100%; }
+  .shist .short td:first-child { white-space: normal; width: 28%; padding-right: 12px; }
+  #sFind { width: 100%; }
+  .shist td code { overflow-wrap: anywhere; }
   .fdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--fc); margin-right: 7px; }
   .panel input[type=text], .panel input[type=url] { width: 100%; }
   .short { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
@@ -761,6 +769,14 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
     <div class="pagehead"><div class="eyebrow">Short Link Maker</div><h2>Short links for any web address</h2>
       <p>For anything that isn't a registration page: an Eventbrite page, a news story, a form. Paste the address and get a short
         <code>mnjcc.s.gy</code> link for each place it will be used.</p></div>
+    <div class="netswitch" role="group" aria-label="Make links or see history" id="sView" style="margin:0 0 14px">
+      <button type="button" data-sview="make" class="on" aria-pressed="true">Make links</button>
+      <button type="button" data-sview="history" aria-pressed="false">History</button>
+    </div>
+    <div id="sHistory" class="hidden" style="max-width:760px">
+      <input type="search" id="sFind" placeholder="Search by name, web address or format" autocomplete="off" spellcheck="false" aria-label="Search short links">
+      <div id="sList" style="margin-top:12px"><div class="empty">Loading…</div></div>
+    </div>
     <div class="card panel" style="position:static;max-width:640px" id="shortPanel">
       <label class="lab" for="sUrl" style="margin-top:0">Web address to shorten</label>
       <input type="url" id="sUrl" placeholder="https://…" autocomplete="off" spellcheck="false">
@@ -950,7 +966,7 @@ async function unlock() {
   LINKS = amp.links; BACKEND = amp.backend || null;
   renderAccount();
   index(); renderCats(); render(); shortBox.render();
-  if (BACKEND) loadRegistry().then(() => { deepBox.render(); shortBox.render(); }).catch(() => {});
+  if (BACKEND) loadRegistry().then(() => { sLoaded = true; deepBox.render(); shortBox.render(); if (sView === "history") renderHistory(); }).catch(() => {});
   renderJobs();
   if (pending && BACKEND) watchJob();
   loadActivity();
@@ -1262,6 +1278,7 @@ function makeShortBox(root, target) {
     try {
       const ok = await startJob("shortlinks.yml", { request: JSON.stringify({ slug: s, title: t.title, url: t.url, channels }) });
       await loadRegistry();
+      if (typeof renderHistory === "function" && sView === "history") renderHistory();
       failed = !ok;
     } catch (err) { failed = true; }
     busy = false;
@@ -1282,7 +1299,9 @@ function makeShortBox(root, target) {
     if (e.target.matches("[data-slug]")) { slug = e.target.value; touched = true; table(); }
     if (e.target.matches("[data-other]")) { otherName = e.target.value; store.set("amp.other", otherName); table(); }
   });
-  return { render };
+  // History's "Add another format" fills the box with an existing link's name (Adam 2026-12-07).
+  function setSlug(v) { slug = v; touched = true; lastTitle = (target() || {}).title; render(); }
+  return { render, setSlug };
 }
 
 /* ---------- Short Link Maker ---------- */
@@ -1295,6 +1314,62 @@ const shortBox = makeShortBox($("#sBox"), () => {
 });
 ["#sUrl", "#sTitle"].forEach(s => $(s).addEventListener("input", () => shortBox.render()));
 shortBox.render();
+
+/* History (Adam 2026-12-07: "add a history tab to the short link maker"): every short link AMP has made or found,
+   from data/shortlinks.json (Short Link Maker and Deep Link Finder), one card per short link name, newest first. */
+let sView = "make", sLoaded = false;
+function shortView(v) {
+  sView = v;
+  document.querySelectorAll("[data-sview]").forEach(b => { b.classList.toggle("on", b.dataset.sview === v); b.setAttribute("aria-pressed", b.dataset.sview === v); });
+  $("#shortPanel").classList.toggle("hidden", v !== "make");
+  $("#sHistory").classList.toggle("hidden", v !== "history");
+  if (v === "history") {
+    renderHistory();
+    if (BACKEND && !sLoaded) loadRegistry().then(() => { sLoaded = true; renderHistory(); shortBox.render(); }).catch(() => { sLoaded = "failed"; renderHistory(); });
+  }
+}
+function historyGroups() {
+  const groups = {};
+  Object.entries(REGISTRY).forEach(([path, r]) => {
+    if (!r.short || r.status === "conflict") return;
+    const key = r.campaign || path, g = groups[key] || (groups[key] = { campaign: key, title: r.title || key, url: r.url, date: "", links: [] });
+    const day = r.created || r.checked || "";
+    if (day > g.date) g.date = day;
+    const ch = CHANNELS.find(c => c.id === r.channel);
+    g.links.push({ path, short: r.short, ch: ch ? ch.id : "other", label: ch ? ch.label : ((r.channel || "").replace(/^other:/, "").replace(/-/g, " ").replace(/^./, c => c.toUpperCase()) || "Other"), day });
+  });
+  const order = CHANNELS.map(c => c.id);
+  return Object.values(groups).map(g => (g.links.sort((a, b) => order.indexOf(a.ch) - order.indexOf(b.ch) || a.label.localeCompare(b.label)), g))
+    .sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title));
+}
+function renderHistory() {
+  const list = $("#sList");
+  if (!BACKEND) { list.innerHTML = `<div class="empty">Sign in to see the short links the team has made.</div>`; return; }
+  if (sLoaded === "failed") { list.innerHTML = `<div class="note bad">The history didn't load. Try again in a minute, or message Adam.</div>`; return; }
+  const all = historyGroups();
+  if (!all.length) { list.innerHTML = sLoaded ? `<div class="empty">No short links yet. Make one with <b>Make links</b>.</div>` : `<div class="empty">Loading…</div>`; return; }
+  const words = tokens($("#sFind").value);
+  const shown = all.filter(g => { const hay = tokens([g.title, g.campaign, g.url, ...g.links.map(l => l.label + " " + l.path)].join(" ")).join(" ");
+    return words.every(w => hay.includes(w)); });
+  const count = all.reduce((n, g) => n + g.links.length, 0);
+  list.innerHTML = `<p class="meta" style="margin:0 0 10px">${words.length ? `${shown.length} of ${all.length} match` : `${count} short links for ${all.length} pages, newest first`}.</p>`
+    + (shown.length ? shown.map(g => `<div class="card shist">
+      <div class="shead"><h3>${esc(g.title)}</h3><span class="meta">${g.date ? fmtDate(g.date) : ""}</span></div>
+      <div class="meta">Short link name: <code>${esc(g.campaign)}</code></div>
+      <div class="dest"><a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.url)} ↗</a></div>
+      <table class="short">${g.links.map(l => `<tr><td><i class="fdot" data-ch="${esc(l.ch)}"></i>${esc(l.label)}</td><td><code>${esc(l.short.replace(/^https?:\/\//, ""))}</code></td><td style="text-align:right">${copyBtn(l.short)}</td></tr>`).join("")}</table>
+      <button class="btn small quiet" data-sagain="${esc(g.campaign)}">Add another format</button>
+    </div>`).join("") : `<div class="empty">Nothing matches that. Try fewer words.</div>`);
+}
+$("#sView").addEventListener("click", e => { const b = e.target.closest("[data-sview]"); if (b) shortView(b.dataset.sview); });
+$("#sFind").addEventListener("input", renderHistory);
+$("#sList").addEventListener("click", e => {
+  const b = e.target.closest("[data-sagain]"); if (!b) return;
+  const g = historyGroups().find(x => x.campaign === b.dataset.sagain); if (!g) return;
+  $("#sUrl").value = g.url; $("#sTitle").value = g.title;
+  shortView("make"); shortBox.setSlug(g.campaign);
+  $("#shortPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+});
 
 /* ---------- Deep Link Finder ---------- */
 let cat = "", sel = null, open = new Set();
@@ -1823,6 +1898,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-07", changes: [
+    "**Short Link Maker: History.** Switch to **History** to see every short link made so far, newest first, and copy any of them again. Search by name, address or format, and **Add another format** makes one more link with the same name.",
     "**Story Maker: new stories always wait for Adam's draft.** When a new story is added to the calendar, Claude adds it as **Waiting for Adam's draft** and never fills in copy itself, even if a story with a similar name was approved before.",
   ] },
   { date: "2026-12-04", changes: [
@@ -4100,7 +4176,8 @@ const HELP = {
     ["Paste the web address", "The full address, starting with https://"],
     ["Say what it's for", "A few words, like “Chanukah party tickets”. This names the short link."],
     ["Pick the formats", "Tap each format it's for. None is picked to start with. Each one gets its own link, so you can see which one people clicked. Use Other for anything not listed."],
-    ["Press Generate, then Copy", "It takes about 20 seconds."] ],
+    ["Press Generate, then Copy", "It takes about 20 seconds."],
+    ["Find an old link in History", "History lists every short link made so far, newest first, with a Copy button for each. Add another format makes a new one with the same name."] ],
     tip: "For program registration, use Deep Link Finder instead. It finds the address for you." },
   time: { title: "How long things take", lead: "The usual wait for each task, measured from the real runs.", steps: [
     ["Find the task", "Each card is one button on AMP. The bold time is how long it usually takes, start to finish."],
