@@ -1822,6 +1822,9 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
+  { date: "2026-12-07", changes: [
+    "**Story Maker: new stories always wait for Adam's draft.** When a new story is added to the calendar, Claude adds it as **Waiting for Adam's draft** and never fills in copy itself, even if a story with a similar name was approved before.",
+  ] },
   { date: "2026-12-04", changes: [
     "**Website announcement: change a notice after it's up.** The page now opens on what's on the website now and what's coming up. Press **Change it** to fix the words, dates or link, then **Save changes**. **Take it down now** is still there too.",
     "**A post can't be scheduled twice.** Every post now says under its title whether it's scheduled, with the time, and a scheduled post has a green edge. Once a post is scheduled or on its way, the Schedule post button is gone for it. If AMP isn't sure a post went out, it asks you to look in Sprout before it will send again.",
