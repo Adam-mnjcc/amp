@@ -609,6 +609,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
       <a class="btn quiet" href="https://app.sproutsocial.com/publishing/" target="_blank" rel="noopener">Open Sprout ↗</a>
       <a class="btn quiet" data-insta="app" target="_blank" rel="noopener">Open Instagram ↗</a>
       <button class="btn finish" data-n="3" data-prepare="posts_posted" data-only="main">Mark today's posts as posted</button><span class="meta" id="postMeta"></span></div>
+    <div id="sproutNote"></div>
     <div class="jobbox" id="postJob"></div>
     <div class="card hidden" id="orderBox"></div>
     <div class="doc" id="postDoc"></div>
@@ -1966,6 +1967,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-08", changes: [
+    "**Schedule post waits for Sprout instead of failing.** If Sprout has signed Adam's Server out, a banner says so on Posting Package. You can still press Schedule post: the post waits and is scheduled by itself today, as soon as Adam signs in again. No need to press it twice.",
     "**Stories with no link have no button text.** The button text goes on the link sticker, so a story with nothing to link to (a drop-in, an info story) now has just its copy, in the message for Lauren and when it's posted.",
     "**Changes show up by themselves.** When Claude finishes (Ask Claude, a story draft or review, any button), the page you're on updates in place: no need to refresh. If you're in the middle of typing, it waits and offers **Show the changes** instead.",
     "**Story Maker: edit the message for Lauren.** Press **Edit** next to Copy all to change any story's words or button text, then **Save my edits**. To have Claude check them first, press **Save and ask Claude to review**: it fixes clear mistakes, shows what it changed and suggests the rest.",
@@ -2660,6 +2662,22 @@ async function schedGuard(box, networks) {
   if (!left.length) return { stop: `This post is already scheduled on ${netList(networks)}, so nothing was sent again.` };
   return { path, old, networks: left };
 }
+// Sprout signed AMP out (Adam 2026-12-08: "fully automated"): today's requests wait, and Adam's Server sends them
+// by itself once Adam has signed in again (tools/amp_queue.py). A request from an earlier day never goes out late.
+const torontoDay = d => new Date(d).toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
+const sproutWaits = r => !!r && r.status === "needs_login" && r.kind !== "order" && !!r.requested
+  && torontoDay(r.requested) === torontoDay(Date.now());
+async function showSproutNote() {
+  const box = $("#sproutNote");
+  if (!box || !BACKEND) return;
+  const st = await readJSON("data/server-status.json"), sp = st && st.sprout;
+  if (!sp || sp.signed_in !== false) { box.innerHTML = ""; return; }
+  const when = new Date(sp.since).toLocaleString("en-CA", { weekday: "short", hour: "numeric", minute: "2-digit" });
+  box.innerHTML = `<div class="note wait" style="margin:0 0 14px"><b>Sprout has signed Adam's Server out</b> (since ${esc(when)}).
+    You can still press Schedule post: your post waits and is scheduled by itself today, as soon as Adam signs in again.
+    ${ME && ME.admin ? `<div style="margin-top:6px"><b>Adam:</b> Sprout ${sp.why === "human check" ? "asks for a “verify you're human” check, so" : "didn't take the saved password, so"} sign in at the server or through remote desktop:
+      <code>python tools/amp_browser.py login sprout</code>, then close the window. Waiting posts go out within 5 minutes.</div>` : ""}</div>`;
+}
 // The tag under each post's title: scheduled, part scheduled, scheduling now, not scheduled.
 function schedTag(box, r, left, busy) {
   const card = box.closest(".card.item"), h = card && card.querySelector("h3");
@@ -2670,6 +2688,7 @@ function schedTag(box, r, left, busy) {
   else if (unsure(r)) { k = "wait"; text = "Check Sprout: AMP isn't sure this went out"; }
   else if (sent.length && !left.length) { k = "ok"; text = `✓ ${r && r.mode === "now" && r.status === "done" ? "Posted" : "Scheduled"}${times ? ": " + times : ""}`; }
   else if (sent.length) { k = "wait"; text = `Scheduled on ${netList(sent)} only · ${netList(left)} still to go`; }
+  else if (sproutWaits(r)) { k = "wait"; text = "Waiting for Sprout: goes out by itself once Adam signs in"; }
   else if (r && r.status === "needs_login") { k = "wait"; text = "Not scheduled: Sprout needs signing in"; }
   else if (r && r.status === "failed") { k = "bad"; text = "Not scheduled: the last try didn't work"; }
   let tag = card.querySelector(".schedtag");
@@ -2717,14 +2736,14 @@ async function showSched(box) {
     /* the notification comes from Running now (loadActivity), once per device */
   }
   if (r) window.__schedSeen[path] = r.status;
-  const busy = !!r && (r.status === "working" || r.status === "queued");
+  const busy = !!r && (r.status === "working" || r.status === "queued"), waiting = sproutWaits(r);
   // networks this post has already gone to are never offered again, so nothing goes up twice
   const left = postNets(box).filter(n => !sentNets(box, r).includes(n));
   const locked = unsure(r) && box.dataset.unlock !== r.requested;
   schedTag(box, r, left, busy);
   // an untouched form stays as it is while other posts refresh, so ticks and the time choice aren't lost
   const state = (r ? r.status + r.requested : "none") + "|" + left.join(",") + "|" + (locked ? "locked" : "");
-  if (!busy && box.dataset.state === state && box.children.length) return false;
+  if (!busy && box.dataset.state === state && box.children.length) return waiting ? "wait" : false;
   box.dataset.state = state;
   if (!r) box.innerHTML = left.length ? schedForm(null, left)
     : `<div class="note good" style="flex-basis:100%">✓ Already scheduled or posted everywhere this post has copy for. Nothing more to send.</div>`;
@@ -2736,17 +2755,22 @@ async function showSched(box) {
       ${times ? `<div class="when">${r.mode === "now" ? "Posted" : "Scheduled for"}: ${esc(times)}</div>` : ""}${who}</div>` +
       (left.length ? schedForm({ k: "info", text: `Not sent to ${netList(left)} yet. Tick where else it should go and press Schedule post.` }, left) : "");
   else if (busy) box.innerHTML = progressBox(r, await readJSON("data/progress/" + path.split("/").pop()));
+  else if (waiting) box.innerHTML = (times ? `<div class="note good" style="flex-basis:100%">✓ Already ${r.mode === "now" ? "posted" : "scheduled"}: ${esc(times)}</div>` : "") +
+    `<div class="note wait" style="flex-basis:100%"><b>Waiting for Sprout.</b> ${esc(r.message || "")}
+      <div class="meta" style="margin-top:6px">Sent ${since(r.requested)} ago. This page updates by itself.</div></div>`;
   else box.innerHTML = (times ? `<div class="note good" style="flex-basis:100%">✓ Already ${r.mode === "now" ? "posted" : "scheduled"}: ${esc(times)}</div>` : "") +
     (left.length ? schedForm({ k: r.status === "needs_login" ? "wait" : "bad", text: r.message || "That didn't work. Try again, or message Adam." }, left)
       : `<div class="note bad" style="flex-basis:100%">${esc(r.message || "That didn't work. Message Adam.")}</div>`);
-  return busy;
+  return busy || (waiting ? "wait" : false);
 }
 async function loadSched(root) {
   if (!BACKEND) return;
   const boxes = [...root.querySelectorAll("[data-sched]")];
-  const busy = (await Promise.all(boxes.map(showSched))).some(Boolean);
+  const [res] = await Promise.all([Promise.all(boxes.map(showSched)), showSproutNote()]);
+  const busy = res.some(x => x === true), waiting = res.includes("wait");
   clearTimeout(schedTimer);
-  if (busy) schedTimer = setTimeout(() => { if (document.contains(root)) loadSched(root); }, 8000);   // live progress
+  // live progress every 8 seconds; a post waiting for Sprout's sign-in is checked every minute
+  if (busy || waiting) schedTimer = setTimeout(() => { if (document.contains(root)) loadSched(root); }, busy ? 8000 : 60000);
 }
 document.addEventListener("click", async e => {
   const un = e.target.closest("[data-sched-unlock]");
@@ -3107,14 +3131,15 @@ async function loadActivity() {
     const reqPath = p.request || (await readJSON("data/sprout-queue/" + f.name) ? "data/sprout-queue/" + f.name : "data/photo-queue/" + f.name);
     const r = await readJSON(reqPath);
     if (!r) { if (age > 864e5) clearActive(f.name, f.sha); return; }
-    if (/done|failed|needs_login/.test(r.status)) {
+    if (/done|failed|needs_login/.test(r.status) && !(reqPath.includes("sprout-queue") && sproutWaits(r))) {
       actNotify(f.name, { ...p, label: p.label || r.post || r.event || r.name || f.name.replace(/\.json$/, "") }, r.status === "done", r.message);
       clearActive(f.name, f.sha); return;
     }
     if (age > 2 * 864e5) { clearActive(f.name, f.sha); return; }   // nothing has moved for two days
     const fresh = p.at && r.requested && Date.parse(p.at) >= Date.parse(r.requested) && p.step > 0;
-    const pct = fresh ? Math.round(100 * p.step / (p.of || 100)) : r.status === "working" ? 5 : 2;
-    const text = fresh ? p.text : r.status === "working" ? "Adam's Server is on it"
+    const pct = r.status === "needs_login" ? 2 : fresh ? Math.round(100 * p.step / (p.of || 100)) : r.status === "working" ? 5 : 2;
+    const text = r.status === "needs_login" ? "Waiting for Sprout: goes out by itself once Adam signs in again"
+      : fresh ? p.text : r.status === "working" ? "Adam's Server is on it"
       : r.status === "uploading" ? "Uploading from the browser" : `Waiting for Adam's Server (it checks every 10 seconds)`;
     items.push({ f, p: { ...p, label: p.label || r.post || r.event || r.name || r.kind }, r, pct, text,
       page: p.page || (reqPath.includes("photo-queue") ? "addphotos" : reqPath.includes("yodeck") ? "yodeck" : "posts") });
@@ -3176,6 +3201,7 @@ $("#schedAll").addEventListener("click", async () => {
   for (const box of boxes) {
     const r = await readSched(schedPath(box.dataset.day, box.dataset.sched)).catch(() => null);
     if (r && !/failed|needs_login/.test(r.req.status)) continue;
+    if (r && sproutWaits(r.req)) continue;                                      // already waiting for Sprout: goes out by itself
     if (r && unsure(r.req)) continue;                                           // may already be in Sprout: decided on the post itself
     if (sentNets(box, r && r.req).length) continue;                             // partly or fully out already: finish it on the post itself
     (isDirect(box) ? direct : todo).push(box.dataset.sched);
