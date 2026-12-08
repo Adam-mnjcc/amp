@@ -1966,6 +1966,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-08", changes: [
+    "**Stories with no link have no button text.** The button text goes on the link sticker, so a story with nothing to link to (a drop-in, an info story) now has just its copy, in the message for Lauren and when it's posted.",
     "**Changes show up by themselves.** When Claude finishes (Ask Claude, a story draft or review, any button), the page you're on updates in place: no need to refresh. If you're in the middle of typing, it waits and offers **Show the changes** instead.",
     "**Story Maker: edit the message for Lauren.** Press **Edit** next to Copy all to change any story's words or button text, then **Save my edits**. To have Claude check them first, press **Save and ask Claude to review**: it fixes clear mistakes, shows what it changed and suggests the rest.",
     "**Short Link Maker History** now also lists the older Speakers Annex links made before History existed.",
@@ -3533,15 +3534,19 @@ async function loadMedia(root) {
    words into the day's file exactly as typed (the story's copy and button text, and its lines in the Block for
    Lauren); "Save and ask Claude to review" saves first, then sends Claude the before and after of each changed story
    ("Edits sent from the site" in the stories skill). */
+// No link, no button text (Adam 2026-12-08): the button text is the link sticker's, so a story whose Link line says it
+// has none gets no button text box.
+const noLink = s => !!s.f.link && !/https?:\/\//.test(s.f.link);
 const storyText = s => ({ copy: (s.f["approved copy"] || s.f["draft copy"] || "").replace(/\s*\((?:two|three) lines[^)]*\)\s*$/i, "").replace(/\s+\/\s+/g, "\n").trim(),
   cta: /^none\b/i.test(s.f["approved cta"] || s.f["draft cta"] || "") ? "" : (s.f["approved cta"] || s.f["draft cta"] || "").trim() });
 function storyEditor(stories, day, needsDraft) {
-  window.__storyEdit = { day, stories: stories.map(s => ({ name: s.name, needs: needsDraft(s), ...(needsDraft(s) ? { copy: "", cta: "" } : storyText(s)) })) };
+  window.__storyEdit = { day, stories: stories.map(s => ({ name: s.name, needs: needsDraft(s), noLink: noLink(s), ...(needsDraft(s) ? { copy: "", cta: "" } : storyText(s)) })) };
   return `<form class="hidden" data-msgform style="padding:12px">
     ${window.__storyEdit.stories.map((s, i) => `<div data-edit="${i}" style="margin-bottom:14px">
       <label class="meta" style="display:block;margin-bottom:6px"><b>${esc(s.name)}</b>${s.needs ? ": waiting for your first draft" : ""}</label>
       <textarea class="field" name="copy" rows="${Math.max(2, s.copy.split("\n").length)}" maxlength="600" placeholder="${s.needs ? "Your first draft: one sentence, about 8 to 15 words" : "Story copy"}" aria-label="Story copy for ${esc(s.name)}">${esc(s.copy)}</textarea>
-      <input class="field" name="cta" maxlength="60" value="${esc(s.cta)}" placeholder="Button text, e.g. GET TICKETS" aria-label="Button text for ${esc(s.name)}" style="margin-top:6px"></div>`).join("")}
+      ${s.noLink ? `<input type="hidden" name="cta" value=""><p class="meta" style="margin:4px 0 0">No link, so no button text.</p>`
+        : `<input class="field" name="cta" maxlength="60" value="${esc(s.cta)}" placeholder="Button text, e.g. GET TICKETS" aria-label="Button text for ${esc(s.name)}" style="margin-top:6px">`}</div>`).join("")}
     <div style="border-top:1px solid var(--line);padding-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       <button type="submit" class="btn primary" data-msgsave>Save my edits</button>
       <button type="button" class="btn" data-msgreview>Save and ask Claude to review</button>
@@ -3653,7 +3658,7 @@ function renderStories(md) {
   const bold = boldText;
   const message = (block || stories.map(s => {
     const copy = s.f["approved copy"] || s.f["draft copy"] || "", cta = s.f["approved cta"] || s.f["draft cta"] || "";
-    return [bold(s.name), copy, /^none\b/i.test(cta) ? "" : cta].filter(Boolean).join("\n");
+    return [bold(s.name), copy, /^none\b/i.test(cta) || noLink(s) ? "" : cta].filter(Boolean).join("\n");
   }).join("\n\n")).trim();
   const waiting = section("waiting for adam"), postNotes = section("block for lauren").replace(/```[\s\S]*?```/g, "").trim();
   // Stories still waiting for Adam's words get a box to type the draft straight into; Claude edits it to brand and updates the message.
@@ -3667,7 +3672,8 @@ function renderStories(md) {
         return `<div data-story="${esc(s.name)}" style="margin-bottom:12px">
           <label class="meta" style="display:block;margin-bottom:6px"><b>${esc(s.name)}</b>: ${paste ? "paste the copy it ran with before" : "your first draft"}</label>
           <textarea class="field" name="copy" rows="2" maxlength="600" placeholder="One sentence, about 8 to 15 words" aria-label="Story copy for ${esc(s.name)}"></textarea>
-          <input class="field" name="cta" maxlength="60" placeholder="Button text, e.g. GET TICKETS" aria-label="Button text for ${esc(s.name)}" style="margin-top:6px"></div>`;
+          ${noLink(s) ? `<input type="hidden" name="cta" value=""><p class="meta" style="margin:4px 0 0">No link, so no button text.</p>`
+            : `<input class="field" name="cta" maxlength="60" placeholder="Button text, e.g. GET TICKETS" aria-label="Button text for ${esc(s.name)}" style="margin-top:6px">`}</div>`;
       }).join("")}
       <div style="border-top:1px solid var(--line);padding-top:10px">
         <button class="btn primary" data-needs-backend data-drafts-btn>${needs.length > 1 ? `Send all ${needs.length} drafts to Claude` : "Send this draft to Claude"}</button>
@@ -3694,7 +3700,8 @@ function renderStories(md) {
   return `${warnings.map(w => `<div class="note bad" style="max-width:900px;margin:0 0 12px">⚠️ ${inline(w)}</div>`).join("")}<div class="meta"><span class="badge ${posted ? "off" : /ready|approved/i.test(status) && !/not approved|waiting/i.test(status) ? "ok" : "wait"}">${esc((status || "In progress").replace(/^./, c => c.toUpperCase()))}</span> · ${stories.length} stor${stories.length > 1 ? "ies" : "y"}, in posting order</div>
     ${forLauren ? laurenBox + `<details style="margin-top:16px"><summary>Each story on its own (with links)</summary>` : ""}
     <div class="stories">${stories.map((s, n) => {
-      const copy = (s.f["approved copy"] || s.f["draft copy"] || "").replace(/\s+\/\s+/g, "\n"), cta = s.f["approved cta"] || s.f["draft cta"] || "";
+      const copy = (s.f["approved copy"] || s.f["draft copy"] || "").replace(/\s+\/\s+/g, "\n"), cta0 = s.f["approved cta"] || s.f["draft cta"] || "",
+        cta = noLink(s) || /^none\b/i.test(cta0) ? "" : cta0;
       const link = ((s.f.link || "").match(/https?:\/\/\S+/) || [""])[0];
       const box = (lab, text) => text ? `<div class="copybox"><div class="copyhead"><span>${lab}</span>${copyBtn(text, "Copy")}</div><pre>${esc(text)}</pre></div>` : "";
       const extra = Object.entries(s.f).filter(([k]) => !/copy|cta|^link$|^look-alike$/.test(k));
