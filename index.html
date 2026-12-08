@@ -379,6 +379,8 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   .copyhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 8px 7px 12px; background: var(--chip); font-weight: 500; font-size: 14px; }
   .copybox pre { margin: 0; padding: 12px; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 15px; background: var(--card); }
   .copybox textarea { display: block; width: 100%; min-height: 240px; border: 0; padding: 12px; font: inherit; font-size: 15px; background: var(--card); color: inherit; resize: vertical; }
+  /* the message for Lauren in edit mode: ordinary fields, one per story */
+  .copybox [data-msgform] textarea { min-height: 64px; border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; background: var(--bg); }
   .copyacts { display: flex; gap: 6px; align-items: center; }
   .copyfoot { padding: 8px 12px; border-top: 1px solid var(--line); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   /* Instagram / Facebook switch on each post (Adam 2026-12-01) */
@@ -1623,6 +1625,8 @@ const JOBS = {
   post_linkedin: { kind: "posts", box: "#postJob", doing: "Claude is writing the LinkedIn copy for that post", usual: 150, via: "chat" },
   // Sent as a chat request (no new job type needed); the answer shows on the Story Maker page.
   stories_draft: { kind: "stories", box: "#storyJob", doing: "Claude is editing your draft and adding it to the message for Lauren", usual: 150, via: "chat" },
+  // "Save and ask Claude to review" under the message for Lauren (Adam 2026-12-08): also a chat request
+  stories_review: { kind: "stories", box: "#storyJob", doing: "Claude is reviewing your story edits", usual: 150, via: "chat" },
   // The Meta Ads page's "Ask Claude for a plan": also a chat request; the reply is saved into the campaign.
   meta_plan: { kind: "meta", box: "#metaJob", doing: "Claude is planning your Meta campaign", usual: 300, via: "chat" },
   // "Send to Asana" on the Meta Ads page: creates or updates the campaign's one "Ad Request" subtask.
@@ -1686,7 +1690,7 @@ function finishJob(ok, text) {
   clearActive(`job-${job}${pending.id ? "-" + pending.id : ""}.json`);
   pending = null; session.del("amp.job");
   const DONE = { posts: "Posting package ready", posts_posted: "Posts marked as posted", stories_lauren: "Stories ready for Lauren",
-    stories_posting: "Stories ready to post", stories_posted: "Stories marked as posted", stories_draft: "Your story drafts are in", meta_plan: "Your Meta ad plan is ready", meta_asana: "Ad Request sent to Asana", chat: "Claude replied" };
+    stories_posting: "Stories ready to post", stories_posted: "Stories marked as posted", stories_draft: "Your story drafts are in", stories_review: "Claude has reviewed your edits", meta_plan: "Your Meta ad plan is ready", meta_asana: "Ad Request sent to Asana", chat: "Claude replied" };
   notify(ok ? (DONE[job] || "Done") : "That didn't work", text);
   if (job === "chat") { say("claude", text, ok); DAYS.posts.loaded = DAYS.stories.loaded = false; }
   else if (job === "meta_asana") { lastResult[j.box] = { ok, text }; metaAsanaIn(reqId, ok, text); }
@@ -1907,6 +1911,10 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
+  { date: "2026-12-08", changes: [
+    "**Story Maker: edit the message for Lauren.** Press **Edit** next to Copy all to change any story's words or button text, then **Save my edits**. To have Claude check them first, press **Save and ask Claude to review**: it fixes clear mistakes, shows what it changed and suggests the rest.",
+    "**Short Link Maker History** now also lists the older Speakers Annex links made before History existed.",
+  ] },
   { date: "2026-12-07", changes: [
     "**Story Maker warns when a recurring story didn't repeat.** After stories are marked as posted, a red warning at the top says which story has no task for its next day. Tell Claude and it will fix it.",
     "**Fits on a phone again.** The top bar no longer runs off the screen: on a phone, **What's new** is in the ☰ menu, Help is the **?** button, and the menu opens across the whole screen.",
@@ -3465,6 +3473,107 @@ async function loadMedia(root) {
     } catch (e) { box.innerHTML = `<span class="empty">Couldn't load ${esc(name)}.</span>`; }
   }
 }
+/* Editing the message for Lauren (Adam 2026-12-08: "make it so stories can be edited by me in this message part",
+   with a button that asks Claude to review the edits). Edit turns the message into one box per story; Save writes the
+   words into the day's file exactly as typed (the story's copy and button text, and its lines in the Block for
+   Lauren); "Save and ask Claude to review" saves first, then sends Claude the before and after of each changed story
+   ("Edits sent from the site" in the stories skill). */
+const storyText = s => ({ copy: (s.f["approved copy"] || s.f["draft copy"] || "").replace(/\s*\((?:two|three) lines[^)]*\)\s*$/i, "").replace(/\s+\/\s+/g, "\n").trim(),
+  cta: /^none\b/i.test(s.f["approved cta"] || s.f["draft cta"] || "") ? "" : (s.f["approved cta"] || s.f["draft cta"] || "").trim() });
+function storyEditor(stories, day, needsDraft) {
+  window.__storyEdit = { day, stories: stories.map(s => ({ name: s.name, needs: needsDraft(s), ...(needsDraft(s) ? { copy: "", cta: "" } : storyText(s)) })) };
+  return `<form class="hidden" data-msgform style="padding:12px">
+    ${window.__storyEdit.stories.map((s, i) => `<div data-edit="${i}" style="margin-bottom:14px">
+      <label class="meta" style="display:block;margin-bottom:6px"><b>${esc(s.name)}</b>${s.needs ? ": waiting for your first draft" : ""}</label>
+      <textarea class="field" name="copy" rows="${Math.max(2, s.copy.split("\n").length)}" maxlength="600" placeholder="${s.needs ? "Your first draft: one sentence, about 8 to 15 words" : "Story copy"}" aria-label="Story copy for ${esc(s.name)}">${esc(s.copy)}</textarea>
+      <input class="field" name="cta" maxlength="60" value="${esc(s.cta)}" placeholder="Button text, e.g. GET TICKETS" aria-label="Button text for ${esc(s.name)}" style="margin-top:6px"></div>`).join("")}
+    <div style="border-top:1px solid var(--line);padding-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <button type="submit" class="btn primary" data-msgsave>Save my edits</button>
+      <button type="button" class="btn" data-msgreview>Save and ask Claude to review</button>
+      <button type="button" class="btn quiet" data-msgcancel>Cancel</button></div>
+    <p class="meta" data-msgsay style="margin:6px 0 0">Save keeps your words exactly as typed. Ask Claude to review if you'd like it to check them against our story style and the facts in Asana: it fixes clear mistakes, shows you what it changed and suggests the rest.</p></form>`;
+}
+// The day's file with one story's copy and button text replaced by Adam's words.
+function applyStoryEdit(md, name, copy, cta, when) {
+  const lines = md.replace(/\r/g, "").split("\n");
+  const head = lines.findIndex(l => l.startsWith("## ") && l.slice(3).trim() === name);
+  if (head < 0) throw new Error("gone");
+  let end = head + 1; while (end < lines.length && !lines[end].startsWith("## ")) end++;
+  let sec = lines.slice(head + 1, end);
+  const oneLine = copy.split("\n").map(l => l.trim()).filter(Boolean).join(" / ");
+  const wasDraft = sec.some(l => /ADAM TO (DRAFT|PASTE)/i.test(l));
+  const get = k => (sec.find(l => l.toLowerCase().startsWith(`- ${k}:`)) || "").replace(/^- [^:]+:\s*/, "");
+  const before = `${get("approved copy") || get("draft copy")} / ${get("approved cta") || get("draft cta")}`;
+  const set = (k, v, always) => { const i = sec.findIndex(l => l.toLowerCase().startsWith(`- ${k.toLowerCase()}:`));
+    if (i >= 0) sec[i] = `- ${k}: ${v}`; else if (always) { let at = sec.length; while (at > 0 && !sec[at - 1].trim()) at--; sec.splice(at, 0, `- ${k}: ${v}`); } };
+  const hasApproved = sec.some(l => /^- approved (copy|cta):/i.test(l));
+  set("Draft copy", oneLine, !hasApproved); set("Draft CTA", cta || "none", !hasApproved);
+  set("Approved copy", oneLine, false); set("Approved CTA", cta || "none", false);
+  if (wasDraft) { set("Source", "adam-draft (as Adam wrote it on AMP)", true); set("Lauren", "waiting (sent to Lauren)", true); }
+  else set("Before Adam's edit", before, true);
+  set("Edited by Adam", `on AMP, ${when}`, true);
+  lines.splice(head + 1, end - head - 1, ...sec);
+  // its lines in the Block for Lauren: everything after the bold title up to the blank line
+  const b = lines.findIndex(l => /^## block for lauren/i.test(l));
+  if (b >= 0) {
+    const open = lines.findIndex((l, k) => k > b && l.startsWith("```")), close = lines.findIndex((l, k) => k > open && l.startsWith("```"));
+    const at = open < 0 ? -1 : lines.findIndex((l, k) => k > open && k < close && l.trim() === boldText(name));
+    if (at >= 0) { let stop = at + 1; while (stop < close && lines[stop].trim()) stop++;
+      lines.splice(at + 1, stop - at - 1, ...copy.split("\n").map(l => l.trim()).filter(Boolean), ...(cta ? [cta] : [])); }
+  }
+  let out = lines.join("\n");
+  if (wasDraft) {   // no longer waiting for Adam
+    out = out.replace(/(^## Waiting for Adam\n)([\s\S]*?)(?=\n## |$)/m, (m, h, body) => {
+      const kept = body.split("\n").filter(l => l.trim() && !l.startsWith(`- ${name}:`) && !l.startsWith(`- ${name} `) && l.trim() !== `- ${name}`);
+      return kept.length ? h + kept.join("\n") + "\n" : ""; }).replace(/\n{3,}/g, "\n\n");
+    if (!/ADAM TO (DRAFT|PASTE)/i.test(out)) out = out.replace(/^Status: awaiting Adam drafts[ \t]*$/m, "Status: drafted");
+  }
+  return out;
+}
+async function saveStoryEdits(form) {
+  const ed = window.__storyEdit, who = whoAmI(), when = new Date().toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" });
+  const changed = ed.stories.map((s, i) => { const box = form.querySelector(`[data-edit="${i}"]`);
+    const copy = box.querySelector("[name=copy]").value.replace(/\r/g, "").split("\n").map(l => l.trim()).filter(Boolean).join("\n"), cta = box.querySelector("[name=cta]").value.trim();
+    return { ...s, newCopy: copy, newCta: cta }; }).filter(s => s.newCopy && (s.newCopy !== s.copy || s.newCta !== s.cta));
+  if (!changed.length) return [];
+  await editRepoText(`stories/daily/${ed.day}.md`, md => changed.reduce((m, s) => applyStoryEdit(m, s.name, s.newCopy, s.newCta, when), md),
+    `Story Maker: ${who} edited ${changed.map(s => s.name).join(", ")} (${ed.day})`);
+  return changed;
+}
+document.addEventListener("click", e => {
+  const ed = e.target.closest("[data-msgedit]"), cancel = e.target.closest("[data-msgcancel]");
+  if (!ed && !cancel) return;
+  const box = e.target.closest("[data-msgbox]"), on = !!ed;
+  box.querySelector("pre").classList.toggle("hidden", on); box.querySelector("[data-msgform]").classList.toggle("hidden", !on);
+  box.querySelector("[data-msgedit]").classList.toggle("hidden", on);
+  // the separate first-draft box below would be a second place to type the same thing, so it hides while editing
+  const card = box.closest(".card"), dr = card && card.querySelector("[data-drafts]"); if (dr) dr.classList.toggle("hidden", on);
+  if (on) box.querySelector("[data-msgform] textarea").focus();
+});
+async function storyEditGo(form, review) {
+  const say = form.querySelector("[data-msgsay]"), btns = form.querySelectorAll("button");
+  if (review && (pending || !BACKEND)) { say.textContent = "Claude is busy with another request. Wait for it to finish, then try again."; return; }
+  btns.forEach(b => b.disabled = true); say.textContent = "Saving…";
+  let changed;
+  try { changed = await saveStoryEdits(form); }
+  catch (err) { btns.forEach(b => b.disabled = false);
+    say.textContent = err.message === "gone" ? "One of these stories isn't in the day's set any more. Reload the page." : /409|422/.test(err.message) ? "The stories changed just now. Reload the page and make your edits again." : "Couldn't save. Check your internet and try again, or message Adam.";
+    return; }
+  if (!changed.length) { btns.forEach(b => b.disabled = false); say.textContent = "Nothing has changed yet. Change a story's words first, or press Cancel."; return; }
+  const day = window.__storyEdit.day;
+  if (review) {
+    const id = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => (b % 36).toString(36)).join("");
+    await ask("stories_review", { id, message: (`STORY EDITS REVIEW from ${whoAmI()} on the Story Maker page (follow the "Edits sent from the site" section of the stories skill; ${changed.length > 1 ? `there are ${changed.length} stories, review each one` : "there is 1 story"}). The edits are already saved in the day's file.
+Day: ${day}
+` + changed.map(s => `---
+Story: ${s.name}
+Before: ${s.needs ? "(no copy yet: Adam's first draft)" : `${s.copy.replace(/\n/g, " / ")} | CTA: ${s.cta || "(none)"}`}
+After: ${s.newCopy.replace(/\n/g, " / ")} | CTA: ${s.newCta || "(none)"}`).join("\n")).slice(0, 6000) });
+  }
+  DAYS.stories.loaded = false; await loadDay("stories", day);
+}
+document.addEventListener("submit", e => { const f = e.target.closest("[data-msgform]"); if (!f) return; e.preventDefault(); storyEditGo(f, false); });
+document.addEventListener("click", e => { const b = e.target.closest("[data-msgreview]"); if (b) storyEditGo(b.closest("[data-msgform]"), true); });
 function renderStories(md) {
   const parts = md.replace(/\r/g, "").split(/\n## /), head = parts.shift().split("\n");
   const status = (head.find(l => l.startsWith("Status:")) || "").slice(7).trim();
@@ -3522,7 +3631,9 @@ function renderStories(md) {
       ${stories.map(s => `<div class="approverow"><span>${esc(s.name)}</span><span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end">${toggle(s)}${notNeededBtn(s, day)}</span></div>`).join("")}</div>`;
   const laurenBox = `<div class="card item" style="max-width:900px"><h3>Message for Lauren</h3>
       <p class="meta">Every story for the day, approved ones too. Press Copy, then paste it to Lauren in Teams.</p>
-      <div class="copybox"><div class="copyhead"><span>For Lauren</span>${copyBtn(message, "Copy all")}</div><pre>${esc(message)}</pre></div>
+      <div class="copybox" data-msgbox><div class="copyhead"><span>For Lauren</span><span style="display:flex;gap:6px;align-items:center">
+        <button type="button" class="btn small quiet" data-msgedit data-needs-backend>Edit</button>${copyBtn(message, "Copy all")}</span></div><pre>${esc(message)}</pre>
+        ${storyEditor(stories, day, needsDraft)}</div>
       ${waiting ? `<div class="note wait">${waiting.split("\n").filter(l => l.trim()).map(l => `<p>${inline(l)}</p>`).join("")}${drafts}</div>` : drafts ? `<div class="note wait">${drafts}</div>` : ""}
       ${postNotes ? `<p class="meta">${inline(postNotes)}</p>` : ""}${approvals}</div>`;
   return `${warnings.map(w => `<div class="note bad" style="max-width:900px;margin:0 0 12px">⚠️ ${inline(w)}</div>`).join("")}<div class="meta"><span class="badge ${posted ? "off" : /ready|approved/i.test(status) && !/not approved|waiting/i.test(status) ? "ok" : "wait"}">${esc((status || "In progress").replace(/^./, c => c.toUpperCase()))}</span> · ${stories.length} stor${stories.length > 1 ? "ies" : "y"}, in posting order</div>
