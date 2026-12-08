@@ -600,6 +600,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
       <p>Everything the marketing team reaches for every day, in one place: find the right photo, grab today's posts and stories, and get
         registration links that track where people came from.</p>
     </div>
+    <div id="signinNote"></div>
     <div class="apps" id="apps"></div>
   </section>
 
@@ -676,6 +677,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
     <div class="pagehead"><div class="eyebrow">Add photos</div><h2>Put new photos in Photo Finder</h2>
       <p>Drop in the photos from an event. They go into the SharePoint photo library at full size, then Claude describes, tags and star-rates every one so they show up in Photo Finder searches.</p></div>
     <div class="netswitch viewsw" data-view="addphotos" role="group" aria-label="What to show" style="margin:0 0 14px"><button type="button" class="on" data-v="main">Add photos</button><button type="button" data-v="history">History</button></div>
+    <div id="spNote"></div>
     <form id="dropForm" class="card pad" data-only="main">
       <label id="dropZone" class="dropzone" tabindex="0">
         <input type="file" id="dropFiles" multiple accept="image/*,.heic,.heif" hidden>
@@ -1178,6 +1180,7 @@ function showTab(name) {
   if (name === "meta") loadMeta();
   if (name === "announce") loadAnnounce();
   if (name === "addphotos") loadDropJobs();
+  if (name === "home" || name === "addphotos") showSigninNotes();
   if (name === "notes") $("#notesDoc").innerHTML = PATCH_NOTES.map(n => `<div class="card" style="padding:16px 20px;margin:12px 0">
     <h3 style="margin:0 0 8px">${fmtDay(n.date)}</h3><ul style="margin:0;padding-left:20px">${n.changes.map(c => `<li style="margin:6px 0">${inline(c)}</li>`).join("")}</ul></div>`).join("");
   if (name === "log") loadLog();
@@ -1982,6 +1985,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-08", changes: [
+    "**Add photos says when it's paused.** If SharePoint has signed AMP out, a note on Add photos says so before you start. Photo Finder still works. Adam sees what needs signing in on the Home page.",
     "**Forgot your password?** On the sign-in page, press **Forgot your password?**, type your work email, enter the code AMP emails you and choose a new password. You no longer need to ask Adam.",
     "**Schedule post waits for Sprout instead of failing.** If Sprout has signed Adam's Server out, a banner says so on Posting Package. You can still press Schedule post: the post waits and is scheduled by itself today, as soon as Adam signs in again. No need to press it twice.",
     "**Stories with no link have no button text.** The button text goes on the link sticker, so a story with nothing to link to (a drop-in, an info story) now has just its copy, in the message for Lauren and when it's posted.",
@@ -2683,6 +2687,26 @@ async function schedGuard(box, networks) {
 const torontoDay = d => new Date(d).toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
 const sproutWaits = r => !!r && r.status === "needs_login" && r.kind !== "order" && !!r.requested
   && torontoDay(r.requested) === torontoDay(Date.now());
+// Sign-ins on Adam's Server that only Adam can renew (Adam 2026-12-08: "make it warn me on AMP"). Adam sees each one on
+// Home; teammates see the SharePoint one on Add photos, where it matters. Saved by the 30-minute check (amp_browser.py).
+const SIGNIN_FIX = {
+  sharepoint: { name: "SharePoint", cmd: "python tools/amp_browser.py login sharepoint", why: "Microsoft wants your passkey again on Adam's Server, so Add photos can't put photos in SharePoint until you sign in." },
+  sprout: { name: "Sprout", cmd: "python tools/amp_browser.py login sprout", why: "Schedule post requests wait until you sign in, then go out by themselves (that day only)." },
+};
+async function showSigninNotes() {
+  if (!BACKEND) return;
+  const st = (await readJSON("data/server-status.json")) || {};
+  const out = Object.entries(SIGNIN_FIX).filter(([k]) => st[k] && st[k].signed_in === false);
+  const when = iso => new Date(iso).toLocaleString("en-CA", { weekday: "short", hour: "numeric", minute: "2-digit" });
+  const home = $("#signinNote");
+  if (home) home.innerHTML = ME && ME.admin && out.length ? `<div class="note wait" style="margin:0 0 16px"><b>Adam's Server needs you to sign in again</b>
+    <ul style="margin:6px 0 0;padding-left:20px">${out.map(([k, f]) => `<li style="margin:4px 0"><b>${f.name}</b> (signed out since ${esc(when(st[k].since))}). ${f.why}
+      At the server or through remote desktop: <code>${f.cmd}</code>, then close the window.</li>`).join("")}</ul></div>` : "";
+  const sp = $("#spNote"), spOut = st.sharepoint && st.sharepoint.signed_in === false;
+  if (sp) sp.innerHTML = spOut ? `<div class="note wait" style="margin:0 0 14px"><b>Adding photos is paused.</b> SharePoint has signed Adam's Server out,
+    so new photos can't go into the photo library until Adam signs in again. He's been told. Photo Finder still works.
+    ${ME && ME.admin ? `<div style="margin-top:6px"><b>Adam:</b> <code>${SIGNIN_FIX.sharepoint.cmd}</code> at the server, then close the window.</div>` : ""}</div>` : "";
+}
 async function showSproutNote() {
   const box = $("#sproutNote");
   if (!box || !BACKEND) return;
