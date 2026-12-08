@@ -1605,10 +1605,62 @@ async function loadDay(kind, day) {
   try {
     const text = await gh(repoPath(kind === "posts" ? `${d.dir}/${day}/posts.md` : `${d.dir}/${day}.md`), { raw: "text" });
     if (d.day !== day) return;
-    if (kind === "posts") { $(d.out).innerHTML = renderPackage(text, `${d.dir}/${day}`); netSwitches($(d.out)); loadMedia($(d.out)); loadSched($(d.out)); }
-    else { $(d.out).innerHTML = renderStories(text); renderJobs(); }
+    showDayText(kind, day, text);
   } catch (e) { $(d.out).innerHTML = OFFLINE; }
 }
+function showDayText(kind, day, text) {
+  const d = DAYS[kind];
+  if (kind === "posts") { $(d.out).innerHTML = renderPackage(text, `${d.dir}/${day}`); netSwitches($(d.out)); loadMedia($(d.out)); loadSched($(d.out)); }
+  else { $(d.out).innerHTML = renderStories(text); renderJobs(); }
+}
+/* After Claude finishes something (Ask Claude, a story draft, a review, any button's job), the page that is open shows
+   the change by itself (Adam 2026-12-08: "certain changes made through Ask Claude don't show up until I refresh the
+   page"). It reloads in place: same view, same day, same scroll. If someone is in the middle of typing on that page,
+   nothing they typed is thrown away: a note offers "Show the changes" instead. */
+const PAGE_REFRESH = {
+  posts: () => refreshDay("posts"), stories: () => refreshDay("stories"),
+  yodeck: () => loadYodeck(), announce: () => loadAnnounce(), addphotos: () => loadDropJobs(), log: () => loadLog(),
+  meta: () => { if (!META_DIRTY.size && !META.saving) { META.loadedAt = 0; return loadMeta(); } },
+  short: refreshLinks, links: refreshLinks,
+};
+async function refreshLinks() { if (!BACKEND) return; await loadRegistry(); sLoaded = true; shortBox.render(); deepBox.render(); if (sView === "history") renderHistory(); }
+async function refreshDay(kind) {
+  const d = DAYS[kind];
+  if (!d.loaded || !BACKEND) return;
+  const list = await gh(repoPath(d.dir));
+  const days = list.map(x => x.name.replace(/\.md$/, "")).filter(n => /^\d{4}-\d{2}-\d{2}$/.test(n)).sort().reverse();
+  d.hasToday = days.includes(today());
+  const sel = $(d.sel), keep = sel.value;
+  sel.innerHTML = days.filter(x => x !== today()).map(x => `<option value="${x}">${dayLabel(x)}</option>`).join("");
+  if (keep && days.includes(keep)) sel.value = keep;
+  if (!d.day) return showDayView(kind);
+  if (d.day === today() && !d.hasToday) return loadDay(kind, d.day);
+  const text = await gh(repoPath(kind === "posts" ? `${d.dir}/${d.day}/posts.md` : `${d.dir}/${d.day}.md`), { raw: "text" });
+  const y = window.scrollY; showDayText(kind, d.day, text); window.scrollTo(0, y);
+}
+// Has the person typed something on this page that a reload would wipe? Only what they typed themselves counts (fields
+// the page fills in don't), and search boxes don't count. The Meta Ads page keeps its own unsaved changes, so it's left out.
+document.addEventListener("input", e => { if (!e.isTrusted) return; const s = e.target.closest("main > section"); if (s) s.dataset.typed = "1"; });
+const typingIn = sec => sec.id !== "tab-meta" && sec.dataset.typed === "1" && [...sec.querySelectorAll("textarea, input:not([type]), input[type=text], input[type=url], input[type=date], input[type=time]")]
+  .some(f => !f.closest(".hidden") && f.offsetParent && f.value !== f.defaultValue && !/search|find/i.test(f.id + " " + (f.getAttribute("aria-label") || "") + " " + (f.type || "")));
+async function refreshOpenPage() {
+  const go = PAGE_REFRESH[TAB], sec = document.getElementById("tab-" + TAB);
+  if (!go || !sec) return;
+  sec.querySelectorAll("[data-refreshnote]").forEach(n => n.remove());
+  if (typingIn(sec)) {
+    sec.insertAdjacentHTML("afterbegin", `<div class="note info" data-refreshnote style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between">
+      <span>Claude has finished. This page has changes to show, but you're typing, so it hasn't changed under you.</span>
+      <button type="button" class="btn small" data-refreshgo>Show the changes</button></div>`);
+    return;
+  }
+  try { await go(); delete sec.dataset.typed; } catch (e) { /* the page keeps what it had; a reload will show the change */ }
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-refreshgo]"); if (!b) return;
+  if (!confirm("Show Claude's changes? Anything you've typed on this page and not saved will be cleared.")) return;
+  b.closest("[data-refreshnote]").remove();
+  try { await PAGE_REFRESH[TAB](); delete document.getElementById("tab-" + TAB).dataset.typed; } catch (err) {}
+});
 
 /* ---------- Asking Claude (in Adam's account) to do work: the buttons and the chat ---------- */
 const POSTED = "Only do this once they have actually gone out. It marks them complete in Asana. Continue?";
@@ -1692,11 +1744,13 @@ function finishJob(ok, text) {
   const DONE = { posts: "Posting package ready", posts_posted: "Posts marked as posted", stories_lauren: "Stories ready for Lauren",
     stories_posting: "Stories ready to post", stories_posted: "Stories marked as posted", stories_draft: "Your story drafts are in", stories_review: "Claude has reviewed your edits", meta_plan: "Your Meta ad plan is ready", meta_asana: "Ad Request sent to Asana", chat: "Claude replied" };
   notify(ok ? (DONE[job] || "Done") : "That didn't work", text);
-  if (job === "chat") { say("claude", text, ok); DAYS.posts.loaded = DAYS.stories.loaded = false; }
+  if (job === "chat") { say("claude", text, ok); ["posts", "stories"].forEach(k => { if (TAB !== k) DAYS[k].loaded = false; }); }
   else if (job === "meta_asana") { lastResult[j.box] = { ok, text }; metaAsanaIn(reqId, ok, text); }
   else if (job === "meta_plan") { lastResult[j.box] = { ok, text: ok ? "Claude's plan is in the box below. Read it through and change anything you like." : text }; metaPlanIn(reqId, ok, text); }
-  else { lastResult[j.box] = { ok, text, next: job === "posts" ? `Next: <a href="https://app.sproutsocial.com/publishing/" target="_blank" rel="noopener">open Sprout to schedule the posts ↗</a>` : "" }; DAYS[j.kind].loaded = false; if (TAB === j.kind) loadDays(j.kind); }
+  else { lastResult[j.box] = { ok, text, next: job === "posts" ? `Next: <a href="https://app.sproutsocial.com/publishing/" target="_blank" rel="noopener">open Sprout to schedule the posts ↗</a>` : "" }; if (TAB !== j.kind) DAYS[j.kind].loaded = false; }
   renderJobs();
+  // whatever changed, the open page shows it now (meta jobs fill their own boxes)
+  if (!/^meta_/.test(job)) refreshOpenPage();
 }
 async function watchJob() {
   renderJobs();
@@ -1912,6 +1966,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-08", changes: [
+    "**Changes show up by themselves.** When Claude finishes (Ask Claude, a story draft or review, any button), the page you're on updates in place: no need to refresh. If you're in the middle of typing, it waits and offers **Show the changes** instead.",
     "**Story Maker: edit the message for Lauren.** Press **Edit** next to Copy all to change any story's words or button text, then **Save my edits**. To have Claude check them first, press **Save and ask Claude to review**: it fixes clear mistakes, shows what it changed and suggests the rest.",
     "**Short Link Maker History** now also lists the older Speakers Annex links made before History existed.",
   ] },
