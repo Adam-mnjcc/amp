@@ -521,7 +521,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
         <div class="lockhint">Untick on a shared computer. On a trusted device you stay signed in and won't need an email code for 90 days.</div>
         <button class="btn primary wide" id="signinBtn" type="submit">Sign in</button>
         <div class="locklinks"><button type="button" class="linkbtn" data-go="setup">First time here? Set your password</button>
-          <span>Forgot your password? Ask Adam to reset it.</span></div>
+          <button type="button" class="linkbtn" data-go="forgot">Forgot your password?</button></div>
       </div>
       <div data-step="code" hidden>
         <p>We've emailed a 6-digit code to <b id="codeTo"></b>. It works for 10 minutes. Check your junk folder if it isn't there in a minute.</p>
@@ -534,6 +534,12 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
         <p>Set up your AMP license. Type your work email and we'll send you a code, then you choose your password.</p>
         <input type="email" class="lockin" id="setupEmail" placeholder="Work email, e.g. name@mnjcc.org" autocomplete="username" spellcheck="false">
         <button class="btn primary wide" id="setupBtn" type="submit">Email me a code</button>
+        <div class="locklinks"><button type="button" class="linkbtn" data-go="signin">Back to sign in</button></div>
+      </div>
+      <div data-step="forgot" hidden>
+        <p>Forgot your password? Type your work email and we'll send you a code, then you choose a new password.</p>
+        <input type="email" class="lockin" id="forgotEmail" placeholder="Work email, e.g. name@mnjcc.org" autocomplete="username" spellcheck="false">
+        <button class="btn primary wide" id="forgotBtn" type="submit">Email me a code</button>
         <div class="locklinks"><button type="button" class="linkbtn" data-go="signin">Back to sign in</button></div>
       </div>
       <div data-step="password" hidden>
@@ -1005,10 +1011,12 @@ function lockStep(step, msg = "", bad = false) {
   $("#lock").classList.remove("hidden"); $("#app").classList.add("hidden");
   lockMsg(msg, bad);
   if (step === "code") { $("#codeTo").textContent = LOCK.email; $("#code").value = "";
-    document.querySelector("[data-only-setup-hide]").hidden = LOCK.purpose === "setup"; $("#trust2").checked = $("#trust").checked; }
+    document.querySelector("[data-only-setup-hide]").hidden = LOCK.purpose !== "signin"; $("#trust2").checked = $("#trust").checked; }
   if (step === "password") { $("#pwFor").textContent = LOCK.email; $("#newPass").value = ""; pwRules($("#newPass"), $("#pwRules"), LOCK.email); }
   if (step === "setup" && !$("#setupEmail").value) $("#setupEmail").value = $("#email").value;
-  const first = { signin: $("#email").value ? "#pass" : "#email", code: "#code", setup: "#setupEmail", password: "#newPass" }[step];
+  if (step === "forgot" && !$("#forgotEmail").value) $("#forgotEmail").value = $("#email").value;
+  if (step === "password") $("#pwBtn").textContent = LOCK.purpose === "reset" ? "Save new password and open AMP" : "Save password and open AMP";
+  const first = { signin: $("#email").value ? "#pass" : "#email", code: "#code", setup: "#setupEmail", forgot: "#forgotEmail", password: "#newPass" }[step];
   setTimeout(() => $(first) && $(first).focus(), 0);
 }
 function lockMsg(text, bad = false) { const m = $("#lockMsg"); m.className = bad ? "bad" : ""; m.textContent = text || ""; }
@@ -1031,7 +1039,7 @@ document.addEventListener("click", e => {
     const inp = document.getElementById(s.dataset.show), show = inp.type === "password";
     inp.type = show ? "text" : "password"; s.textContent = show ? "Hide" : "Show"; s.setAttribute("aria-pressed", show); inp.focus();
   }
-  const g = e.target.closest("#lockForm [data-go]"); if (g) { LOCK.purpose = g.dataset.go === "setup" ? "setup" : "signin"; lockStep(g.dataset.go); }
+  const g = e.target.closest("#lockForm [data-go]"); if (g) { LOCK.purpose = g.dataset.go === "setup" ? "setup" : g.dataset.go === "forgot" ? "reset" : "signin"; lockStep(g.dataset.go); }
 });
 function signedIn(res) { saveToken(res.token, res.trusted); return openAmp(); }
 async function openAmp() {
@@ -1056,6 +1064,13 @@ $("#lockForm").addEventListener("submit", async e => {
       lockMsg("Sending your code…");
       LOCK.purpose = "setup"; LOCK.email = email.toLowerCase();
       const r = await auth("/setup", { email }); LOCK.ticket = r.ticket; lockStep("code");
+    } else if (LOCK.step === "forgot") {
+      const email = $("#forgotEmail").value.trim();
+      if (!email) { lockMsg("Type your work email.", true); return; }
+      lockMsg("Sending your code…");
+      LOCK.purpose = "reset"; LOCK.email = email.toLowerCase();
+      const r = await auth("/forgot", { email }); LOCK.ticket = r.ticket;
+      lockStep("code", "If that email has an AMP license, the code is on its way.");
     } else if (LOCK.step === "code") {
       const code = $("#code").value.replace(/\D/g, "");
       if (code.length !== 6) { lockMsg("The code is 6 numbers. Check the email from AMP.", true); return; }
@@ -1069,7 +1084,7 @@ $("#lockForm").addEventListener("submit", async e => {
       await signedIn(await auth("/password", { permit: LOCK.permit, password, trust: $("#trust3").checked }));
     }
   } catch (err) {
-    if (err.status === 410 && LOCK.step === "password") { lockStep("setup", err.message, true); }
+    if (err.status === 410 && LOCK.step === "password") { lockStep(LOCK.purpose === "reset" ? "forgot" : "setup", err.message, true); }
     else lockMsg(err.message, true);
   } finally { btn.disabled = false; }
 });
@@ -1107,7 +1122,7 @@ $("#licList").addEventListener("click", async e => {
   const b = e.target.closest("[data-lic]"); if (!b) return;
   const email = b.dataset.email, act = b.dataset.lic;
   const ask = { signout: `Sign ${email} out on every device? They can sign in again with their password and a code.`,
-    reset: `Reset ${email}'s password? They're signed out everywhere and set a new password with “First time here?”.`,
+    reset: `Reset ${email}'s password? They're signed out everywhere and set a new password with “First time here?” or “Forgot your password?”.`,
     remove: `Remove ${email}'s license? They're signed out everywhere and can't sign in again unless you add them back.` }[act];
   if (!confirm(ask)) return;
   b.disabled = true;
@@ -1967,6 +1982,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-08", changes: [
+    "**Forgot your password?** On the sign-in page, press **Forgot your password?**, type your work email, enter the code AMP emails you and choose a new password. You no longer need to ask Adam.",
     "**Schedule post waits for Sprout instead of failing.** If Sprout has signed Adam's Server out, a banner says so on Posting Package. You can still press Schedule post: the post waits and is scheduled by itself today, as soon as Adam signs in again. No need to press it twice.",
     "**Stories with no link have no button text.** The button text goes on the link sticker, so a story with nothing to link to (a drop-in, an info story) now has just its copy, in the message for Lauren and when it's posted.",
     "**Changes show up by themselves.** When Claude finishes (Ask Claude, a story draft or review, any button), the page you're on updates in place: no need to refresh. If you're in the middle of typing, it waits and offers **Show the changes** instead.",
