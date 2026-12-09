@@ -155,50 +155,71 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   @media (max-width: 520px) { .brand small { display: none; } .brand { gap: 9px; } }
   .brand b { font-size: 21px; font-weight: 700; letter-spacing: 1.5px; }
   .brand small { font-size: 10.5px; color: var(--muted); letter-spacing: .8px; text-transform: uppercase; margin-top: 4px; white-space: nowrap; }
-  /* Main menu (Adam 2026-12-09): sections across the top like a normal website, the open section's pages in a row
-     underneath, and a ☰ Menu panel on narrow screens. No long drop-down list. */
-  .mainnav { display: flex; align-items: stretch; align-self: stretch; gap: 2px; margin-left: 10px; }
-  .mainnav button { position: relative; background: none; border: 0; padding: 0 13px; cursor: pointer; color: var(--muted);
-    font: inherit; font-size: 15px; font-weight: 600; white-space: nowrap; border-radius: 0; }
-  .mainnav button:hover { color: var(--text); }
-  .mainnav button::after { content: ""; position: absolute; left: 13px; right: 13px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: transparent; }
-  .mainnav button:hover::after { background: var(--line); }
-  .mainnav button.on { color: var(--text); }
-  .mainnav button.on::after { background: var(--teal); }
-  .mainnav button:focus-visible, .subnav button:focus-visible, .drawer button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-  .subnav { border-top: 1px solid var(--line); background: var(--bg); }
+  /* Main menu (Adam 2026-12-09, second pass after his feedback and a look at NN/g and Material guidance):
+     - Desktop: the sections across the top bar, each with its icon and colour; the open one is a soft pill in its colour.
+       The pages of that section are real tabs underneath (text with a coloured underline), with no label beside them
+       that could be mistaken for a button.
+     - Phone: a tab bar along the bottom (always visible, thumb reach, icon + word, 4 sections + More), like a phone app.
+       More lists every page. The open section's pages stay as tabs at the top. */
+  .mainnav { display: flex; align-items: center; gap: 4px; margin-left: 6px; }
+  .mainnav button { display: inline-flex; align-items: center; gap: 7px; background: none; border: 0; border-radius: 999px; padding: 8px 13px;
+    cursor: pointer; color: var(--muted); font: inherit; font-size: 15px; font-weight: 600; white-space: nowrap; }
+  .mainnav svg, .bnav svg { width: 18px; height: 18px; flex: none; color: var(--sc); }
+  .mainnav button:hover { color: var(--text); background: var(--chip); }
+  .mainnav button.on { color: var(--sci); background: color-mix(in srgb, var(--sc) 16%, transparent); }
+  .mainnav button:focus-visible, .subnav button:focus-visible, .drawer button:focus-visible, .bnav button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .subnav { border-top: 1px solid var(--line); background: color-mix(in srgb, var(--sc, var(--teal)) 10%, var(--card)); }
   .subnav[hidden] { display: none; }
-  .subin { max-width: 1400px; margin: 0 auto; padding: 7px 16px; display: flex; gap: 6px; align-items: center; overflow-x: auto; scrollbar-width: none; }
+  .pagehead .eyebrow { color: var(--sci, var(--accent)); }   /* each page's small title takes its section's colour */
+  .subin { max-width: 1400px; margin: 0 auto; padding: 0 16px; display: flex; gap: 4px; align-items: stretch; overflow-x: auto; scrollbar-width: none; }
   .subin::-webkit-scrollbar { display: none; }
-  .subin .sname { font-size: 11px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); margin-right: 8px; white-space: nowrap; }
-  .subin button { background: none; border: 0; border-radius: 999px; padding: 6px 14px; cursor: pointer; color: var(--muted);
-    font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; }
-  .subin button:hover { color: var(--text); background: var(--chip); }
-  .subin button.on { color: var(--accent); background: var(--accent-soft); font-weight: 600; }
-  .navtoggle { display: none; gap: 8px; order: 9; }
-  .burger { display: inline-flex; flex-direction: column; gap: 3px; width: 15px; }
-  .burger i { display: block; height: 2px; border-radius: 2px; background: currentColor; transition: transform .15s, opacity .15s; }
-  .navtoggle[aria-expanded="true"] .burger i:nth-child(1) { transform: translateY(5px) rotate(45deg); }
-  .navtoggle[aria-expanded="true"] .burger i:nth-child(2) { opacity: 0; }
-  .navtoggle[aria-expanded="true"] .burger i:nth-child(3) { transform: translateY(-5px) rotate(-45deg); }
-  .drawer { position: fixed; left: 0; right: 0; top: var(--hdr, 60px); bottom: 0; z-index: 20; overflow-y: auto; background: var(--card);
-    border-top: 1px solid var(--line); padding: 8px 16px 40px; }
+  .subin button { position: relative; background: none; border: 0; padding: 12px 14px 11px; cursor: pointer; color: var(--muted);
+    font: inherit; font-size: 14.5px; font-weight: 500; white-space: nowrap; }
+  .subin button::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; }
+  .subin button:hover { color: var(--text); }
+  .subin button:hover::after { background: var(--line); }
+  .subin button.on { color: var(--text); font-weight: 600; }
+  .subin button.on::after { background: var(--sc); }
+  /* Phone: bottom tab bar */
+  .bnav { display: none; }
+  .drawer { position: fixed; left: 0; right: 0; top: var(--hdr, 60px); bottom: var(--bnavh, 0px); z-index: 20; overflow-y: auto; background: var(--card);
+    padding: 8px 16px 24px; }
   .drawer[hidden] { display: none; }
   .drawer .dsec { padding: 10px 0; border-bottom: 1px solid var(--line); }
   .drawer .dsec:last-child { border-bottom: 0; }
-  .drawer .dname { font-size: 11px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); margin: 4px 12px 4px; }
-  .drawer button { display: block; width: 100%; background: none; border: 0; border-radius: 8px; padding: 11px 12px; text-align: left; cursor: pointer;
+  .drawer .dname { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase;
+    color: var(--sci); margin: 4px 12px 4px; }
+  .drawer .dname svg { width: 18px; height: 18px; }
+  .drawer button { display: block; width: 100%; min-height: 48px; background: none; border: 0; border-radius: 8px; padding: 12px; text-align: left; cursor: pointer;
     color: var(--text); font: inherit; font-size: 16px; font-weight: 500; }
-  .drawer button:hover { background: var(--bg); color: var(--accent); }
-  .drawer button.on { color: var(--accent); background: var(--accent-soft); font-weight: 600; }
-  @media (max-width: 1060px) { .mainnav { display: none; } .navtoggle { display: inline-flex; } }
-  @media (min-width: 1061px) { .drawer { display: none !important; } }
+  .drawer button:hover { background: var(--bg); }
+  .drawer button.on { background: color-mix(in srgb, var(--sc) 16%, transparent); font-weight: 600; box-shadow: inset 3px 0 0 var(--sc); }
+  @media (max-width: 1100px) { .brand .word, .brand .rule { display: none; } .mainnav button { padding: 8px 10px; } }
+  @media (max-width: 900px) { .mainnav svg { display: none; } .mainnav { gap: 0; } .mainnav button { padding: 8px 9px; } .hide-phone { display: none; } }
+  @media (max-width: 760px) {
+    .mainnav { display: none; }
+    header .brand .word, header .brand .rule { display: flex; }
+    .subnav.more .subin { mask-image: linear-gradient(90deg, #000 80%, transparent); -webkit-mask-image: linear-gradient(90deg, #000 80%, transparent); }
+    :root { --bnavh: calc(62px + env(safe-area-inset-bottom)); }
+    .bnav { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 11; height: var(--bnavh); padding-bottom: env(safe-area-inset-bottom);
+      background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -4px 16px rgba(0,0,0,.08); }
+    .bnav button { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: none; border: 0;
+      cursor: pointer; color: var(--muted); font: inherit; font-size: 11.5px; font-weight: 600; padding: 6px 2px; }
+    .bnav .pill { display: grid; place-items: center; width: 56px; height: 30px; border-radius: 999px; }
+    .bnav svg { width: 22px; height: 22px; color: var(--muted); }
+    .bnav button.on { color: var(--sci); }
+    .bnav button.on .pill { background: color-mix(in srgb, var(--sc) 20%, transparent); }
+    .bnav button.on svg { color: var(--sci); }
+    main { padding-bottom: calc(var(--bnavh) + 80px); }
+    body .fab { bottom: calc(var(--bnavh) + 14px); }
+  }
+  @media (min-width: 761px) { .drawer { display: none !important; } }
   .tools { display: flex; gap: 8px; align-items: center; margin-left: auto; }
   @media (max-width: 560px) { .bar { gap: 8px; padding: 0 10px; } .tools { gap: 5px; } .tools .btn.small { padding: 6px 7px; font-size: 12px; } .brand .word { display: none; } }
 
   main { max-width: 1400px; margin: 0 auto; padding: 22px 16px 70px; }
   main.wide { max-width: none; padding: 0; }
-  #photoFrame { display: block; width: 100%; height: calc(100vh - var(--hdr, 104px)); height: calc(100dvh - var(--hdr, 104px)); border: 0; }
+  #photoFrame { display: block; width: 100%; height: calc(100vh - var(--hdr, 104px) - var(--bnavh, 0px)); height: calc(100dvh - var(--hdr, 104px) - var(--bnavh, 0px)); border: 0; }
   .pagehead { margin-bottom: 18px; }
   .pagehead h2 { font-size: 28px; margin: 8px 0 6px; }
   .pagehead p { margin: 0; color: var(--muted); max-width: 720px; }
@@ -484,8 +505,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
     /* Phone header (Adam 2026-12-07: nothing may run off the screen): Help becomes "?", ☰ Menu opens the full list. */
     .hide-phone { display: none; }
     .tools { min-width: 0; flex: 1; justify-content: flex-end; }
-    .subin { padding: 6px 10px; }
-    .subin .sname { display: none; }
+    .subin { padding: 0 6px; }
   }
   /* Format colours wherever a network is picked or shown */
   .netswitch button[data-ch].on { background: var(--fc); color: var(--ft); }
@@ -595,7 +615,6 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
          Built from NAV in the script. -->
     <nav class="mainnav" id="mainNav" aria-label="Main"></nav>
     <div class="tools">
-      <button class="btn small navtoggle" id="navToggle" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="navDrawer"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span>Menu</button>
       <div class="act" style="position:relative">
         <button class="btn small" id="actBtn" type="button" hidden aria-haspopup="true" aria-expanded="false" aria-controls="actPanel"></button>
         <div id="actPanel" class="actpanel" hidden></div>
@@ -608,6 +627,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   <nav class="subnav" id="subNav" aria-label="Pages in this section" hidden><div class="subin"></div></nav>
 </header>
 <nav class="drawer" id="navDrawer" aria-label="All pages" hidden></nav>
+<nav class="bnav" id="bottomNav" aria-label="Main"></nav>
 
 <main>
   <section id="tab-home" class="hidden">
@@ -1200,44 +1220,65 @@ const PHOTO_HASH = /^#(q|dept|program|year|pg|ev|portraits)=/.test(location.hash
 
 /* ---------- tabs ---------- */
 let TAB = "home";
-// The main menu: sections across the top, the open section's pages underneath (Adam 2026-12-09).
-// A new page gets a line here; the top bar, the row underneath and the ☰ panel are all built from it.
+// The main menu: sections across the top, the open section's pages underneath, a bottom tab bar on phones (Adam 2026-12-09).
+// A new page gets a line here; the top bar, the tabs underneath, the phone bar and its More list are all built from it.
+// Each section has a brand colour (c: fills and underlines, t: the shade that reads as text) and an icon.
+Object.assign(ICON, {
+  home: '<path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/>',
+  social: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  web: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.6 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.6-3.5-8.5s1-5.9 3.5-8.5z"/>',
+  info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.1"/>',
+  more: '<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>',
+});
 const NAV = [
-  { id: "home", name: "Home", pages: [["home", "Home"]] },
-  { id: "social", name: "Social", pages: [["posts", "Posting Package"], ["stories", "Story Maker"], ["meta", "Meta Ads"]] },
-  { id: "photos", name: "Photos", pages: [["photos", "Photo Finder"], ["addphotos", "Add photos"]] },
-  { id: "web", name: "Website and links", short: "Website", pages: [["events", "Events list"], ["announce", "Website announcement"], ["links", "Deep Link Finder"], ["short", "Short Link Maker"]] },
-  { id: "screens", name: "TV screens", pages: [["yodeck", "Yodeck"]] },
-  { id: "info", name: "Info", pages: [["status", "Status"], ["notes", "What's new"], ["log", "Accountability log"], ["time", "How long things take"]] },
+  { id: "home", name: "Home", icon: "home", b: "teal", pages: [["home", "Home"]] },
+  { id: "social", name: "Social", icon: "social", b: "arts", pages: [["posts", "Posting Package"], ["stories", "Story Maker"], ["meta", "Meta Ads"]] },
+  { id: "photos", name: "Photos", icon: "photos", b: "inclusion", pages: [["photos", "Photo Finder"], ["addphotos", "Add photos"]] },
+  { id: "web", name: "Website and links", short: "Website", icon: "web", b: "jewish", pages: [["events", "Events list"], ["announce", "Website announcement"], ["links", "Deep Link Finder"], ["short", "Short Link Maker"]] },
+  { id: "screens", name: "TV screens", icon: "yodeck", b: "families", pages: [["yodeck", "Yodeck"]] },
+  { id: "info", name: "Info", icon: "info", b: "aquatics", pages: [["status", "Status"], ["notes", "What's new"], ["log", "Accountability log"], ["time", "How long things take"]] },
 ];
+const ON_BAR = ["home", "social", "photos", "web"];   // the phone's bottom bar; the rest are under More
 const secOf = tab => NAV.find(s => s.pages.some(p => p[0] === tab));
+const scol = s => `--sc:var(--b-${s.b});--sci:var(--t-${s.b})`;
 const LAST_IN = {};   // the page last open in each section, so a section opens where you left it
-$("#mainNav").innerHTML = NAV.map(s => `<button type="button" data-sec="${s.id}">${s.short || s.name}</button>`).join("");
-$("#navDrawer").innerHTML = NAV.map(s => `<div class="dsec">${s.id === "home" ? "" : `<div class="dname">${s.name}</div>`}
+$("#mainNav").innerHTML = NAV.map(s => `<button type="button" data-sec="${s.id}" style="${scol(s)}">${svg(s.icon)}${s.short || s.name}</button>`).join("");
+$("#bottomNav").innerHTML = NAV.filter(s => ON_BAR.includes(s.id)).map(s =>
+  `<button type="button" data-sec="${s.id}" style="${scol(s)}"><span class="pill">${svg(s.icon)}</span>${s.short || s.name}</button>`).join("")
+  + `<button type="button" id="navMore" style="--sc:var(--b-teal);--sci:var(--t-teal)" aria-haspopup="true" aria-expanded="false" aria-controls="navDrawer"><span class="pill">${svg("more")}</span>More</button>`;
+$("#navDrawer").innerHTML = NAV.map(s => `<div class="dsec" style="${scol(s)}"><div class="dname">${svg(s.icon)}${s.name}</div>
   ${s.pages.map(p => `<button type="button" data-tab="${p[0]}">${p[1]}</button>`).join("")}</div>`).join("");
+// On a phone the row of tabs can be wider than the screen: it fades at the right edge while there is more to scroll to.
+function subMore() { const r = $("#subNav .subin"); $("#subNav").classList.toggle("more", r.scrollLeft + r.clientWidth < r.scrollWidth - 4); }
+$("#subNav .subin").addEventListener("scroll", subMore, { passive: true });
+addEventListener("resize", subMore);
 function navDrawer(open) {
-  $("#navDrawer").hidden = !open; $("#navToggle").setAttribute("aria-expanded", open ? "true" : "false");
+  $("#navDrawer").hidden = !open; $("#navMore").setAttribute("aria-expanded", open ? "true" : "false");
+  $("#navMore").classList.toggle("on", open || !ON_BAR.includes((secOf(TAB) || {}).id));
   document.documentElement.style.overflow = open ? "hidden" : "";
 }
-$("#navToggle").addEventListener("click", e => { e.stopPropagation(); navDrawer($("#navDrawer").hidden); });
-$("#mainNav").addEventListener("click", e => {
+$("#navMore").addEventListener("click", e => { e.stopPropagation(); navDrawer($("#navDrawer").hidden); });
+document.addEventListener("click", e => {
   const b = e.target.closest("[data-sec]"); if (!b) return;
   const s = NAV.find(x => x.id === b.dataset.sec); showTab(LAST_IN[s.id] || s.pages[0][0]);
 });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#navDrawer").hidden) { navDrawer(false); $("#navToggle").focus(); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#navDrawer").hidden) { navDrawer(false); $("#navMore").focus(); } });
 function renderNav(tab) {
   const sec = secOf(tab);
   if (sec) LAST_IN[sec.id] = tab;
-  document.querySelectorAll("#mainNav [data-sec]").forEach(b => { const on = !!sec && b.dataset.sec === sec.id; b.classList.toggle("on", on); b.toggleAttribute("aria-current", on); });
-  const show = !!sec && sec.id !== "home";
+  document.querySelectorAll("[data-sec]").forEach(b => { const on = !!sec && b.dataset.sec === sec.id; b.classList.toggle("on", on); b.toggleAttribute("aria-current", on); });
+  const show = !!sec && sec.pages.length > 1;
   $("#subNav").hidden = !show;
-  if (show) $("#subNav .subin").innerHTML = `<span class="sname">${sec.name}</span>` + sec.pages.map(p =>
+  if (sec) $("#subNav").setAttribute("style", scol(sec));
+  if (show) $("#subNav .subin").innerHTML = sec.pages.map(p =>
     `<button type="button" data-tab="${p[0]}"${p[0] === tab ? ' class="on" aria-current="page"' : ""}>${p[1]}</button>`).join("");
+  document.querySelector("main").setAttribute("style", sec ? scol(sec) : "");
+  if (show) { const on = $("#subNav .on"); if (on) on.scrollIntoView({ block: "nearest", inline: "nearest" }); subMore(); }
   document.querySelectorAll("#navDrawer [data-tab]").forEach(b => { b.classList.toggle("on", b.dataset.tab === tab); b.toggleAttribute("aria-current", b.dataset.tab === tab); });
   navDrawer(false);
   setHdr();
 }
-// Header height, for the ☰ panel and the Photo Finder frame (the header is taller when a section's row shows).
+// Header height, for the More list and the Photo Finder frame (the header is taller when a section's row shows).
 function setHdr() { document.documentElement.style.setProperty("--hdr", document.querySelector("header").offsetHeight + "px"); }
 addEventListener("resize", setHdr);
 function showTab(name, hist = "push") {
@@ -2071,7 +2112,7 @@ const PATCH_NOTES = [
     "**Ask Claude makes real changes now.** Ask it to change, take off or delete a calendar event, change or complete Asana tasks, edit a Canva design or change approved copy, schedule or post a post, or put a graphic on the TV screens, and it does it. The one thing it won't do is switch on a Meta ad, because that spends money.",
     "**Events list: untick every page to take an event off the website.** It stays in the list as a draft; tick a page and press Publish to bring it back.",
     "**Events list: every registration link is checked.** Each weekday AMP takes each event's link from Asana and the newest Traction Rec export, then opens it signed out (as the public sees it) to make sure it goes to that event. Cards say “Link checked”, “Registration not open yet”, “Link problem” or “Link not available yet” (a link to a whole category). Events with nothing to sign up for, like drop-ins and member noshes, have no link and aren't flagged. Four Adult Daytime events got their own links today.",
-    "**A new menu at the top, like a normal website.** The sections sit across the top bar (Home, Social, Photos, Website, TV screens, Info) and the pages of the one you're in show in a row underneath, so switching between, say, Posting Package and Story Maker is one click. On a phone, press **☰ Menu** for the full list.",
+    "**A new menu, like a normal website.** The sections run across the top (Home, Social, Photos, Website, TV screens, Info), each with its own icon and colour, and the pages of the one you're in are tabs underneath. On a phone the sections are a bar along the bottom of the screen, like an app, and **More** lists every page.",
     "**Every page has its own web address**, so the browser's Back button works and you can bookmark or share a page (for example …/amp/#/stories).",
     "**New: Status page.** Every automation AMP runs with a green, yellow or red light, checked live: Adam's Server, Schedule post, Yodeck, the Events list, announcements, Add photos, Canva, Asana and the sign-in emails. Anything red also shows on the Home page.",
     "**Events list: changes go live by themselves.** New approved events and any tick or 1st/2nd/3rd change go on mnjcc.org straight away, no Publish needed. The 1st/2nd/3rd order now works on the calendar.",
