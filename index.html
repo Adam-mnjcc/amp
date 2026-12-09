@@ -793,7 +793,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
 
   <section id="tab-links" class="hidden">
     <div class="pagehead"><div class="eyebrow">Deep Link Finder</div><h2>Registration links for any program</h2>
-      <p>Search for a program, press the link you want, then make a short link for each place it will be used.</p></div>
+      <p>Search for a program, press the link you want, then make a short link for each place it will be used. <b>The Session link is usually the best choice.</b> Never use a single-lecture or single-date link in advertising.</p></div>
     <div class="dl">
       <div>
         <input type="search" class="field" id="q" placeholder="Search programs, courses, sessions or dates (e.g. joy of fashion, swim, Jan 17)" autocomplete="off">
@@ -1577,7 +1577,7 @@ const LEVELS = {
   Session: { tag: "Recommended", k: "ok", what: "Opens this one class or series, ready to register. This is the link to use nearly every time." },
   Course: { tag: "Wide", k: "wait", what: "Opens every session of this course, so people have to find theirs. Use it only when a post covers all of them; otherwise pick a Session link." },
   Program: { tag: "Widest", k: "wait", what: "Opens the whole program page with all its courses. Use it only for a post about the whole program; otherwise pick a Session link." },
-  Option: { tag: "Narrow", k: "wait", what: "Opens just this one date or option. Use it only when the post is about that one; otherwise pick the Session link." },
+  Option: { tag: "Never in ads", k: "bad", what: "Opens just this one date or lecture. We never use single-lecture or single-date links in advertising (Adam 2026-12-09): use the Session link above it, which is usually the best choice. From there people pick the whole series or one lecture." },
 };
 const SALESFORCE = "https://mnjcc.lightning.force.com/lightning/r/";
 function renderPanel() {
@@ -2036,6 +2036,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-09", changes: [
+    "**Deep Link Finder: the Session link is usually the best choice.** Single-lecture and single-date links are marked “Never in ads”: we don't use them in advertising.",
     "**Ask Claude makes real changes now.** Ask it to change, take off or delete a calendar event, change or complete Asana tasks, edit a Canva design or change approved copy, schedule or post a post, or put a graphic on the TV screens, and it does it. The one thing it won't do is switch on a Meta ad, because that spends money.",
     "**Events list: untick every page to take an event off the website.** It stays in the list as a draft; tick a page and press Publish to bring it back.",
     "**Events list: every registration link is checked.** Each weekday AMP takes each event's link from Asana and the newest Traction Rec export, then opens it signed out (as the public sees it) to make sure it goes to that event. Cards say “Link checked”, “Registration not open yet”, “Link problem” or “Link not available yet” (a link to a whole category). Events with nothing to sign up for, like drop-ins and member noshes, have no link and aren't flagged. Four Adult Daytime events got their own links today.",
