@@ -2036,7 +2036,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-09", changes: [
-    "**Events list: every registration link is checked.** Each weekday AMP takes each event's link from Asana and the newest Traction Rec export, then opens it signed out (as the public sees it) to make sure it goes to that event. Cards say “Link checked”, “Registration not open yet”, “Link problem” or “Link not available yet” (a link to a whole category). Four Adult Daytime events got their own links today.",
+    "**Events list: every registration link is checked.** Each weekday AMP takes each event's link from Asana and the newest Traction Rec export, then opens it signed out (as the public sees it) to make sure it goes to that event. Cards say “Link checked”, “Registration not open yet”, “Link problem” or “Link not available yet” (a link to a whole category). Events with nothing to sign up for, like drop-ins and member noshes, have no link and aren't flagged. Four Adult Daytime events got their own links today.",
     "**Two menus at the top: Tools and Info.** Tools is grouped by kind of work (Social, Photos, Website and links, Screens). Info has Status, What's new, the Accountability log and How long things take. The menu you're in is highlighted.",
     "**New: Status page.** Every automation AMP runs with a green, yellow or red light, checked live: Adam's Server, Schedule post, Yodeck, the Events list, announcements, Add photos, Canva, Asana and the sign-in emails. Anything red also shows on the Home page.",
     "**Events list: changes go live by themselves.** New approved events and any tick or 1st/2nd/3rd change go on mnjcc.org straight away, no Publish needed. The 1st/2nd/3rd order now works on the calendar.",
@@ -2593,26 +2593,29 @@ async function loadEvents() {
 function evFallbackLinks(items) {
   const names = {}, out = new Set();
   for (const e of items) if (/[?&]program=/.test(e.link || "")) (names[e.link] = names[e.link] || new Set()).add((e.name || "").toLowerCase().replace(/[^a-z]/g, ""));
-  for (const e of items) {
-    const l = e.link || "";
-    if ((names[l] && names[l].size > 1) || (/^https?:\/\/(www\.)?mnjcc\.org\/[^?#]*$/i.test(l) && !/\/(blackfriday|myjapp)/i.test(l))) out.add(e.id);
-  }
+  for (const e of items) if (names[e.link] && names[e.link].size > 1) out.add(e.id);
   return out;
 }
+// No link, or a plain mnjcc.org page, is fine: drop-ins and member noshes have nothing to sign up for (Adam 2026-12-09:
+// "don't flag a link as missing if there is no link"). Same rule in tools/event_links.py and docs/website-events.md.
+const evInfoPage = l => /^https?:\/\/(www\.)?mnjcc\.org\//i.test(l || "");
 /* The link check (tools/event_links.py, Adam 2026-12-09): each registration link opened signed out, like incognito.
    Its answer counts only while the link is still the one it checked; otherwise the category rule above decides. */
 function evLinkState(e) {
   const c = EV.links[e.id];
+  if (!e.link) return "none";
   if (c && c.link === e.link) return c.status;
-  return !e.link ? "none" : (EV.fallback || new Set()).has(e.id) ? "category" : "unchecked";
+  return (EV.fallback || new Set()).has(e.id) ? "category" : evInfoPage(e.link) ? "info" : "unchecked";
 }
 function evLinkHtml(e) {
   const st = evLinkState(e), c = EV.links[e.id] || {}, reg = `<a href="${esc(e.link)}" target="_blank" rel="noopener">Registration ↗</a>`;
   if (st === "ok") return ` · ${reg} <span class="badge ok" title="Opened signed out ${esc(new Date(c.checked).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" }))}: ${esc(c.why)}">Link checked</span>`;
+  if (st === "none") return "";
+  if (st === "info") return ` · <a href="${esc(e.link)}" target="_blank" rel="noopener">More info ↗</a>`;
   if (st === "unchecked") return ` · ${reg}`;
   if (st === "closed") return ` · ${reg} <span class="badge wait" title="${esc(c.why)}">Registration not open yet</span>`;
   if (st === "wrong" || st === "broken") return ` · ${reg} <span class="badge bad" title="${esc(c.why)}">Link problem: ${esc(c.why)}</span>`;
-  return ` · <span class="badge wait" title="${esc(e.link ? "The link goes to a whole category, not this event: " + e.link : "No registration link")}">Link not available yet</span>`;
+  return ` · <span class="badge wait" title="${esc("The link goes to a whole category, not this event: " + e.link)}">Link not available yet</span>`;
 }
 function renderEvents(chk) {
   const today = torontoDay(Date.now()), byDay = {};
@@ -2633,10 +2636,10 @@ function renderEvents(chk) {
         ${waiting.map(w => `<div class="approverow"><span><b>${esc(w.name)}</b>${w.event_date ? " · " + fmtDay(w.event_date) : ""}<br><span class="meta">${esc(w.why || "")}</span></span>${w.asana ? `<a class="btn small quiet" href="${esc(w.asana)}" target="_blank" rel="noopener">Asana ↗</a>` : ""}</div>`).join("")}</details>` : ""}
     </div>`;
   }
-  const noLink = EV.items.filter(e => ["category", "none"].includes(evLinkState(e)));
+  const noLink = EV.items.filter(e => evLinkState(e) === "category");
   const bad = EV.items.filter(e => ["wrong", "broken"].includes(evLinkState(e)));
   if (bad.length) out += `<div class="note bad"><b>${bad.length} registration link${bad.length > 1 ? "s go" : " goes"} to the wrong page or doesn't open</b> (marked “Link problem”): ${bad.map(e => esc(e.name)).join(", ")}. Put the right link in Webflow, or ask Claude.</div>`;
-  if (noLink.length) out += `<div class="note wait"><b>${noLink.length} event${noLink.length > 1 ? "s have" : " has"} no registration link of ${noLink.length > 1 ? "their" : "its"} own yet</b> (marked “Link not available yet”). Their link goes to a whole category in Traction Rec, not the event. Each will get its own entry in Traction Rec; add the link then.</div>`;
+  if (noLink.length) out += `<div class="note wait"><b>${noLink.length} event${noLink.length > 1 ? "s have" : " has"} no registration link of ${noLink.length > 1 ? "their" : "its"} own yet</b> (marked “Link not available yet”). Their link goes to a whole category in Traction Rec, not the event. AMP puts in each one's own link once it's in Traction Rec. Events with nothing to sign up for (drop-ins, member noshes) don't need a link and aren't flagged.</div>`;
   if (drafts.length) out += `<div class="note info"><b>${drafts.length} draft${drafts.length > 1 ? "s" : ""} not on the website yet.</b> Check each one and press Publish.</div>`;
   if (clashes.length) out += `<div class="note wait"><b>${clashes.length} day${clashes.length > 1 ? "s have" : " has"} more than one event:</b> ${clashes.slice(0, 6).map(([d]) => fmtDay(d)).join(", ")}${clashes.length > 6 ? "…" : ""}. Pick which shows first with the “Order on its day” menu on each one.</div>`;
   let month = "";
