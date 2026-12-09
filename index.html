@@ -862,7 +862,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   </section>
   <section id="tab-events" class="hidden">
     <div class="pagehead"><div class="eyebrow">Events list</div><h2>What's on the website calendar</h2>
-      <p>Every event on the mnjcc.org calendar and the pages it shows on. AMP checks Asana every weekday at 9 am and adds new events with approved social copy and graphics as drafts. You check each one and press Publish.</p></div>
+      <p>Every event on the mnjcc.org calendar and the pages it shows on. AMP checks Asana every weekday at 9 am and puts new events with approved social copy and graphics straight onto the website calendar.</p></div>
     <div class="daybar">
       <button class="btn primary" id="evCheck">Check for new events</button>
       <button class="btn" id="evRefresh">Refresh list</button>
@@ -947,7 +947,7 @@ const APPS = [
   { id: "links", name: "Deep Link Finder", c: "var(--b-jewish)", t: "var(--t-jewish)", text: "Find the registration link for any program, course or session, and make a short link for each place you'll use it." },
   { id: "short", name: "Short Link Maker", c: "var(--b-aquatics)", t: "var(--t-aquatics)", text: "Turn any web address into short mnjcc.s.gy links that show whether people came from Instagram, Facebook, Yodeck or a flyer." },
   { id: "announce", name: "Website announcement", c: "var(--b-teal)", t: "var(--t-teal)", text: "Put a notice in the bar at the top of mnjcc.org, like a closure or an early close. Claude makes it short and on-brand, and it comes down by itself on the end date." },
-  { id: "events", name: "Events list", c: "var(--b-jewish)", t: "var(--t-jewish)", text: "Every event on the mnjcc.org calendar and the pages it shows on. AMP adds new approved events as drafts every weekday; you publish them and pick which goes first on a busy day." },
+  { id: "events", name: "Events list", c: "var(--b-jewish)", t: "var(--t-jewish)", text: "Every event on the mnjcc.org calendar and the pages it shows on. AMP puts new approved events on the calendar every weekday; you tick pages and pick which goes first on a busy day." },
   { id: "yodeck", name: "Yodeck", c: "var(--b-fitness)", t: "var(--t-fitness)", text: "What's on the TV screens and when each graphic comes down. Put a new graphic up, or find approved ones that aren't up yet." },
   { id: "meta", name: "Meta Ads", c: "var(--b-arts)", t: "var(--t-arts)", text: "Set up a Facebook and Instagram ad the MNjcc way: a short brief, a plan from Claude, then nine steps in Ads Manager. Every campaign is saved for the team." },
   { id: "chat", name: "Ask Claude", c: "var(--b-teal)", t: "var(--t-teal)", text: "A chat window on every page. Ask anything about our marketing or how AMP works: fix a story, find something in Asana or Canva, get caption ideas." },
@@ -2022,7 +2022,8 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 const PATCH_NOTES = [
   { date: "2026-12-09", changes: [
     "**New: Status page.** Every automation AMP runs with a green, yellow or red light, checked live: Adam's Server, Schedule post, Yodeck, the Events list, announcements, Add photos, Canva, Asana and the sign-in emails. Anything red also shows on the Home page.",
-    "**New: Events list.** A page with every event on the mnjcc.org calendar and the pages each one shows on. Every weekday at 9 am AMP adds new events whose social copy and graphic are approved in Asana as drafts; you check them and press Publish. Tick the pages each event shows on, and pick 1st, 2nd or 3rd when two events fall on the same day. \"Check for new events\" and \"Refresh list\" do it now.",
+    "**Events list: changes go live by themselves.** New approved events and any tick or 1st/2nd/3rd change go on mnjcc.org straight away, no Publish needed. The 1st/2nd/3rd order now works on the calendar.",
+    "**New: Events list.** A page with every event on the mnjcc.org calendar and the pages each one shows on. Every weekday at 9 am AMP puts new events whose social copy and graphic are approved in Asana straight onto the website calendar. Tick the pages each event shows on, and pick 1st, 2nd or 3rd when two events fall on the same day. \"Check for new events\" and \"Refresh list\" do it now.",
     "**Yodeck graphics from Canva no longer get stuck on sharing.** When Canva refuses a designer's link, AMP now opens the link itself and tries again, so nobody has to open it first. If Canva ever signs Adam's Server out, a note on the Yodeck page says so.",
     "**Yodeck lists update by themselves.** After a graphic goes up, the list of what's on the screens refreshes and the graphic leaves \"Approved but not on the screens\" without anyone pressing Refresh. The page also warns if the three lobby screens ever stop playing loops of the same length.",
     "**Missing Yodecks: approved in a comment counts.** If the Yodeck is approved in a comment on its Graphics Request but the other graphics aren't done yet, \"Look for missing Yodecks\" now finds it too. Its note says who approved it.",
@@ -2581,14 +2582,13 @@ function renderEvents(chk) {
   if (chk) {
     const waiting = (chk.waiting || []).filter(w => !w.event_date || w.event_date >= today);
     out += `<div class="card pad"><h3 style="margin-top:0">Last check of Asana</h3><p class="meta" style="margin-top:-6px">${new Date(chk.updated).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" })}${chk.message ? " · " + esc(chk.message) : ""}</p>
-      ${(chk.added || []).length ? `<p style="margin:8px 0 4px"><b>Added as drafts</b></p>${chk.added.map(a => `<div class="approverow"><span>${esc(a.name)}${a.asana ? ` · <a href="${esc(a.asana)}" target="_blank" rel="noopener">Asana ↗</a>` : ""}</span></div>`).join("")}` : ""}
+      ${(chk.added || []).length ? `<p style="margin:8px 0 4px"><b>Added to the website</b></p>${chk.added.map(a => `<div class="approverow"><span>${esc(a.name)}${a.asana ? ` · <a href="${esc(a.asana)}" target="_blank" rel="noopener">Asana ↗</a>` : ""}</span></div>`).join("")}` : ""}
       ${waiting.length ? `<details style="margin-top:8px"><summary><b>Waiting for approval (${waiting.length})</b> <span class="meta">not added yet: copy or graphics not approved in Asana</span></summary>
         ${waiting.map(w => `<div class="approverow"><span><b>${esc(w.name)}</b>${w.event_date ? " · " + fmtDay(w.event_date) : ""}<br><span class="meta">${esc(w.why || "")}</span></span>${w.asana ? `<a class="btn small quiet" href="${esc(w.asana)}" target="_blank" rel="noopener">Asana ↗</a>` : ""}</div>`).join("")}</details>` : ""}
     </div>`;
   }
   if (drafts.length) out += `<div class="note info"><b>${drafts.length} draft${drafts.length > 1 ? "s" : ""} not on the website yet.</b> Check each one and press Publish.</div>`;
   if (clashes.length) out += `<div class="note wait"><b>${clashes.length} day${clashes.length > 1 ? "s have" : " has"} more than one event:</b> ${clashes.slice(0, 6).map(([d]) => fmtDay(d)).join(", ")}${clashes.length > 6 ? "…" : ""}. Pick which shows first with the “Order on its day” menu on each one.</div>`;
-  if (ME && ME.admin) out += `<div class="note info" style="font-size:13px"><b>Adam:</b> the 1st/2nd/3rd order needs the calendar's list in Webflow sorted by Index first (one-time setting, docs/website-events.md). Until then the order is saved but the calendar still lists same-day events by start time.</div>`;
   let month = "";
   for (const e of EV.items) {
     const m = e.start ? new Date(e.start).toLocaleDateString("en-CA", { month: "long", year: "numeric", timeZone: "America/Toronto" }) : "No date";
@@ -2739,7 +2739,7 @@ function statusItems(st) {
   j = queueSays("events", "event checks");
   if (!j && st.webflow && !st.webflow.ok) j = ["bad", "Webflow isn't taking AMP's key, so the Events list can't read or change the website calendar."];
   if (!j && weekdayAfter(9, 40) && !ranToday((b.checks || {}).events)) j = ["warn", "Today's 9 am check for new events hasn't run yet."];
-  add("Events list (website calendar)", "Adds approved events to the mnjcc.org calendar as drafts every weekday at 9 am.", j ? j[0] : "ok", j ? j[1] : `Working. Last check ${ago(mins((b.checks || {}).events))}.`, j ? "tail ~/AMP/watcher.log" : "");
+  add("Events list (website calendar)", "Puts approved events on the mnjcc.org calendar every weekday at 9 am.", j ? j[0] : "ok", j ? j[1] : `Working. Last check ${ago(mins((b.checks || {}).events))}.`, j ? "tail ~/AMP/watcher.log" : "");
   // 6. Website announcements and Webflow
   const tickAge = mins((st.tick || {}).at);
   if (st.webflow && !st.webflow.ok) add("Website announcement", "The bar at the top of mnjcc.org; goes up and comes down by itself.", "bad", "Webflow isn't taking AMP's key, so notices can't go up or come down.", "Check secrets/webflow_token.txt, then python tools/auth_setup.py deploy");
@@ -4730,10 +4730,10 @@ const HELP = {
     ["Red", "Something people rely on has stopped and won't fix itself. Red ones also show on the Home page. Adam is told; you don't need to do anything."] ],
     tip: "It checks again every minute while the page is open. Adam's Server reports in every 5 minutes." },
   events: { title: "Events list", lead: "Every event on the mnjcc.org calendar, and where it shows.", steps: [
-    ["New events come in by themselves", "Every weekday at 9 am AMP reads Asana. An event whose social copy and social graphic are both approved (marked complete, or approved in a comment) goes into Webflow as a draft, with its graphic, dates, card text and registration link. “Check for new events” does the same now."],
+    ["New events come in by themselves", "Every weekday at 9 am AMP reads Asana. An event whose social copy and social graphic are both approved (marked complete, or approved in a comment) goes onto the website calendar straight away, with its graphic, dates, card text and registration link. “Check for new events” does the same now."],
     ["Tick the pages", "Each event shows on the Home calendar and any other page you tick: Al Green Theatre, Adult Daytime, The Speakers Annex, LGBTQ+ at the J. AMP ticks them from Asana; change them here. A change to a live event goes on the website straight away."],
     ["Pick the order on busy days", "When two or more events fall on the same day, each gets an “Order on its day” menu: pick 1st, 2nd or 3rd."],
-    ["Press Publish", "Check the draft (dates, times, link, text), tick the box and type your name. It goes on the website calendar straight away."] ],
+    ["Publish (drafts only)", "Only for a draft someone made by hand in Webflow: check it, tick the box and type your name."] ],
     tip: "“Refresh list” reads the calendar from Webflow again. Events still waiting for approval are listed under the last check, with a link to Asana." },
   announce: { title: "Website announcement", lead: "A short notice in the bar at the top of every page of mnjcc.org.", steps: [
     ["Write what people need to know", "In your own words: what's affected, what happens and when. Claude tidies it up."],
