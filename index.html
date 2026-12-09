@@ -2036,6 +2036,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-09", changes: [
+    "**Events list: \"Link not available yet\".** Events whose link goes to a whole category in Traction Rec (most Adult Daytime events for now) say so instead of showing Registration. AMP won't add an event to the calendar until it has its own link.",
     "**Two menus at the top: Tools and Info.** Tools is grouped by kind of work (Social, Photos, Website and links, Screens). Info has Status, What's new, the Accountability log and How long things take. The menu you're in is highlighted.",
     "**New: Status page.** Every automation AMP runs with a green, yellow or red light, checked live: Adam's Server, Schedule post, Yodeck, the Events list, announcements, Add photos, Canva, Asana and the sign-in emails. Anything red also shows on the Home page.",
     "**Events list: changes go live by themselves.** New approved events and any tick or 1st/2nd/3rd change go on mnjcc.org straight away, no Publish needed. The 1st/2nd/3rd order now works on the calendar.",
@@ -2585,8 +2586,22 @@ async function loadEvents() {
   renderEvents(chk);
   showEventJobs();
 }
+/* A registration link that isn't the event's own (Adam 2026-12-09: "mention link is not available for ones that don't
+   link to an individual program or traction rec page that actually has each individual session"): a Traction Rec
+   ?program= link shared by events with different names (a whole category, e.g. Adult Daytime), or a bare mnjcc.org
+   section page with no #part. Those cards say "Link not available yet" instead of Registration. */
+function evFallbackLinks(items) {
+  const names = {}, out = new Set();
+  for (const e of items) if (/[?&]program=/.test(e.link || "")) (names[e.link] = names[e.link] || new Set()).add((e.name || "").toLowerCase().replace(/[^a-z]/g, ""));
+  for (const e of items) {
+    const l = e.link || "";
+    if ((names[l] && names[l].size > 1) || (/^https?:\/\/(www\.)?mnjcc\.org\/[^?#]*$/i.test(l) && !/\/(blackfriday|myjapp)/i.test(l))) out.add(e.id);
+  }
+  return out;
+}
 function renderEvents(chk) {
   const today = torontoDay(Date.now()), byDay = {};
+  EV.fallback = evFallbackLinks(EV.items);
   for (const e of EV.items) for (const d of evDays(e)) if (d >= today) (byDay[d] = byDay[d] || []).push(e);
   const clashes = Object.entries(byDay).filter(([, l]) => l.length > 1).sort(([a], [b]) => a.localeCompare(b));
   const clashOf = {};
@@ -2603,6 +2618,8 @@ function renderEvents(chk) {
         ${waiting.map(w => `<div class="approverow"><span><b>${esc(w.name)}</b>${w.event_date ? " · " + fmtDay(w.event_date) : ""}<br><span class="meta">${esc(w.why || "")}</span></span>${w.asana ? `<a class="btn small quiet" href="${esc(w.asana)}" target="_blank" rel="noopener">Asana ↗</a>` : ""}</div>`).join("")}</details>` : ""}
     </div>`;
   }
+  const noLink = EV.items.filter(e => EV.fallback.has(e.id) && (e.end || e.start || "") >= today);
+  if (noLink.length) out += `<div class="note wait"><b>${noLink.length} event${noLink.length > 1 ? "s have" : " has"} no registration link of ${noLink.length > 1 ? "their" : "its"} own yet</b> (marked “Link not available yet”). Their link goes to a whole category in Traction Rec, not the event. Each will get its own entry in Traction Rec; add the link then.</div>`;
   if (drafts.length) out += `<div class="note info"><b>${drafts.length} draft${drafts.length > 1 ? "s" : ""} not on the website yet.</b> Check each one and press Publish.</div>`;
   if (clashes.length) out += `<div class="note wait"><b>${clashes.length} day${clashes.length > 1 ? "s have" : " has"} more than one event:</b> ${clashes.slice(0, 6).map(([d]) => fmtDay(d)).join(", ")}${clashes.length > 6 ? "…" : ""}. Pick which shows first with the “Order on its day” menu on each one.</div>`;
   let month = "";
@@ -2624,7 +2641,7 @@ function evCard(e, clashDays) {
     ${e.image ? `<img src="${esc(e.image)}" alt="" loading="lazy" style="width:72px;height:90px;object-fit:cover;border-radius:6px;flex:none">` : ""}
     <div style="flex:1;min-width:220px">
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;justify-content:space-between"><b>${esc(e.name)}</b>${status}</div>
-      <div class="meta" style="margin:2px 0 6px">${esc(e.when || fmtDay(evDayOf(e.start)))}${e.soldOut ? " · Sold out" : ""}${e.link ? ` · <a href="${esc(e.link)}" target="_blank" rel="noopener">Registration ↗</a>` : ""}${amp && amp.asana ? ` · Added by AMP from <a href="${esc(amp.asana)}" target="_blank" rel="noopener">Asana ↗</a>` : ""}</div>
+      <div class="meta" style="margin:2px 0 6px">${esc(e.when || fmtDay(evDayOf(e.start)))}${e.soldOut ? " · Sold out" : ""}${e.link && !(EV.fallback || new Set()).has(e.id) ? ` · <a href="${esc(e.link)}" target="_blank" rel="noopener">Registration ↗</a>` : ` · <span class="badge wait" title="${esc(e.link ? "The link goes to a whole category, not this event: " + e.link : "No registration link")}">Link not available yet</span>`}${amp && amp.asana ? ` · Added by AMP from <a href="${esc(amp.asana)}" target="_blank" rel="noopener">Asana ↗</a>` : ""}</div>
       <div style="display:flex;gap:4px 14px;flex-wrap:wrap" role="group" aria-label="Pages it shows on">${EV_PAGES.map(([k, t]) => `<label style="display:flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" data-evpage="${k}"${e.pages[k] ? " checked" : ""}> ${t}</label>`).join("")}</div>
       ${pr ? `<div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:8px">${pr}</div>` : ""}
       ${e.changes && e.changes.length ? `<div class="meta" style="margin-top:6px">Last change: ${esc(e.changes[e.changes.length - 1].what)} by ${esc(e.changes[e.changes.length - 1].by)}, ${new Date(e.changes[e.changes.length - 1].at).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" })}</div>` : ""}
