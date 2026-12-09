@@ -573,6 +573,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
       <button data-tab="links">Deep Link Finder</button>
       <button data-tab="short">Short Link Maker</button>
       <button data-tab="announce">Website announcement</button>
+      <button data-tab="events">Events list</button>
       <button data-tab="yodeck">Yodeck</button>
       <button data-tab="meta">Meta Ads</button>
       <button data-tab="log">Accountability log</button>
@@ -841,6 +842,18 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
       </div>
     </form>
   </section>
+
+  <section id="tab-events" class="hidden">
+    <div class="pagehead"><div class="eyebrow">Events list</div><h2>What's on the website calendar</h2>
+      <p>Every event on the mnjcc.org calendar and the pages it shows on. AMP checks Asana every weekday at 9 am and adds new events with approved social copy and graphics as drafts. You check each one and press Publish.</p></div>
+    <div class="daybar">
+      <button class="btn primary" id="evCheck">Check for new events</button>
+      <button class="btn" id="evRefresh">Refresh list</button>
+      <a class="btn quiet" href="https://www.mnjcc.org/" target="_blank" rel="noopener">Open mnjcc.org ↗</a>
+      <span class="meta" id="evMeta" aria-live="polite"></span></div>
+    <div class="jobbox" id="evJob"></div>
+    <div id="evDoc"><div class="empty">Loading…</div></div>
+  </section>
 </main>
 <dialog class="ack" id="ackDlg" aria-labelledby="ackTitle">
   <form method="dialog">
@@ -905,6 +918,7 @@ const ICON = {
   yodeck: '<rect x="3" y="5" width="18" height="11" rx="1.5"/><path d="M9 20h6M12 16v4"/>',
   meta: '<path d="M4 10v4h3l6 4V6l-6 4z"/><path d="M16.5 9.5a3.5 3.5 0 0 1 0 5M19 7a7 7 0 0 1 0 10"/>',
   announce: '<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15 9h6M15 12h6M15 15h4"/>',
+  events: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/>',
   short: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
 };
 const svg = k => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
@@ -916,6 +930,7 @@ const APPS = [
   { id: "links", name: "Deep Link Finder", c: "var(--b-jewish)", t: "var(--t-jewish)", text: "Find the registration link for any program, course or session, and make a short link for each place you'll use it." },
   { id: "short", name: "Short Link Maker", c: "var(--b-aquatics)", t: "var(--t-aquatics)", text: "Turn any web address into short mnjcc.s.gy links that show whether people came from Instagram, Facebook, Yodeck or a flyer." },
   { id: "announce", name: "Website announcement", c: "var(--b-teal)", t: "var(--t-teal)", text: "Put a notice in the bar at the top of mnjcc.org, like a closure or an early close. Claude makes it short and on-brand, and it comes down by itself on the end date." },
+  { id: "events", name: "Events list", c: "var(--b-jewish)", t: "var(--t-jewish)", text: "Every event on the mnjcc.org calendar and the pages it shows on. AMP adds new approved events as drafts every weekday; you publish them and pick which goes first on a busy day." },
   { id: "yodeck", name: "Yodeck", c: "var(--b-fitness)", t: "var(--t-fitness)", text: "What's on the TV screens and when each graphic comes down. Put a new graphic up, or find approved ones that aren't up yet." },
   { id: "meta", name: "Meta Ads", c: "var(--b-arts)", t: "var(--t-arts)", text: "Set up a Facebook and Instagram ad the MNjcc way: a short brief, a plan from Claude, then nine steps in Ads Manager. Every campaign is saved for the team." },
   { id: "chat", name: "Ask Claude", c: "var(--b-teal)", t: "var(--t-teal)", text: "A chat window on every page. Ask anything about our marketing or how AMP works: fix a story, find something in Asana or Canva, get caption ideas." },
@@ -1180,6 +1195,7 @@ function showTab(name) {
   if (name === "yodeck") showSigninNotes();
   if (name === "meta") loadMeta();
   if (name === "announce") loadAnnounce();
+  if (name === "events") loadEvents();
   if (name === "addphotos") loadDropJobs();
   if (name === "addphotos") showSigninNotes();
   if (name === "notes") $("#notesDoc").innerHTML = PATCH_NOTES.map(n => `<div class="card" style="padding:16px 20px;margin:12px 0">
@@ -1986,6 +2002,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-09", changes: [
+    "**New: Events list.** A page with every event on the mnjcc.org calendar and the pages each one shows on. Every weekday at 9 am AMP adds new events whose social copy and graphic are approved in Asana as drafts; you check them and press Publish. Tick the pages each event shows on, and pick 1st, 2nd or 3rd when two events fall on the same day. \"Check for new events\" and \"Refresh list\" do it now.",
     "**Yodeck graphics from Canva no longer get stuck on sharing.** When Canva refuses a designer's link, AMP now opens the link itself and tries again, so nobody has to open it first. If Canva ever signs Adam's Server out, a note on the Yodeck page says so.",
     "**Yodeck lists update by themselves.** After a graphic goes up, the list of what's on the screens refreshes and the graphic leaves \"Approved but not on the screens\" without anyone pressing Refresh. The page also warns if the three lobby screens ever stop playing loops of the same length.",
     "**Missing Yodecks: approved in a comment counts.** If the Yodeck is approved in a comment on its Graphics Request but the other graphics aren't done yet, \"Look for missing Yodecks\" now finds it too. Its note says who approved it.",
@@ -2500,6 +2517,157 @@ $("#annPush").addEventListener("click", async () => {
     loadAnnounce();
   } catch (err) { say.textContent = err.message; $("#annPush").disabled = false; }
 });
+/* ---------- Events list: the website calendar (Adam 2026-12-09, docs/website-events.md) ----------
+   The list comes live from Webflow through the sign-in service (/events/list); ticks, same-day order and Publish go
+   the same way and change only that one event. "Check for new events" asks Adam's Server to read Asana and add new
+   approved events as drafts (data/events-queue/, tools/worker-prompt.md "Events"); it does that by itself every
+   weekday at 9 am too. */
+const EV_PAGES = [["home", "Home calendar"], ["al-green-theatre", "Al Green Theatre"], ["adult-daytime", "Adult Daytime"],
+  ["the-speakers-annex", "The Speakers Annex"], ["lgbtq-at-the-j", "LGBTQ+ at the J"]];
+let EV = { items: [], src: {} }, evTimer;
+const evDayOf = iso => iso ? torontoDay(iso) : "";
+function evDays(e) {                        // the days an event is on the calendar: every day up to two weeks, else its first
+  const a = evDayOf(e.start), b = evDayOf(e.end) || a, out = [];
+  if (!a) return out;
+  const span = (Date.parse(b + "T12:00") - Date.parse(a + "T12:00")) / 864e5;
+  if (span > 14 || span < 0) return [a];
+  for (let d = new Date(a + "T12:00"); d.toLocaleDateString("en-CA") <= b; d.setDate(d.getDate() + 1)) out.push(d.toLocaleDateString("en-CA"));
+  return out;
+}
+async function loadEvents() {
+  if (!BACKEND) { $("#evDoc").innerHTML = OFFLINE; return; }
+  $("#evMeta").textContent = "Loading from Webflow…";
+  const [r, chk, src] = await Promise.all([auth("/events/list").catch(err => ({ error: err.message })),
+    readJSON("data/events-check.json"), readJSON("data/events-sources.json")]);
+  if (r.error) { $("#evMeta").textContent = ""; $("#evDoc").innerHTML = `<div class="note bad">${esc(r.error)}</div>`; return; }
+  if (!r.webflow) { $("#evMeta").textContent = ""; $("#evDoc").innerHTML = `<div class="note bad">AMP isn't connected to Webflow yet, so the calendar can't be shown. Ask Adam.</div>`; return; }
+  const today = torontoDay(Date.now());
+  EV = { items: r.items.filter(e => (evDayOf(e.end) || evDayOf(e.start)) >= today).sort((a, b) => (a.start || "").localeCompare(b.start || "") || a.name.localeCompare(b.name)),
+    src: (src && src.items) || {} };
+  $("#evMeta").textContent = `Updated ${new Date().toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit" })} · ${EV.items.length} upcoming`;
+  renderEvents(chk);
+  showEventJobs();
+}
+function renderEvents(chk) {
+  const today = torontoDay(Date.now()), byDay = {};
+  for (const e of EV.items) for (const d of evDays(e)) if (d >= today) (byDay[d] = byDay[d] || []).push(e);
+  const clashes = Object.entries(byDay).filter(([, l]) => l.length > 1).sort(([a], [b]) => a.localeCompare(b));
+  const clashOf = {};
+  for (const [d, l] of clashes) for (const e of l) (clashOf[e.id] = clashOf[e.id] || []).push(d);
+  const stale = chk && torontoDay(chk.updated) < today;
+  const drafts = EV.items.filter(e => e.draft);
+  let out = "";
+  if (!chk || stale) out += `<div class="note wait">Asana hasn't been checked for new events yet today. AMP checks every weekday at 9 am while Adam's Server is on. Press “Check for new events” to check now.</div>`;
+  if (chk) {
+    const waiting = (chk.waiting || []).filter(w => !w.event_date || w.event_date >= today);
+    out += `<div class="card pad"><h3 style="margin-top:0">Last check of Asana</h3><p class="meta" style="margin-top:-6px">${new Date(chk.updated).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" })}${chk.message ? " · " + esc(chk.message) : ""}</p>
+      ${(chk.added || []).length ? `<p style="margin:8px 0 4px"><b>Added as drafts</b></p>${chk.added.map(a => `<div class="approverow"><span>${esc(a.name)}${a.asana ? ` · <a href="${esc(a.asana)}" target="_blank" rel="noopener">Asana ↗</a>` : ""}</span></div>`).join("")}` : ""}
+      ${waiting.length ? `<details style="margin-top:8px"><summary><b>Waiting for approval (${waiting.length})</b> <span class="meta">not added yet: copy or graphics not approved in Asana</span></summary>
+        ${waiting.map(w => `<div class="approverow"><span><b>${esc(w.name)}</b>${w.event_date ? " · " + fmtDay(w.event_date) : ""}<br><span class="meta">${esc(w.why || "")}</span></span>${w.asana ? `<a class="btn small quiet" href="${esc(w.asana)}" target="_blank" rel="noopener">Asana ↗</a>` : ""}</div>`).join("")}</details>` : ""}
+    </div>`;
+  }
+  if (drafts.length) out += `<div class="note info"><b>${drafts.length} draft${drafts.length > 1 ? "s" : ""} not on the website yet.</b> Check each one and press Publish.</div>`;
+  if (clashes.length) out += `<div class="note wait"><b>${clashes.length} day${clashes.length > 1 ? "s have" : " has"} more than one event:</b> ${clashes.slice(0, 6).map(([d]) => fmtDay(d)).join(", ")}${clashes.length > 6 ? "…" : ""}. Pick which shows first with the “Order on its day” menu on each one.</div>`;
+  if (ME && ME.admin) out += `<div class="note info" style="font-size:13px"><b>Adam:</b> the 1st/2nd/3rd order needs the calendar's list in Webflow sorted by Index first (one-time setting, docs/website-events.md). Until then the order is saved but the calendar still lists same-day events by start time.</div>`;
+  let month = "";
+  for (const e of EV.items) {
+    const m = e.start ? new Date(e.start).toLocaleDateString("en-CA", { month: "long", year: "numeric", timeZone: "America/Toronto" }) : "No date";
+    if (m !== month) { month = m; out += `<h3 style="margin:18px 0 6px">${esc(m)}</h3>`; }
+    out += evCard(e, clashOf[e.id] || []);
+  }
+  if (!EV.items.length) out += `<div class="empty">No upcoming events on the calendar.</div>`;
+  $("#evDoc").innerHTML = out;
+}
+function evCard(e, clashDays) {
+  const status = e.draft ? `<span class="badge wait">Draft: not on the website</span>` : e.live ? (e.pending ? `<span class="badge wait">On the website · has unpublished Webflow changes</span>` : `<span class="badge ok">On the website</span>`) : `<span class="badge off">Not published</span>`;
+  const amp = EV.src[e.id];
+  const pr = clashDays.length ? `<label class="fl" style="margin:0">Order on its day<select data-evprio="${e.id}" aria-label="Order on ${esc(fmtDay(clashDays[0]))}">
+      ${[["", "No preference"], ["1", "1st"], ["2", "2nd"], ["3", "3rd"]].map(([v, t]) => `<option value="${v}"${String(e.priority ?? "") === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>
+      <span class="meta">Shares ${clashDays.length > 1 ? clashDays.length + " days" : fmtDay(clashDays[0])} with ${[...new Set(clashDays.flatMap(d => EV.items.filter(x => x.id !== e.id && evDays(x).includes(d)).map(x => x.name)))].slice(0, 3).map(esc).join(", ")}</span>` : "";
+  return `<div class="card" style="padding:12px 16px;margin:8px 0;display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap" data-evid="${e.id}">
+    ${e.image ? `<img src="${esc(e.image)}" alt="" loading="lazy" style="width:72px;height:90px;object-fit:cover;border-radius:6px;flex:none">` : ""}
+    <div style="flex:1;min-width:220px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;justify-content:space-between"><b>${esc(e.name)}</b>${status}</div>
+      <div class="meta" style="margin:2px 0 6px">${esc(e.when || fmtDay(evDayOf(e.start)))}${e.soldOut ? " · Sold out" : ""}${e.link ? ` · <a href="${esc(e.link)}" target="_blank" rel="noopener">Registration ↗</a>` : ""}${amp && amp.asana ? ` · Added by AMP from <a href="${esc(amp.asana)}" target="_blank" rel="noopener">Asana ↗</a>` : ""}</div>
+      <div style="display:flex;gap:4px 14px;flex-wrap:wrap" role="group" aria-label="Pages it shows on">${EV_PAGES.map(([k, t]) => `<label style="display:flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" data-evpage="${k}"${e.pages[k] ? " checked" : ""}> ${t}</label>`).join("")}</div>
+      ${pr ? `<div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:8px">${pr}</div>` : ""}
+      ${e.changes && e.changes.length ? `<div class="meta" style="margin-top:6px">Last change: ${esc(e.changes[e.changes.length - 1].what)} by ${esc(e.changes[e.changes.length - 1].by)}, ${new Date(e.changes[e.changes.length - 1].at).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" })}</div>` : ""}
+      <div class="meta evsay" aria-live="polite"></div>
+    </div>
+    ${e.draft ? `<button class="btn small primary" data-evpub="${e.id}">Publish</button>` : ""}
+  </div>`;
+}
+async function evSave(id, body, say) {
+  const card = document.querySelector(`[data-evid="${id}"]`), out = card && card.querySelector(".evsay");
+  if (out) out.textContent = "Saving…";
+  try {
+    const r = await auth("/events/update", { id, ...body });
+    const e = EV.items.find(x => x.id === id);
+    if (out) out.textContent = r.held ? "Saved in Webflow. Not on the website yet: this event has other changes made in Webflow that aren't published, so AMP left it for Adam."
+      : r.published ? `✓ ${say}, and it's on the website now.` : `✓ ${say}.${e && e.draft ? " It goes on the website when you press Publish." : ""}`;
+    return true;
+  } catch (err) { if (out) out.textContent = err.message; return false; }
+}
+document.addEventListener("change", async ev => {
+  const box = ev.target.closest("[data-evpage]"), sel = ev.target.closest("[data-evprio]");
+  if (!box && !sel) return;
+  const card = ev.target.closest("[data-evid]"), id = card.dataset.evid, e = EV.items.find(x => x.id === id);
+  if (box) {
+    const k = box.dataset.evpage, label = (EV_PAGES.find(([x]) => x === k) || [, k])[1];
+    if (!(await evSave(id, { pages: { [k]: box.checked } }, `${box.checked ? "Shows on" : "Taken off"} ${label}`))) box.checked = !box.checked;
+    else if (e) e.pages[k] = box.checked;
+  } else {
+    const v = sel.value;
+    if (await evSave(id, { priority: v ? +v : null }, v ? `Shows ${sel.selectedOptions[0].text} on its day` : "No same-day order") && e) e.priority = v ? +v : null;
+  }
+});
+document.addEventListener("click", async ev => {
+  const pub = ev.target.closest("[data-evpub]");
+  if (ev.target.closest("#evRefresh")) return loadEvents();
+  if (ev.target.closest("#evCheck")) return checkEvents(ev.target.closest("#evCheck"));
+  if (!pub) return;
+  const e = EV.items.find(x => x.id === pub.dataset.evpub);
+  if (!e) return;
+  const pages = EV_PAGES.filter(([k]) => e.pages[k]).map(([, t]) => t);
+  const what = `Publish “${e.name}” on mnjcc.org${pages.length ? " (" + pages.join(", ") + ")" : ""}.${EV.src[e.id] ? " Claude wrote its card text from the approved copy: check the dates, times, link and text." : ""}`;
+  const ack = await acknowledge(what);
+  if (!ack) return;
+  pub.disabled = true;
+  const out = pub.closest("[data-evid]").querySelector(".evsay");
+  out.textContent = "Publishing…";
+  try {
+    await auth("/events/publish", { id: e.id, name: ack.name });
+    logAck({ ...ack, kind: "website_event_publish", item: e.name });
+    out.textContent = "✓ On the website now.";
+    setTimeout(loadEvents, 1500);
+  } catch (err) { out.textContent = err.message; pub.disabled = false; }
+});
+async function checkEvents(b) {
+  if (window.__evBusy) { $("#evJob").innerHTML = `<div class="note info">A check is already waiting or running. Watch the bar below.</div>`; return showEventJobs(); }
+  b.disabled = true;
+  try {
+    const id = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14) + "-" + Math.random().toString(36).slice(2, 6);
+    await putRepo(`data/events-queue/${id}.json`, JSON.stringify({ id, status: "queued", requested: new Date().toISOString().replace(/\.\d+Z$/, "Z"), message: "", kind: "check" }, null, 2) + "\n", "Events: check for new events");
+    markActive(id, { request: `data/events-queue/${id}.json`, label: "Events: check for new events", page: "events" });
+    await showEventJobs();
+  } catch (err) { $("#evJob").innerHTML = `<div class="note bad">Couldn't send that. Try again, or message Adam.</div>`; }
+  b.disabled = false;
+}
+async function showEventJobs() {
+  let files = []; try { files = (await gh(repoPath("data/events-queue"))).filter(f => f.name.endsWith(".json")).sort((a, b) => b.name.localeCompare(a.name)).slice(0, 4); } catch (e) {}
+  const live = window.__evLive = window.__evLive || {};
+  const jobs = (await Promise.all(files.map(f => readJSON("data/events-queue/" + f.name)))).filter(Boolean)
+    .filter(j => { if (/queued|working/.test(j.status)) live[j.id] = 1; return live[j.id]; });
+  const busy = jobs.some(j => /queued|working/.test(j.status));
+  const progs = {};
+  await Promise.all(jobs.filter(j => /queued|working/.test(j.status)).map(async j => { progs[j.id] = await readJSON(`data/progress/${j.id}.json`); }));
+  $("#evJob").innerHTML = jobs.map(j => yodeckBar(j, "Checking Asana for new events", progs[j.id])).join("");
+  clearTimeout(evTimer);
+  if (!busy && window.__evBusy) evTimer = setTimeout(loadEvents, 3000);   // just finished: show the new drafts
+  window.__evBusy = busy;
+  if (busy) evTimer = setTimeout(showEventJobs, 10000);
+}
+
 async function loadAnnounce() {
   if (!$("#annStartDay").value) { $("#annStartDay").value = annToday(); }
   $("#annStartDay").min = $("#annEndDay").min = annToday();
@@ -4434,6 +4602,12 @@ const HELP = {
     ["Check the result", "Open Posting Package or Story Maker to see the change."],
     ["Follow up if needed", "Claude remembers the last few messages, so you can say “make it shorter”."] ],
     tip: "Claude can read Asana and Canva but won't change them, post anything or message anyone. Copy it writes is a draft until Lauren approves it. Big projects are better done with Adam." },
+  events: { title: "Events list", lead: "Every event on the mnjcc.org calendar, and where it shows.", steps: [
+    ["New events come in by themselves", "Every weekday at 9 am AMP reads Asana. An event whose social copy and social graphic are both approved (marked complete, or approved in a comment) goes into Webflow as a draft, with its graphic, dates, card text and registration link. “Check for new events” does the same now."],
+    ["Tick the pages", "Each event shows on the Home calendar and any other page you tick: Al Green Theatre, Adult Daytime, The Speakers Annex, LGBTQ+ at the J. AMP ticks them from Asana; change them here. A change to a live event goes on the website straight away."],
+    ["Pick the order on busy days", "When two or more events fall on the same day, each gets an “Order on its day” menu: pick 1st, 2nd or 3rd."],
+    ["Press Publish", "Check the draft (dates, times, link, text), tick the box and type your name. It goes on the website calendar straight away."] ],
+    tip: "“Refresh list” reads the calendar from Webflow again. Events still waiting for approval are listed under the last check, with a link to Asana." },
   announce: { title: "Website announcement", lead: "A short notice in the bar at the top of every page of mnjcc.org.", steps: [
     ["Write what people need to know", "In your own words: what's affected, what happens and when. Claude tidies it up."],
     ["Pick the dates", "The first and last day it shows. Add times only if it should go up or come down partway through a day."],
