@@ -2036,6 +2036,8 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-09", changes: [
+    "**Ask Claude makes real changes now.** Ask it to change, take off or delete a calendar event, change or complete Asana tasks, edit a Canva design or change approved copy, and it does it. It still won't post to social media (use Schedule post) or switch on a Meta ad.",
+    "**Events list: untick every page to take an event off the website.** It stays in the list as a draft; tick a page and press Publish to bring it back.",
     "**Events list: every registration link is checked.** Each weekday AMP takes each event's link from Asana and the newest Traction Rec export, then opens it signed out (as the public sees it) to make sure it goes to that event. Cards say “Link checked”, “Registration not open yet”, “Link problem” or “Link not available yet” (a link to a whole category). Events with nothing to sign up for, like drop-ins and member noshes, have no link and aren't flagged. Four Adult Daytime events got their own links today.",
     "**Two menus at the top: Tools and Info.** Tools is grouped by kind of work (Social, Photos, Website and links, Screens). Info has Status, What's new, the Accountability log and How long things take. The menu you're in is highlighted.",
     "**New: Status page.** Every automation AMP runs with a green, yellow or red light, checked live: Adam's Server, Schedule post, Yodeck, the Events list, announcements, Add photos, Canva, Asana and the sign-in emails. Anything red also shows on the Home page.",
@@ -2676,6 +2678,12 @@ async function evSave(id, body, say) {
   try {
     const r = await auth("/events/update", { id, ...body });
     const e = EV.items.find(x => x.id === id);
+    if (r.removed) {
+      if (out) out.textContent = "✓ It's on no page now, so it's off the website. Tick a page and press Publish to bring it back.";
+      if (e) { e.draft = true; e.live = false; }
+      setTimeout(loadEvents, 2500);
+      return true;
+    }
     if (out) out.textContent = r.held ? "Saved in Webflow. Not on the website yet: this event has other changes made in Webflow that aren't published, so AMP left it for Adam."
       : r.published ? `✓ ${say}, and it's on the website now.` : `✓ ${say}.${e && e.draft ? " It goes on the website when you press Publish." : ""}`;
     return true;
