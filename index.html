@@ -2036,6 +2036,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-09", changes: [
+    "**AMP uses less of your Claude limit, and the Status page shows how much.** Routine jobs (Mark as posted, Prepare for posting, Schedule post, Ask Claude quick answers) now run on the lighter Sonnet. Posts, stories and photos stay on Opus. A new “Claude use this week” card on Status shows what AMP used this week compared with last week.",
     "**Schedule post handles videos better.** It waits until Sprout has finished taking the video before it goes on (up to 3 minutes), and says so plainly if Sprout never finishes. A carousel for Instagram and its video version for Facebook can go out as one post, each network getting its own files.",
     "**Deep Link Finder: the Session link is usually the best choice.** Single-lecture and single-date links are marked “Never in ads”: we don't use them in advertising.",
     "**Ask Claude makes real changes now.** Ask it to change, take off or delete a calendar event, change or complete Asana tasks, edit a Canva design or change approved copy, schedule or post a post, or put a graphic on the TV screens, and it does it. The one thing it won't do is switch on a Meta ad, because that spends money.",
@@ -2791,6 +2792,17 @@ function statusItems(st) {
   let j = queueSays("jobs", "Prepare or Ask Claude jobs");
   if (!j && b.received && b.claude === false) j = ["bad", "Claude isn't installed on Adam's Server, so the Prepare buttons and Ask Claude look-ups can't run."];
   add("Prepare buttons and Ask Claude", "Posting package, stories, Mark as posted, Ask Claude look-ups.", j ? j[0] : "ok", j ? j[1] : `Working. ${(q.jobs || {}).done_24h || 0} done in the last day.`, j ? "python tools/amp_jobs.py status; tail ~/AMP/jobs.log" : "");
+  // 2b. how much Claude AMP uses (tools/usage.py; Adam 2026-12-09: track the weekly limit)
+  const u = b.usage;
+  if (u && u.this) {
+    const k = n => n >= 1e6 ? (n / 1e6).toFixed(1) + " million" : n >= 1e3 ? Math.round(n / 1e3) + " thousand" : String(n);
+    const tw = u.this, lw = u.last, split = Object.entries(tw.models).sort((x, y) => y[1] - x[1]).map(([m, t]) => `${m} ${Math.round(100 * t / Math.max(tw.tokens, 1))}%`).join(", ");
+    const change = lw.tokens ? ` Last week: ${k(lw.tokens)} (${tw.tokens >= lw.tokens ? "+" : ""}${Math.round(100 * (tw.tokens - lw.tokens) / lw.tokens)}% so far this week).` : "";
+    const line = u.pct_this != null
+      ? `AMP has used about ${u.pct_this}% of your weekly Claude limit this week (last week ${u.pct_last}%). ${tw.runs} runs. ${split}.`
+      : `AMP has used ${k(tw.tokens)} tokens of Claude this week over ${tw.runs} runs${split ? " (" + split + ")" : ""}.${change}`;
+    add("Claude use this week", "How much of your Claude limit AMP's own jobs use. Starts again each Monday.", "ok", line, "");
+  }
   // 3. Schedule post
   j = queueSays("sprout", "posts");
   if (!j && signedOut("sprout")) j = ["warn", `Sprout signed Adam's Server out ${ago(mins(si.sprout.since))}. Schedule post requests wait and go out by themselves once Adam signs in again.`];
