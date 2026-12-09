@@ -1987,6 +1987,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 const PATCH_NOTES = [
   { date: "2026-12-10", changes: [
     "**Yodeck graphics from Canva no longer get stuck on sharing.** When Canva refuses a designer's link, AMP now opens the link itself and tries again, so nobody has to open it first. If Canva ever signs Adam's Server out, a note on the Yodeck page says so.",
+    "**Yodeck lists update by themselves.** After a graphic goes up, the list of what's on the screens refreshes and the graphic leaves \"Approved but not on the screens\" without anyone pressing Refresh. The page also warns if the three lobby screens ever stop playing loops of the same length.",
   ] },
   { date: "2026-12-09", changes: [
     "**Missing Yodecks: approved in a comment counts.** If the Yodeck is approved in a comment on its Graphics Request but the other graphics aren't done yet, \"Look for missing Yodecks\" now finds it too. Its note says who approved it.",
@@ -3438,6 +3439,9 @@ async function loadYodeck() {
   if (!BACKEND) { $("#yodeckDoc").innerHTML = OFFLINE; return; }
   const [inv, miss] = await Promise.all([readJSON("data/yodeck.json"), readJSON("data/yodeck-missing.json")]);
   if (miss && miss.items) miss.items = miss.items.filter(m => !m.event_date || m.event_date >= new Date().toLocaleDateString("en-CA"));
+  // already on the screens by name: it isn't missing any more, whatever the last check said (Adam 2026-12-10)
+  const upNow = new Set((inv ? inv.playlists : []).flatMap(p => p.items.filter(i => !i.expired).map(i => (i.name || "").trim().toLowerCase())));
+  if (miss && miss.items) miss.items = miss.items.filter(m => !upNow.has((m.name || "").trim().toLowerCase() + (m.orientation === "vertical" && !/\(vertical\)$/i.test(m.name || "") ? " (vertical)" : "")));
   const today = new Date().toISOString().slice(0, 10), soon = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
   $("#yodeckMeta").textContent = inv ? "List updated " + new Date(inv.updated).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" }) : "";
   const missing = miss && miss.items && miss.items.length ? `<div class="card pad"><h3 style="margin-top:0">Approved but not on the screens (${miss.items.length})</h3>
@@ -3455,8 +3459,10 @@ async function loadYodeck() {
         <td style="padding:5px 8px">${esc(i.name || "")}${i.type === "video" ? " (video)" : ""}</td><td style="padding:5px 8px;white-space:nowrap">${i.seconds}s</td>
         <td style="padding:5px 0;white-space:nowrap">${i.expires ? (i.expired ? "expired " : i.expires <= soon ? "⚠️ comes down " : "comes down ") + fmtDay(i.expires) : "no end date"}</td></tr>`).join("")}</table></details>`).join("")
     : `<div class="note info">No list yet. Press “Refresh the list”.</div>`;
+  const loops = inv && inv.lobby_loops ? Object.values(inv.lobby_loops) : [];
+  const uneven = loops.length && new Set(loops).size > 1 ? `<div class="note wait">The three lobby screens aren't playing loops of the same length (${Object.entries(inv.lobby_loops).map(([n, s]) => `${esc(n)}: ${s}s`).join(", ")}), so they will drift apart. Tell Adam, or ask Claude to re-arrange the lobby screens.</div>` : "";
   const overlap = inv && inv.overlaps && inv.overlaps.length ? `<div class="note wait">${inv.overlaps.length} graphic(s) can show on two lobby screens at once. Putting up a new graphic re-arranges the lobby playlists to fix it.</div>` : "";
-  $("#yodeckDoc").innerHTML = old + missing + overlap + lists;
+  $("#yodeckDoc").innerHTML = old + missing + overlap + uneven + lists;
   await showYodeckJobs();
 }
 async function showYodeckJobs() {
@@ -3498,6 +3504,10 @@ async function showYodeckJobs() {
     return yodeckBar(j, what, progs[j.id]);
   }).join("");
   clearTimeout(yodeckTimer);
+  // a request just finished: read the lists once more, so what's on the screens and what's missing are fresh without
+  // anyone pressing "Refresh the list" (Adam 2026-12-10)
+  if (!busy && window.__yodeckBusy) yodeckTimer = setTimeout(loadYodeck, 4000);
+  window.__yodeckBusy = busy;
   if (busy) yodeckTimer = setTimeout(loadYodeck, 10000);  // live progress; keeps watching on any page, so the "done" notification comes
 }
 function yodeckBar(j, what, p) {
