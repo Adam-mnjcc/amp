@@ -232,6 +232,15 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   .badge.off { background: var(--chip); color: var(--muted); }
   .badge.info { background: var(--accent-soft); color: var(--accent); }
   .badge.bad { background: var(--bad-soft); color: var(--bad); }
+  /* Status page (Adam 2026-12-09): one card per automation, a coloured edge and dot for green, yellow, red */
+  .stgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  .stcard { border-left: 6px solid var(--st); padding: 14px 16px; margin: 0; }
+  .stcard h3 { margin: 0 0 4px; font-size: 16px; display: flex; gap: 8px; align-items: center; }
+  .stcard h3 i { width: 11px; height: 11px; border-radius: 50%; background: var(--st); flex: none; }
+  .stcard p { margin: 4px 0 0; font-size: 14px; }
+  .st-ok { --st: var(--ok); } .st-warn { --st: #e0a100; } .st-bad { --st: var(--bad); }
+  .stsum { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 14px; }
+  .badge.bad { background: var(--bad-soft); color: var(--bad); }
   /* every post says whether it's scheduled, right under its title (Adam 2026-12-04) */
   .schedtag { margin: -4px 0 10px; }
   .schedtag .badge { display: inline-block; font-size: 13px; padding: 3px 11px; white-space: normal; }
@@ -578,6 +587,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
       <button data-tab="meta">Meta Ads</button>
       <button data-tab="log">Accountability log</button>
       <button data-tab="time">How long things take</button>
+      <button data-tab="status">Status</button>
       <button data-tab="notes" class="phone-only">What's new</button>
     </nav>
     </div>
@@ -601,6 +611,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
       <p>Everything the marketing team reaches for every day, in one place: find the right photo, grab today's posts and stories, and get
         registration links that track where people came from.</p>
     </div>
+    <div id="critNote"></div>
     <div class="apps" id="apps"></div>
   </section>
 
@@ -843,6 +854,12 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
     </form>
   </section>
 
+  <section id="tab-status" class="hidden">
+    <div class="pagehead"><div class="eyebrow">Status</div><h2>Is everything working?</h2>
+      <p>Every automation AMP runs, checked live. Green is working, yellow is a minor issue (things still work, or wait and catch up by themselves), red needs Adam now. Red ones also show on the Home page.</p></div>
+    <div class="daybar"><button class="btn" id="stRefresh">Check again</button><span class="meta" id="stMeta" aria-live="polite"></span></div>
+    <div id="stDoc"><div class="empty">Checking…</div></div>
+  </section>
   <section id="tab-events" class="hidden">
     <div class="pagehead"><div class="eyebrow">Events list</div><h2>What's on the website calendar</h2>
       <p>Every event on the mnjcc.org calendar and the pages it shows on. AMP checks Asana every weekday at 9 am and adds new events with approved social copy and graphics as drafts. You check each one and press Publish.</p></div>
@@ -1196,6 +1213,8 @@ function showTab(name) {
   if (name === "meta") loadMeta();
   if (name === "announce") loadAnnounce();
   if (name === "events") loadEvents();
+  if (name === "status") loadStatus();
+  if (name === "home") loadStatus(true);
   if (name === "addphotos") loadDropJobs();
   if (name === "addphotos") showSigninNotes();
   if (name === "notes") $("#notesDoc").innerHTML = PATCH_NOTES.map(n => `<div class="card" style="padding:16px 20px;margin:12px 0">
@@ -2002,6 +2021,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-09", changes: [
+    "**New: Status page.** Every automation AMP runs with a green, yellow or red light, checked live: Adam's Server, Schedule post, Yodeck, the Events list, announcements, Add photos, Canva, Asana and the sign-in emails. Anything red also shows on the Home page.",
     "**New: Events list.** A page with every event on the mnjcc.org calendar and the pages each one shows on. Every weekday at 9 am AMP adds new events whose social copy and graphic are approved in Asana as drafts; you check them and press Publish. Tick the pages each event shows on, and pick 1st, 2nd or 3rd when two events fall on the same day. \"Check for new events\" and \"Refresh list\" do it now.",
     "**Yodeck graphics from Canva no longer get stuck on sharing.** When Canva refuses a designer's link, AMP now opens the link itself and tries again, so nobody has to open it first. If Canva ever signs Adam's Server out, a note on the Yodeck page says so.",
     "**Yodeck lists update by themselves.** After a graphic goes up, the list of what's on the screens refreshes and the graphic leaves \"Approved but not on the screens\" without anyone pressing Refresh. The page also warns if the three lobby screens ever stop playing loops of the same length.",
@@ -2667,6 +2687,108 @@ async function showEventJobs() {
   window.__evBusy = busy;
   if (busy) evTimer = setTimeout(showEventJobs, 10000);
 }
+
+/* ---------- Status (Adam 2026-12-09: "live status of all automations ... green for working, yellow for minor issues,
+   red for critical issue. Critical notices should be displayed on the home page.") ----------
+   One call to the sign-in service (/status): Adam's Server's heartbeat (tools/amp_status.py, every 5 minutes), the last
+   code email, the announcement timer and Webflow. Each automation below turns those into ok / warn / bad with one plain
+   line, and for Adam the fix. Red = something people rely on has stopped and won't fix itself. */
+let STATUS = null, stTimer;
+function statusItems(st) {
+  const b = st.beat || {}, q = b.queues || {}, si = b.signins || {}, now = st.now || Date.now();
+  const mins = t => t ? Math.round((now - (typeof t === "number" ? t : Date.parse(t))) / 60000) : null;
+  const beatAge = mins(b.received), serverUp = beatAge !== null && beatAge <= 30;
+  const ago = m => m === null ? "never" : m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`;
+  const toronto = new Date(new Date(now).toLocaleString("en-US", { timeZone: "America/Toronto" }));
+  const weekdayAfter = (h, m) => toronto.getDay() >= 1 && toronto.getDay() <= 5 && (toronto.getHours() > h || (toronto.getHours() === h && toronto.getMinutes() >= m));
+  const ranToday = iso => iso && torontoDay(iso) === torontoDay(now);
+  const fails = k => (q[k] || {}).failed_24h || 0, lastFail = k => (q[k] || {}).last_failed;
+  // a queue: waiting too long while the server is up = red; running too long = yellow; failures today = yellow
+  const queueSays = (k, label) => {
+    const x = q[k] || {};
+    if (!serverUp && x.queued) return ["bad", `${x.queued} request${x.queued > 1 ? "s" : ""} waiting for Adam's Server, which is off. They run by themselves once it's back.`];
+    if (x.oldest_queued_min > 10) return ["bad", `A request has waited ${x.oldest_queued_min} minutes and Adam's Server hasn't started it.`];
+    if (x.oldest_working_min > 60) return ["warn", `A request has been running for ${x.oldest_working_min} minutes. It may be stuck.`];
+    if (fails(k)) return ["warn", `${fails(k)} ${label} didn't work in the last day${lastFail(k) && lastFail(k).message ? `. Last one: ${lastFail(k).message}` : "."}`];
+    return null;
+  };
+  const signedOut = k => si[k] && si[k].signed_in === false;
+  const items = [];
+  const add = (name, what, k, line, fix) => items.push({ name, what, k, line, fix });
+  // 1. the server itself
+  if (!b.received) add("Adam's Server", "Runs everything that needs a computer.", "bad", "Adam's Server has never checked in with the Status page.", "Check that the amp-watcher service is running on the server.");
+  else if (beatAge > 30) add("Adam's Server", "Runs everything that needs a computer.", "bad", `Adam's Server last checked in ${ago(beatAge)}. Nothing that needs it will run: Schedule post, Yodeck, Events list checks, Add photos, the Prepare buttons and Ask Claude look-ups.`, "Check the server is on and online, then: systemctl --user status amp-watcher");
+  else if (beatAge > 10) add("Adam's Server", "Runs everything that needs a computer.", "warn", `Last checked in ${ago(beatAge)} (usually every 5 minutes).`, "systemctl --user status amp-watcher");
+  else add("Adam's Server", "Runs everything that needs a computer.", "ok", `On and checking in. Last heard from ${ago(beatAge)}.${b.disk_free_gb != null ? ` ${b.disk_free_gb} GB free.` : ""}`);
+  if (b.disk_free_gb != null && b.disk_free_gb < 5) items[items.length - 1] = { ...items[items.length - 1], k: b.disk_free_gb < 1 ? "bad" : "warn", line: `Only ${b.disk_free_gb} GB of disk space left on Adam's Server.`, fix: "Free up space on the server." };
+  // 2. the site's Claude jobs
+  let j = queueSays("jobs", "Prepare or Ask Claude jobs");
+  if (!j && b.received && b.claude === false) j = ["bad", "Claude isn't installed on Adam's Server, so the Prepare buttons and Ask Claude look-ups can't run."];
+  add("Prepare buttons and Ask Claude", "Posting package, stories, Mark as posted, Ask Claude look-ups.", j ? j[0] : "ok", j ? j[1] : `Working. ${(q.jobs || {}).done_24h || 0} done in the last day.`, j ? "python tools/amp_jobs.py status; tail ~/AMP/jobs.log" : "");
+  // 3. Schedule post
+  j = queueSays("sprout", "posts");
+  if (!j && signedOut("sprout")) j = ["warn", `Sprout signed Adam's Server out ${ago(mins(si.sprout.since))}. Schedule post requests wait and go out by themselves once Adam signs in again.`];
+  add("Schedule post (Sprout)", "Schedules posts in Sprout from the Posting Package.", j ? j[0] : "ok", j ? j[1] : "Signed in to Sprout and working.", j ? "python tools/amp_browser.py login sprout (at the server)" : "");
+  // 4. Yodeck
+  j = queueSays("yodeck", "Yodeck requests");
+  if (!j && signedOut("yodeck")) j = ["warn", "Yodeck signed Adam's Server out and the saved password didn't sign it back in. Yodeck requests will fail until Adam signs in."];
+  const yodeckDue = weekdayAfter(9, 40) && !ranToday((b.checks || {}).yodeck_missing);
+  if (!j && yodeckDue) j = ["warn", "Today's 9 am check for missing Yodecks hasn't run yet."];
+  add("Yodeck (TV screens)", "Puts graphics on the screens and checks for missing ones every weekday at 9 am.", j ? j[0] : "ok", j ? j[1] : "Signed in and working.", j ? (signedOut("yodeck") ? "bash tools/sign-in-to-yodeck.sh (at the server)" : "tail ~/AMP/watcher.log") : "");
+  // 5. Events list
+  j = queueSays("events", "event checks");
+  if (!j && st.webflow && !st.webflow.ok) j = ["bad", "Webflow isn't taking AMP's key, so the Events list can't read or change the website calendar."];
+  if (!j && weekdayAfter(9, 40) && !ranToday((b.checks || {}).events)) j = ["warn", "Today's 9 am check for new events hasn't run yet."];
+  add("Events list (website calendar)", "Adds approved events to the mnjcc.org calendar as drafts every weekday at 9 am.", j ? j[0] : "ok", j ? j[1] : `Working. Last check ${ago(mins((b.checks || {}).events))}.`, j ? "tail ~/AMP/watcher.log" : "");
+  // 6. Website announcements and Webflow
+  const tickAge = mins((st.tick || {}).at);
+  if (st.webflow && !st.webflow.ok) add("Website announcement", "The bar at the top of mnjcc.org; goes up and comes down by itself.", "bad", "Webflow isn't taking AMP's key, so notices can't go up or come down.", "Check secrets/webflow_token.txt, then python tools/auth_setup.py deploy");
+  else if (tickAge === null || tickAge > 30) add("Website announcement", "The bar at the top of mnjcc.org; goes up and comes down by itself.", "warn", `The timer that puts notices up and takes them down last ran ${ago(tickAge)} (it runs every 10 minutes).`, "Cloudflare dashboard → amp-auth → Triggers");
+  else add("Website announcement", "The bar at the top of mnjcc.org; goes up and comes down by itself.", "ok", `Connected to Webflow. Timer last ran ${ago(tickAge)}.`);
+  // 7. Add photos
+  j = queueSays("photos", "photo uploads");
+  if (!j && signedOut("sharepoint")) j = ["warn", `Adding photos is paused: SharePoint signed Adam's Server out ${ago(mins(si.sharepoint.since))}. Photo Finder still works.`];
+  add("Add photos (SharePoint)", "Puts new photos in the photo library and tags them for Photo Finder.", j ? j[0] : "ok", j ? j[1] : "Signed in to SharePoint and working.", j ? "python tools/amp_browser.py login sharepoint (at the server)" : "");
+  // 8. Canva
+  const canvaOut = signedOut("canva") || (b.canva_api && !b.canva_api.ok);
+  add("Canva exports", "Gets graphics from Canva for Yodeck, the Events list and posts.", canvaOut ? "warn" : "ok",
+    canvaOut ? "Canva has signed Adam's Server out, so graphics from Canva can't be fetched by themselves. Claude falls back to the slower way where it can." : "Connected.",
+    canvaOut ? (signedOut("canva") ? "python tools/amp_browser.py login canva (at the server)" : "python tools/canva_api.py login (at the server)") : "");
+  // 9. Asana
+  const asanaBad = b.asana && !b.asana.ok;
+  add("Asana", "Where posts, stories and events are read from.", asanaBad ? "warn" : "ok",
+    asanaBad ? "AMP's Asana key isn't working, so jobs use Claude's slower Asana connection instead." : "Connected.", asanaBad ? "Check secrets/asana_token.txt (python tools/asana_api.py check)" : "");
+  // 10. sign-in emails
+  const mail = st.mail;
+  if (!st.smtp) add("Sign-in emails", "The codes AMP emails to sign in and reset passwords.", "bad", "No email account is set up, so nobody can get a code.", "python tools/auth_setup.py gmail");
+  else if (mail && !mail.ok) add("Sign-in emails", "The codes AMP emails to sign in and reset passwords.", "bad", `The last code email didn't send (${ago(mins(mail.at))}). Nobody can sign in on a new device or reset a password until this is fixed.`, `Gmail said: ${mail.error || "?"}. Usually a new app password: python tools/auth_setup.py gmail`);
+  else add("Sign-in emails", "The codes AMP emails to sign in and reset passwords.", "ok", mail ? `Working. Last code sent ${ago(mins(mail.at))}.` : "Set up. No code sent since this check started.");
+  // 11. the sign-in check that keeps Yodeck and Sprout signed in
+  const ka = b.keepalive_age_min;
+  if (b.received && (ka === null || ka > 90)) add("Sign-in keeper", "Keeps Yodeck and Sprout signed in, every 30 minutes.", "warn", `Last ran ${ago(ka)}.`, "systemctl --user list-timers; tail ~/AMP/yodeck-keepalive.log");
+  else if (b.received) add("Sign-in keeper", "Keeps Yodeck and Sprout signed in, every 30 minutes.", "ok", `Last ran ${ago(ka)}.`);
+  return items;
+}
+async function loadStatus(homeOnly) {
+  if (!BACKEND) return;
+  try { STATUS = await auth("/status"); }
+  catch (err) { if (!homeOnly) $("#stDoc").innerHTML = `<div class="note bad">${esc(err.message)}</div>`; return; }
+  const items = statusItems(STATUS), bad = items.filter(i => i.k === "bad"), warn = items.filter(i => i.k === "warn");
+  const admin = ME && ME.admin;
+  $("#critNote").innerHTML = bad.length ? `<div class="note bad" style="margin:0 0 16px"><b>${bad.length === 1 ? "Something needs fixing" : bad.length + " things need fixing"}</b>
+    <ul style="margin:6px 0 0;padding-left:20px">${bad.map(i => `<li style="margin:4px 0"><b>${esc(i.name)}:</b> ${esc(i.line)}</li>`).join("")}</ul>
+    <div style="margin-top:8px"><button class="btn small" data-tab="status">See Status</button> <span class="meta">${admin ? "" : "Adam has been told."}</span></div></div>` : "";
+  if (homeOnly) return;
+  const order = { bad: 0, warn: 1, ok: 2 }, label = { ok: "Working", warn: "Minor issue", bad: "Needs Adam now" };
+  $("#stMeta").textContent = `Checked ${new Date().toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit" })} · refreshes every minute`;
+  $("#stDoc").innerHTML = `<div class="stsum">${bad.length ? `<span class="badge bad">${bad.length} need${bad.length === 1 ? "s" : ""} Adam now</span>` : ""}${warn.length ? `<span class="badge wait">${warn.length} minor issue${warn.length > 1 ? "s" : ""}</span>` : ""}<span class="badge ok">${items.length - bad.length - warn.length} working</span></div>
+    <div class="stgrid">${items.slice().sort((a, b) => order[a.k] - order[b.k]).map(i => `<div class="card stcard st-${i.k}">
+      <h3><i aria-hidden="true"></i>${esc(i.name)} <span class="badge ${i.k === "warn" ? "wait" : i.k}" style="margin-left:auto">${label[i.k]}</span></h3>
+      <p>${esc(i.line)}</p><p class="meta">${esc(i.what)}</p>${admin && i.fix && i.k !== "ok" ? `<p class="meta"><b>Adam:</b> <code>${esc(i.fix)}</code></p>` : ""}</div>`).join("")}</div>`;
+  clearTimeout(stTimer);
+  stTimer = setTimeout(() => { if (!$("#tab-status").classList.contains("hidden")) loadStatus(); }, 60000);
+}
+document.addEventListener("click", e => { if (e.target.closest("#stRefresh")) loadStatus(); });
 
 async function loadAnnounce() {
   if (!$("#annStartDay").value) { $("#annStartDay").value = annToday(); }
@@ -4602,6 +4724,11 @@ const HELP = {
     ["Check the result", "Open Posting Package or Story Maker to see the change."],
     ["Follow up if needed", "Claude remembers the last few messages, so you can say “make it shorter”."] ],
     tip: "Claude can read Asana and Canva but won't change them, post anything or message anyone. Copy it writes is a draft until Lauren approves it. Big projects are better done with Adam." },
+  status: { title: "Status", lead: "Whether each of AMP's automations is working right now.", steps: [
+    ["Green", "Working."],
+    ["Yellow", "A minor issue: things still work, or they wait and catch up by themselves (for example Sprout signed out: posts wait and go out once Adam signs in)."],
+    ["Red", "Something people rely on has stopped and won't fix itself. Red ones also show on the Home page. Adam is told; you don't need to do anything."] ],
+    tip: "It checks again every minute while the page is open. Adam's Server reports in every 5 minutes." },
   events: { title: "Events list", lead: "Every event on the mnjcc.org calendar, and where it shows.", steps: [
     ["New events come in by themselves", "Every weekday at 9 am AMP reads Asana. An event whose social copy and social graphic are both approved (marked complete, or approved in a comment) goes into Webflow as a draft, with its graphic, dates, card text and registration link. “Check for new events” does the same now."],
     ["Tick the pages", "Each event shows on the Home calendar and any other page you tick: Al Green Theatre, Adult Daytime, The Speakers Annex, LGBTQ+ at the J. AMP ticks them from Asana; change them here. A change to a live event goes on the website straight away."],
