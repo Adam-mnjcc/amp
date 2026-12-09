@@ -2603,7 +2603,10 @@ function evFallbackLinks(items) {
 const evInfoPage = l => /^https?:\/\/(www\.)?mnjcc\.org\//i.test(l || "");
 /* The link check (tools/event_links.py, Adam 2026-12-09): each registration link opened signed out, like incognito.
    Its answer counts only while the link is still the one it checked; otherwise the category rule above decides. */
+// On no page at all = taken off on purpose (Adam 2026-12-09): not a draft waiting to be published, no link flags.
+const evNowhere = e => !Object.values(e.pages || {}).some(Boolean);
 function evLinkState(e) {
+  if (evNowhere(e)) return "none";
   const c = EV.links[e.id];
   if (!e.link) return "none";
   if (c && c.link === e.link) return c.status;
@@ -2627,7 +2630,7 @@ function renderEvents(chk) {
   const clashOf = {};
   for (const [d, l] of clashes) for (const e of l) (clashOf[e.id] = clashOf[e.id] || []).push(d);
   const stale = chk && torontoDay(chk.updated) < today;
-  const drafts = EV.items.filter(e => e.draft);
+  const drafts = EV.items.filter(e => e.draft && !evNowhere(e));
   let out = "";
   if (!chk || stale) out += `<div class="note wait">Asana hasn't been checked for new events yet today. AMP checks every weekday at 9 am while Adam's Server is on. Press “Check for new events” to check now.</div>`;
   if (chk) {
@@ -2654,7 +2657,7 @@ function renderEvents(chk) {
   $("#evDoc").innerHTML = out;
 }
 function evCard(e, clashDays) {
-  const status = e.draft ? `<span class="badge wait">Draft: not on the website</span>` : e.live ? (e.pending ? `<span class="badge wait">On the website · has unpublished Webflow changes</span>` : `<span class="badge ok">On the website</span>`) : `<span class="badge off">Not published</span>`;
+  const status = evNowhere(e) ? `<span class="badge off">Off the website: on no page</span>` : e.draft ? `<span class="badge wait">Draft: not on the website</span>` : e.live ? (e.pending ? `<span class="badge wait">On the website · has unpublished Webflow changes</span>` : `<span class="badge ok">On the website</span>`) : `<span class="badge off">Not published</span>`;
   const amp = EV.src[e.id];
   const pr = clashDays.length ? `<label class="fl" style="margin:0">Order on its day<select data-evprio="${e.id}" aria-label="Order on ${esc(fmtDay(clashDays[0]))}">
       ${[["", "No preference"], ["1", "1st"], ["2", "2nd"], ["3", "3rd"]].map(([v, t]) => `<option value="${v}"${String(e.priority ?? "") === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>
@@ -2669,7 +2672,7 @@ function evCard(e, clashDays) {
       ${e.changes && e.changes.length ? `<div class="meta" style="margin-top:6px">Last change: ${esc(e.changes[e.changes.length - 1].what)} by ${esc(e.changes[e.changes.length - 1].by)}, ${new Date(e.changes[e.changes.length - 1].at).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" })}</div>` : ""}
       <div class="meta evsay" aria-live="polite"></div>
     </div>
-    ${e.draft ? `<button class="btn small primary" data-evpub="${e.id}">Publish</button>` : ""}
+    ${e.draft && !evNowhere(e) ? `<button class="btn small primary" data-evpub="${e.id}">Publish</button>` : ""}
   </div>`;
 }
 async function evSave(id, body, say) {
