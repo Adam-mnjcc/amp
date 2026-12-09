@@ -199,6 +199,8 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   @media (max-width: 760px) {
     .mainnav { display: none; }
     header .brand .word, header .brand .rule { display: flex; }
+    header .tools .btn.small { min-width: 44px; min-height: 44px; }   /* phone tap targets: 44px (Apple) */
+    header .bar { min-height: 60px; }
     .subnav.more .subin { mask-image: linear-gradient(90deg, #000 80%, transparent); -webkit-mask-image: linear-gradient(90deg, #000 80%, transparent); }
     :root { --bnavh: calc(62px + env(safe-area-inset-bottom)); }
     .bnav { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 11; height: var(--bnavh); padding-bottom: env(safe-area-inset-bottom);
@@ -223,6 +225,12 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   .pagehead { margin-bottom: 18px; }
   .pagehead h2 { font-size: 28px; margin: 8px 0 6px; }
   .pagehead p { margin: 0; color: var(--muted); max-width: 720px; }
+  /* Links vs buttons (Adam 2026-12-09, NN/g "buttons do, links go"): links to other sites never sit in a row of buttons.
+     They move up to a "Shortcuts" line in the page head, as underlined text with ↗ (moved there by the script). */
+  .pagehead .shortcuts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: 12px; font-size: 14.5px; color: var(--muted); }
+  .pagehead .shortcuts > span { font-size: 12px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; }
+  .pagehead .shortcuts a { color: var(--sci, var(--accent)); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; padding: 6px 0; }
+  .pagehead .shortcuts a:hover { text-decoration-thickness: 2px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); }
   .note { border-radius: var(--r); padding: 9px 12px; font-size: 14px; margin-top: 10px; }
   .note.wait { background: var(--warn-soft); color: var(--warn); }
@@ -483,6 +491,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   /* Buttons: see the table in docs/site-design.md */
   .btn.quiet { border-color: transparent; background: none; color: var(--accent); padding-left: 10px; padding-right: 10px; }
   .btn.quiet:hover { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+  a.btn.quiet[target="_blank"] { text-decoration: underline; text-underline-offset: 3px; }   /* a link to another site looks like a link */
   .btn.small.quiet { padding: 5px 8px; }
   .btn.finish { border-color: var(--ok); color: var(--ok); }
   .btn.finish:hover { border-color: var(--ok); color: var(--ok); background: var(--ok-soft); }
@@ -1220,6 +1229,14 @@ const PHOTO_HASH = /^#(q|dept|program|year|pg|ev|portraits)=/.test(location.hash
 
 /* ---------- tabs ---------- */
 let TAB = "home";
+// Links to other sites (Open Sprout ↗ …) leave the rows of buttons for a Shortcuts line in the page head.
+document.querySelectorAll("main section").forEach(sec => {
+  const links = sec.querySelectorAll(".daybar > a.btn.quiet[target=_blank]"), head = sec.querySelector(".pagehead");
+  if (!links.length || !head) return;
+  const line = document.createElement("p"); line.className = "shortcuts"; line.innerHTML = "<span>Shortcuts</span>";
+  links.forEach(a => { a.className = ""; a.textContent = a.textContent.replace(/^Open /, "").replace(/\s*↗$/, "") + " ↗"; a.title = "Opens in a new tab"; line.append(a); });
+  head.append(line);
+});
 // The main menu: sections across the top, the open section's pages underneath, a bottom tab bar on phones (Adam 2026-12-09).
 // A new page gets a line here; the top bar, the tabs underneath, the phone bar and its More list are all built from it.
 // Each section has a brand colour (c: fills and underlines, t: the shade that reads as text) and an icon.
@@ -2116,6 +2133,7 @@ const PATCH_NOTES = [
     "**Events list: untick every page to take an event off the website.** It stays in the list as a draft; tick a page and press Publish to bring it back.",
     "**Events list: every registration link is checked.** Each weekday AMP takes each event's link from Asana and the newest Traction Rec export, then opens it signed out (as the public sees it) to make sure it goes to that event. Cards say “Link checked”, “Registration not open yet”, “Link problem” or “Link not available yet” (a link to a whole category). Events with nothing to sign up for, like drop-ins and member noshes, have no link and aren't flagged. Four Adult Daytime events got their own links today.",
     "**A new menu, like a normal website.** The sections run across the top (Home, Social, Photos, Website, TV screens, Info), each with its own icon and colour, and the pages of the one you're in are tabs underneath. On a phone the sections are a bar along the bottom of the screen, like an app, and **More** lists every page.",
+    "**Links to other sites are no longer mixed in with buttons.** Open Sprout, Instagram, Yodeck, Ads Manager and mnjcc.org now sit on a **Shortcuts** line under each page's description, underlined, so every box you see is a button that does something here.",
     "**Every page has its own web address**, so the browser's Back button works and you can bookmark or share a page (for example …/amp/#/stories).",
     "**New: Status page.** Every automation AMP runs with a green, yellow or red light, checked live: Adam's Server, Schedule post, Yodeck, the Events list, announcements, Add photos, Canva, Asana and the sign-in emails. Anything red also shows on the Home page.",
     "**Events list: changes go live by themselves.** New approved events and any tick or 1st/2nd/3rd change go on mnjcc.org straight away, no Publish needed. The 1st/2nd/3rd order now works on the calendar.",
