@@ -1254,7 +1254,10 @@ $("#subNav .subin").addEventListener("scroll", subMore, { passive: true });
 addEventListener("resize", subMore);
 function navDrawer(open) {
   $("#navDrawer").hidden = !open; $("#navMore").setAttribute("aria-expanded", open ? "true" : "false");
-  $("#navMore").classList.toggle("on", open || !ON_BAR.includes((secOf(TAB) || {}).id));
+  // While More is open only More is lit; otherwise the bar lights the open page's section, or More for TV screens and Info.
+  const sec = (secOf(TAB) || {}).id;
+  $("#navMore").classList.toggle("on", open || !ON_BAR.includes(sec));
+  document.querySelectorAll("#bottomNav [data-sec]").forEach(b => b.classList.toggle("on", !open && b.dataset.sec === sec));
   document.documentElement.style.overflow = open ? "hidden" : "";
 }
 $("#navMore").addEventListener("click", e => { e.stopPropagation(); navDrawer($("#navDrawer").hidden); });
