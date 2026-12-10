@@ -566,6 +566,14 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   .step b { display: block; font-weight: 500; }
   .step span { color: var(--muted); font-size: 15px; }
   .tip { background: var(--accent-soft); border-radius: var(--r); padding: 10px 12px; margin-top: 12px; font-size: 15px; }
+  @media (max-width: 560px) {
+    #wxCard .sched { flex-direction: column; align-items: stretch; }
+    #wxCard .sched label { width: 100%; }
+    #wxCard .sched select { width: 100%; min-height: 52px; font-size: 17px; }
+    #wxCard .daybar { flex-direction: column; align-items: stretch; }
+    #wxCard .daybar .btn { width: 100%; min-height: 56px; font-size: 18px; }
+    #wxCard #wxCopy { order: 2; }
+  }
 </style>
 </head>
 <body>
@@ -693,8 +701,8 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
         <label class="fl" style="flex-direction:row;gap:8px;align-items:center;text-transform:none;letter-spacing:0"><input type="checkbox" id="wxFeels" checked style="width:auto;min-height:0"> Add "Feels like"</label>
       </div>
       <div style="margin:14px 0"><canvas id="wxCanvas" width="900" height="360" style="max-width:100%;height:auto;border-radius:24px;background:repeating-conic-gradient(var(--line) 0 25%, transparent 0 50%) 0 0/16px 16px"></canvas></div>
-      <div class="daybar" style="margin:0"><button class="btn primary" id="wxCopy">Copy sticker</button><button class="btn" id="wxSave">Download ↓</button><span class="meta" id="wxMeta" aria-live="polite"></span></div>
-      <p class="meta" style="margin:10px 0 0">It's a picture, so it shows the temperature at the moment you make it. Make it on the day you post. In Instagram: open the story, tap the sticker icon, choose the photo sticker (your gallery) and pick the downloaded sticker. Or, on an iPhone, copy it here, then in the story's text or sticker tray tap Paste.</p>
+      <div class="daybar" style="margin:0"><button class="btn primary" id="wxSave">Save to my photos</button><button class="btn" id="wxCopy">Copy sticker</button><span class="meta" id="wxMeta" aria-live="polite"></span></div>
+      <p class="meta" style="margin:10px 0 0">It's a picture, so it shows the temperature at the moment you make it: make it on the day you post. <b>On your phone:</b> press <b>Save to my photos</b> (choose Save Image in the sheet that opens), then in the story tap the sticker icon, choose the photo sticker and pick it. Or press <b>Copy sticker</b>, open the story, tap the sticker icon and choose Paste.</p>
     </div>
     <div id="storyDoc"></div>
   </section>
@@ -2143,7 +2151,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-10", changes: [
-    "**Story Maker: a temperature sticker.** Instagram's own temperature sticker isn't showing for us, so Story Maker now makes one: pick the day, and it draws a blue badge with Toronto's temperature (and \"Feels like\") from the forecast. Press **Copy sticker** or **Download** and add it to the story. It's a picture, so make it on the day you post.",
+    "**Story Maker: a temperature sticker.** Instagram's own temperature sticker isn't showing for us, so Story Maker now makes one: pick the day, and it draws a blue badge with Toronto's temperature (and \"Feels like\") from the forecast. Press **Save to my photos** (or **Copy sticker**) on your phone and add it to the story. It's a picture, so make it on the day you post.",
   ] },
   { date: "2026-12-09", changes: [
     "**AMP uses less of your Claude limit, and the Status page shows how much.** Routine jobs (Mark as posted, Prepare for posting, Schedule post, Ask Claude quick answers) now run on the lighter Sonnet. Posts, stories and photos stay on Opus. A new “Claude use this week” card on Status shows what AMP used this week compared with last week.",
@@ -4258,9 +4266,15 @@ document.getElementById("wxCopy")?.addEventListener("click", async e => {
   catch { b.textContent = "Couldn't copy: use Download"; }
   setTimeout(() => { b.textContent = old; }, 2000);
 });
-document.getElementById("wxSave")?.addEventListener("click", async () => {
-  const a = document.createElement("a"); a.href = URL.createObjectURL(await wxBlob());
-  a.download = `temperature-sticker-${new Date().toISOString().slice(0, 10)}.png`; a.click(); URL.revokeObjectURL(a.href);
+document.getElementById("wxSave")?.addEventListener("click", async e => {
+  const b = e.currentTarget, old = b.textContent, name = `temperature-sticker-${new Date().toISOString().slice(0, 10)}.png`;
+  const blob = await wxBlob(), file = new File([blob], name, { type: "image/png" });
+  // On a phone the share sheet offers Save Image (to Photos) and Instagram itself; elsewhere it's a plain download.
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return; } catch (err) { if (err && err.name === "AbortError") return; }
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href);
+  b.textContent = "Saved ✓"; setTimeout(() => { b.textContent = old; }, 2000);
 });
 document.querySelector('[data-tab="stories"]')?.addEventListener("click", () => { if (!WX.data) wxLoad(); });
 wxLoad();
