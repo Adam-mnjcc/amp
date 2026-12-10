@@ -691,7 +691,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
       <a class="btn quiet" data-insta="story-camera" target="_blank" rel="noopener">Open Instagram ↗</a>
       <button class="btn finish" data-n="3" data-prepare="stories_posted" data-only="main">Mark today's stories as posted</button><span class="meta" id="storyMeta"></span></div>
     <div class="jobbox" id="storyJob"></div>
-    <div class="card pad" id="wxCard">
+    <div class="card pad hidden" id="wxCard">
       <h3 style="margin-top:0">Temperature sticker</h3>
       <p class="meta" style="margin:0 0 10px">Instagram's own temperature sticker isn't showing for us, so make one here. It shows Toronto's low tonight, with what it feels like, as a picture you add to a story.</p>
       <div style="margin:14px 0"><canvas id="wxCanvas" width="900" height="360" style="width:100%;max-width:560px;height:auto;border-radius:24px;background:repeating-conic-gradient(var(--line) 0 25%, transparent 0 50%) 0 0/16px 16px"></canvas></div>
@@ -1777,10 +1777,11 @@ async function loadDay(kind, day) {
   d.day = day;
   if (day === today() && !d.hasToday) {   // nothing has been run for today: the page stays blank
     $(d.out).innerHTML = `<div class="empty">Nothing has been prepared for today yet. Press “${kind === "posts" ? "Prepare today's package" : "Get today's stories ready for Lauren"}” to start.<br>Earlier days are under History.</div>`;
-    if (kind === "stories") renderJobs();
+    if (kind === "stories") { renderJobs(); wxShow(false); }
     return;
   }
   $(d.out).innerHTML = `<div class="empty">Loading…</div>`;
+  if (kind === "stories") wxShow(false);
   try {
     const text = await gh(repoPath(kind === "posts" ? `${d.dir}/${day}/posts.md` : `${d.dir}/${day}.md`), { raw: "text" });
     if (d.day !== day) return;
@@ -1790,7 +1791,7 @@ async function loadDay(kind, day) {
 function showDayText(kind, day, text) {
   const d = DAYS[kind];
   if (kind === "posts") { $(d.out).innerHTML = renderPackage(text, `${d.dir}/${day}`); netSwitches($(d.out)); loadMedia($(d.out)); loadSched($(d.out)); }
-  else { $(d.out).innerHTML = renderStories(text); renderJobs(); }
+  else { $(d.out).innerHTML = renderStories(text); renderJobs(); wxShow(day === today() && /^## .*fill a bag/im.test(text)); }
 }
 /* After Claude finishes something (Ask Claude, a story draft, a review, any button's job), the page that is open shows
    the change by itself (Adam 2026-12-08: "certain changes made through Ask Claude don't show up until I refresh the
@@ -2145,7 +2146,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-10", changes: [
-    "**Story Maker: a temperature sticker.** Instagram's own temperature sticker isn't showing for us, so Story Maker now makes one: a blue badge with Toronto's low tonight and what it feels like, from the forecast. Press **Copy sticker** on your phone and paste it into the story (or **Save to my photos**). It's a picture, so make it on the day you post.",
+    "**Story Maker: a temperature sticker.** Instagram's own temperature sticker isn't showing for us, so Story Maker now makes one for the Fill a Bag story (it only appears on days Fill a Bag is in the set): a blue badge with Toronto's low tonight and what it feels like, from the forecast. Press **Copy sticker** on your phone and paste it into the story (or **Save to my photos**). It's a picture, so make it on the day you post.",
   ] },
   { date: "2026-12-09", changes: [
     "**AMP uses less of your Claude limit, and the Status page shows how much.** Routine jobs (Mark as posted, Prepare for posting, Schedule post, Ask Claude quick answers) now run on the lighter Sonnet. Posts, stories and photos stay on Opus. A new “Claude use this week” card on Status shows what AMP used this week compared with last week.",
@@ -4259,8 +4260,13 @@ document.getElementById("wxSave")?.addEventListener("click", async e => {
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href);
   b.textContent = "Saved ✓"; setTimeout(() => { b.textContent = old; }, 2000);
 });
-wxLoad();
-document.addEventListener("visibilitychange", () => { if (!document.hidden && WX.data) { WX.data = null; wxLoad(); } });   // fresh temperature each time AMP is reopened
+// The sticker is only for the Fill a Bag story (Adam 2026-12-10): the card shows on today's set when it has that story.
+function wxShow(on) {
+  const card = document.getElementById("wxCard"); if (!card) return;
+  card.classList.toggle("hidden", !on);
+  if (on && !WX.data) wxLoad();
+}
+document.addEventListener("visibilitychange", () => { const card = document.getElementById("wxCard"); if (!document.hidden && WX.data && card && !card.classList.contains("hidden")) { WX.data = null; wxLoad(); } });   // fresh temperature each time AMP is reopened
 
 function renderStories(md) {
   const parts = md.replace(/\r/g, "").split(/\n## /), head = parts.shift().split("\n");
