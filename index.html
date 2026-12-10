@@ -94,6 +94,10 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   .btn:disabled { opacity: .5; cursor: not-allowed; }
   /* Button kinds (docs/site-design.md): solid = the one main step, outlined = a second choice, quiet = a small extra.
      A main button that can't be pressed yet goes grey, so it reads as a hint and not as something to press. */
+  /* Main buttons take their section's colour (Adam 2026-12-09): Social purple, Photos green, Website blue, TV screens orange,
+     Info blue-grey, Home teal. --sci is the shade that passes contrast with the button text in both themes. */
+  main .btn.primary { background: var(--sci, var(--accent)); border-color: var(--sci, var(--accent)); }
+  main .btn.primary:hover { background: color-mix(in srgb, var(--sci, var(--accent)) 82%, var(--text)); border-color: color-mix(in srgb, var(--sci, var(--accent)) 82%, var(--text)); }
   .btn.primary:disabled { background: var(--chip); border-color: var(--line); color: var(--muted); opacity: 1; }
   .btn.small.primary.on { background: var(--card); color: var(--accent); }
   .btn.small.primary.on::before { content: "✓"; }
@@ -2134,6 +2138,7 @@ const PATCH_NOTES = [
     "**Events list: every registration link is checked.** Each weekday AMP takes each event's link from Asana and the newest Traction Rec export, then opens it signed out (as the public sees it) to make sure it goes to that event. Cards say “Link checked”, “Registration not open yet”, “Link problem” or “Link not available yet” (a link to a whole category). Events with nothing to sign up for, like drop-ins and member noshes, have no link and aren't flagged. Four Adult Daytime events got their own links today.",
     "**A new menu, like a normal website.** The sections run across the top (Home, Social, Photos, Website, TV screens, Info), each with its own icon and colour, and the pages of the one you're in are tabs underneath. On a phone the sections are a bar along the bottom of the screen, like an app, and **More** lists every page.",
     "**Links to other sites are no longer mixed in with buttons.** Open Sprout, Instagram, Yodeck, Ads Manager and mnjcc.org now sit on a **Shortcuts** line under each page's description, underlined, so every box you see is a button that does something here.",
+    "**Main buttons take their section's colour**: purple on Social pages, green on Photos, blue on Website, orange on TV screens.",
     "**Every page has its own web address**, so the browser's Back button works and you can bookmark or share a page (for example …/amp/#/stories).",
     "**New: Status page.** Every automation AMP runs with a green, yellow or red light, checked live: Adam's Server, Schedule post, Yodeck, the Events list, announcements, Add photos, Canva, Asana and the sign-in emails. Anything red also shows on the Home page.",
     "**Events list: changes go live by themselves.** New approved events and any tick or 1st/2nd/3rd change go on mnjcc.org straight away, no Publish needed. The 1st/2nd/3rd order now works on the calendar.",
