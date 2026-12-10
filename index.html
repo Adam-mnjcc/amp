@@ -572,7 +572,6 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
     #wxCard .sched select { width: 100%; min-height: 52px; font-size: 17px; }
     #wxCard .daybar { flex-direction: column; align-items: stretch; }
     #wxCard .daybar .btn { width: 100%; min-height: 56px; font-size: 18px; }
-    #wxCard #wxCopy { order: 2; }
   }
 </style>
 </head>
@@ -695,15 +694,14 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
     <div class="card pad" id="wxCard">
       <h3 style="margin-top:0">Temperature sticker</h3>
       <p class="meta" style="margin:0 0 10px">Instagram's own temperature sticker isn't showing for us, so make one here. It shows Toronto's temperature as a picture you add to a story.</p>
-      <p style="margin:0 0 12px"><a class="btn primary" href="sticker.html" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none">Open the one-tap page</a> <span class="meta">On your phone, add it to your Home Screen: it opens already showing the temperature right now.</span></p>
       <div class="sched" style="align-items:flex-end">
         <label class="fl">Day<select id="wxDay"><option>Loading…</option></select></label>
         <label class="fl">Show<select id="wxKind"></select></label>
         <label class="fl" style="flex-direction:row;gap:8px;align-items:center;text-transform:none;letter-spacing:0"><input type="checkbox" id="wxFeels" checked style="width:auto;min-height:0"> Add "Feels like"</label>
       </div>
       <div style="margin:14px 0"><canvas id="wxCanvas" width="900" height="360" style="max-width:100%;height:auto;border-radius:24px;background:repeating-conic-gradient(var(--line) 0 25%, transparent 0 50%) 0 0/16px 16px"></canvas></div>
-      <div class="daybar" style="margin:0"><button class="btn primary" id="wxSave">Save to my photos</button><button class="btn" id="wxCopy">Copy sticker</button><span class="meta" id="wxMeta" aria-live="polite"></span></div>
-      <p class="meta" style="margin:10px 0 0">It's a picture, so it shows the temperature at the moment you make it: make it on the day you post. <b>On your phone:</b> press <b>Save to my photos</b> (choose Save Image in the sheet that opens), then in the story tap the sticker icon, choose the photo sticker and pick it. Or press <b>Copy sticker</b>, open the story, tap the sticker icon and choose Paste.</p>
+      <div class="daybar" style="margin:0"><button class="btn primary" id="wxCopy">Copy sticker</button><button class="btn" id="wxSave">Save to my photos</button><span class="meta" id="wxMeta" aria-live="polite"></span></div>
+      <p class="meta" style="margin:10px 0 0">It's a picture, so it shows the temperature at the moment you make it: make it on the day you post. <b>On your phone:</b> press <b>Copy sticker</b>, open the story, tap the sticker icon and choose Paste. Or press <b>Save to my photos</b> (choose Save Image), then add it as a photo sticker.</p>
     </div>
     <div id="storyDoc"></div>
   </section>
@@ -2152,8 +2150,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-10", changes: [
-    "**A one-tap temperature sticker page.** Bookmark or add to your phone's Home Screen the page that opens already showing Toronto's temperature right now and what it feels like, with one **Save to my photos** and one **Copy sticker** button. No sign-in, nothing to pick.",
-    "**Story Maker: a temperature sticker.** Instagram's own temperature sticker isn't showing for us, so Story Maker now makes one: pick the day, and it draws a blue badge with Toronto's temperature (and \"Feels like\") from the forecast. Press **Save to my photos** (or **Copy sticker**) on your phone and add it to the story. It's a picture, so make it on the day you post.",
+    "**Story Maker: a temperature sticker.** Instagram's own temperature sticker isn't showing for us, so Story Maker now makes one: pick the day, and it draws a blue badge with Toronto's temperature (and \"Feels like\") from the forecast. It opens showing the temperature right now. Press **Copy sticker** on your phone and paste it into the story (or **Save to my photos**) and add it to the story. It's a picture, so make it on the day you post.",
   ] },
   { date: "2026-12-09", changes: [
     "**AMP uses less of your Claude limit, and the Status page shows how much.** Routine jobs (Mark as posted, Prepare for posting, Schedule post, Ask Claude quick answers) now run on the lighter Sonnet. Posts, stories and photos stay on Opus. A new “Claude use this week” card on Status shows what AMP used this week compared with last week.",
@@ -4280,6 +4277,7 @@ document.getElementById("wxSave")?.addEventListener("click", async e => {
 });
 document.querySelector('[data-tab="stories"]')?.addEventListener("click", () => { if (!WX.data) wxLoad(); });
 wxLoad();
+document.addEventListener("visibilitychange", () => { if (!document.hidden && WX.data) { WX.data = null; wxLoad(); } });   // fresh temperature each time AMP is reopened
 
 function renderStories(md) {
   const parts = md.replace(/\r/g, "").split(/\n## /), head = parts.shift().split("\n");
