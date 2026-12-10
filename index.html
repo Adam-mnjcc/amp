@@ -684,6 +684,18 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
       <a class="btn quiet" data-insta="story-camera" target="_blank" rel="noopener">Open Instagram ↗</a>
       <button class="btn finish" data-n="3" data-prepare="stories_posted" data-only="main">Mark today's stories as posted</button><span class="meta" id="storyMeta"></span></div>
     <div class="jobbox" id="storyJob"></div>
+    <div class="card pad" id="wxCard">
+      <h3 style="margin-top:0">Temperature sticker</h3>
+      <p class="meta" style="margin:0 0 10px">Instagram's own temperature sticker isn't showing for us, so make one here. It shows Toronto's temperature as a picture you add to a story.</p>
+      <div class="sched" style="align-items:flex-end">
+        <label class="fl">Day<select id="wxDay"><option>Loading…</option></select></label>
+        <label class="fl">Show<select id="wxKind"></select></label>
+        <label class="fl" style="flex-direction:row;gap:8px;align-items:center;text-transform:none;letter-spacing:0"><input type="checkbox" id="wxFeels" checked style="width:auto;min-height:0"> Add "Feels like"</label>
+      </div>
+      <div style="margin:14px 0"><canvas id="wxCanvas" width="900" height="360" style="max-width:100%;height:auto;border-radius:24px;background:repeating-conic-gradient(var(--line) 0 25%, transparent 0 50%) 0 0/16px 16px"></canvas></div>
+      <div class="daybar" style="margin:0"><button class="btn primary" id="wxCopy">Copy sticker</button><button class="btn" id="wxSave">Download ↓</button><span class="meta" id="wxMeta" aria-live="polite"></span></div>
+      <p class="meta" style="margin:10px 0 0">It's a picture, so it shows the temperature at the moment you make it. Make it on the day you post. In Instagram: open the story, tap the sticker icon, choose the photo sticker (your gallery) and pick the downloaded sticker. Or, on an iPhone, copy it here, then in the story's text or sticker tray tap Paste.</p>
+    </div>
     <div id="storyDoc"></div>
   </section>
 
@@ -2130,6 +2142,9 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
+  { date: "2026-12-10", changes: [
+    "**Story Maker: a temperature sticker.** Instagram's own temperature sticker isn't showing for us, so Story Maker now makes one: pick the day, and it draws a blue badge with Toronto's temperature (and \"Feels like\") from the forecast. Press **Copy sticker** or **Download** and add it to the story. It's a picture, so make it on the day you post.",
+  ] },
   { date: "2026-12-09", changes: [
     "**AMP uses less of your Claude limit, and the Status page shows how much.** Routine jobs (Mark as posted, Prepare for posting, Schedule post, Ask Claude quick answers) now run on the lighter Sonnet. Posts, stories and photos stay on Opus. A new “Claude use this week” card on Status shows what AMP used this week compared with last week.",
     "**Schedule post handles videos better.** It waits until Sprout has finished taking the video before it goes on (up to 3 minutes), and says so plainly if Sprout never finishes. A carousel for Instagram and its video version for Facebook can go out as one post, each network getting its own files.",
@@ -4180,6 +4195,76 @@ After: ${s.newCopy.replace(/\n/g, " / ")} | CTA: ${s.newCta || "(none)"}`).join(
 }
 document.addEventListener("submit", e => { const f = e.target.closest("[data-msgform]"); if (!f) return; e.preventDefault(); storyEditGo(f, false); });
 document.addEventListener("click", e => { const b = e.target.closest("[data-msgreview]"); if (b) storyEditGo(b.closest("[data-msgform]"), true); });
+/* ---------- Temperature sticker (Story Maker) ----------
+   Instagram's own temperature sticker isn't offered to us (Adam 2026-12-10), so AMP draws one. The forecast comes
+   from Open-Meteo (free, no key, asked straight from the browser) for the J's address; the picture is made on
+   the page and never leaves it. No words other than the temperature, so nothing needs approval. */
+const WX = { data: null, lat: 43.6827, lon: -79.4118 };   // 750 Spadina Ave, Toronto
+const wxDeg = n => (Math.round(n) === 0 ? 0 : Math.round(n)) + "°";
+async function wxLoad() {
+  const sel = document.getElementById("wxDay"); if (!sel || WX.loading) return;
+  WX.loading = true;
+  try {
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${WX.lat}&longitude=${WX.lon}&current=temperature_2m,apparent_temperature&daily=temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min&timezone=America%2FToronto&forecast_days=7`;
+    const r = await fetch(u); if (!r.ok) throw 0; WX.data = await r.json();
+    sel.innerHTML = WX.data.daily.time.map((d, i) => `<option value="${i}">${i === 0 ? "Today" : i === 1 ? "Tomorrow" : ""}${i < 2 ? " · " : ""}${new Date(d + "T12:00").toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric" })}</option>`).join("");
+    wxKinds(); wxDraw();
+  } catch { document.getElementById("wxMeta").textContent = "Couldn't get the weather. Check your connection and reload the page."; }
+  WX.loading = false;
+}
+function wxKinds() {
+  const i = +document.getElementById("wxDay").value, k = document.getElementById("wxKind"), keep = k.value;
+  k.innerHTML = (i === 0 ? '<option value="now">Right now</option>' : "") + '<option value="high">Day\'s high</option><option value="low">Day\'s low</option>';
+  k.value = [...k.options].some(o => o.value === keep) ? keep : k.options[0].value;
+}
+function wxDraw() {
+  const d = WX.data, c = document.getElementById("wxCanvas"); if (!d || !c) return;
+  const i = +document.getElementById("wxDay").value, kind = document.getElementById("wxKind").value;
+  const t = kind === "now" ? [d.current.temperature_2m, d.current.apparent_temperature]
+    : kind === "high" ? [d.daily.temperature_2m_max[i], d.daily.apparent_temperature_max[i]]
+    : [d.daily.temperature_2m_min[i], d.daily.apparent_temperature_min[i]];
+  const feels = document.getElementById("wxFeels").checked && Math.round(t[1]) !== Math.round(t[0]);
+  const x = c.getContext("2d"), W = c.width, H = c.height;
+  x.clearRect(0, 0, W, H);
+  const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#389fca"); g.addColorStop(1, "#236b87");   // The J's Fitness / Aquatics blues
+  x.fillStyle = g; x.beginPath(); x.roundRect(0, 0, W, H, 72); x.fill();
+  // a snowflake at or below freezing, a sun above it
+  const cold = t[0] <= 0, cx = 190, cy = H / 2;
+  x.strokeStyle = "#fff"; x.lineWidth = 12; x.lineCap = "round";
+  if (cold) for (let a = 0; a < 6; a++) {
+    x.save(); x.translate(cx, cy); x.rotate(a * Math.PI / 3);
+    x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -86); x.moveTo(0, -52); x.lineTo(-24, -76); x.moveTo(0, -52); x.lineTo(24, -76); x.stroke(); x.restore();
+  } else {   // above freezing: a sun
+    x.beginPath(); x.arc(cx, cy, 36, 0, 7); x.stroke();
+    for (let a = 0; a < 8; a++) { x.save(); x.translate(cx, cy); x.rotate(a * Math.PI / 4); x.beginPath(); x.moveTo(0, -56); x.lineTo(0, -80); x.stroke(); x.restore(); }
+  }
+  x.fillStyle = "#fff"; x.textAlign = "left"; x.textBaseline = "alphabetic";
+  x.font = "700 44px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif";
+  const label = "TORONTO" + (kind === "high" ? " · HIGH" : kind === "low" ? " · LOW" : "");
+  x.fillText(label.split("").join("\u200A"), 340, feels ? 112 : 130);
+  x.font = "800 170px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif";
+  x.fillText(wxDeg(t[0]) + "C", 330, feels ? 270 : 290);
+  if (feels) { x.font = "600 46px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif"; x.fillText("Feels like " + wxDeg(t[1]), 340, 330); }
+  WX.text = `${wxDeg(t[0])}C in Toronto`;
+  document.getElementById("wxMeta").textContent = "";
+}
+function wxBlob() { return new Promise(r => document.getElementById("wxCanvas").toBlob(r, "image/png")); }
+document.getElementById("wxDay")?.addEventListener("change", () => { wxKinds(); wxDraw(); });
+document.getElementById("wxKind")?.addEventListener("change", wxDraw);
+document.getElementById("wxFeels")?.addEventListener("change", wxDraw);
+document.getElementById("wxCopy")?.addEventListener("click", async e => {
+  const b = e.currentTarget, old = b.textContent;
+  try { await navigator.clipboard.write([new ClipboardItem({ "image/png": wxBlob() })]); b.textContent = "Copied ✓"; }
+  catch { b.textContent = "Couldn't copy: use Download"; }
+  setTimeout(() => { b.textContent = old; }, 2000);
+});
+document.getElementById("wxSave")?.addEventListener("click", async () => {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(await wxBlob());
+  a.download = `temperature-sticker-${new Date().toISOString().slice(0, 10)}.png`; a.click(); URL.revokeObjectURL(a.href);
+});
+document.querySelector('[data-tab="stories"]')?.addEventListener("click", () => { if (!WX.data) wxLoad(); });
+wxLoad();
+
 function renderStories(md) {
   const parts = md.replace(/\r/g, "").split(/\n## /), head = parts.shift().split("\n");
   const status = (head.find(l => l.startsWith("Status:")) || "").slice(7).trim();
