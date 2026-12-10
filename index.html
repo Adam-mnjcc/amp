@@ -2617,6 +2617,7 @@ async function sentCard(kind, day) {
       : `<span class="badge ok">✓ Went out ${clock(x.when)}</span><span class="nums">${sentNums(x)}</span>${x.link ? `<a class="btn small quiet" href="${esc(x.link)}" target="_blank" rel="noopener">Open ↗</a>` : ""}`}</div>`;
   const waiting = rows.filter(x => !x.went_out).length;
   const head = !rows.length ? "" : waiting === 0 ? `All ${plural(rows.length, kind === "posts" ? "post" : "story")} went out.`
+    : waiting === rows.length ? (isToday ? "None out yet." : "None went out.")
     : isToday ? `${waiting} of ${rows.length} not out yet.` : `${waiting} of ${rows.length} didn't go out.`;
   const html = `<div class="card sent" id="sentCard"><h3>What went out (from Sprout)</h3>
     <p class="meta" style="margin:0 0 6px">${head} Checked ${data.updated ? clock(data.updated.slice(11, 16)) + (data.updated.slice(0, 10) === today() ? "" : ", " + dayLabel(data.updated.slice(0, 10))) : ""}; Adam's Server looks again every 30 minutes.</p>
