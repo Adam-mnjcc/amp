@@ -96,8 +96,9 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
      A main button that can't be pressed yet goes grey, so it reads as a hint and not as something to press. */
   /* Main buttons take their section's colour (Adam 2026-12-09): Social purple, Photos green, Website blue, TV screens orange,
      Info blue-grey, Home teal. --sci is the shade that passes contrast with the button text in both themes. */
-  main .btn.primary { background: var(--sci, var(--accent)); border-color: var(--sci, var(--accent)); }
-  main .btn.primary:hover { background: color-mix(in srgb, var(--sci, var(--accent)) 82%, var(--text)); border-color: color-mix(in srgb, var(--sci, var(--accent)) 82%, var(--text)); }
+  main .btn.primary:not(:disabled), main .btn.small.primary:not(:disabled) { background: var(--sci, var(--accent)); border-color: var(--sci, var(--accent)); }
+  main .btn.primary:not(:disabled):hover, main .btn.small.primary:not(:disabled):hover { background: color-mix(in srgb, var(--sci, var(--accent)) 82%, var(--text)); border-color: color-mix(in srgb, var(--sci, var(--accent)) 82%, var(--text)); }
+  main .btn.small.primary.on:not(:disabled) { background: var(--card); color: var(--sci, var(--accent)); }
   .btn.primary:disabled { background: var(--chip); border-color: var(--line); color: var(--muted); opacity: 1; }
   .btn.small.primary.on { background: var(--card); color: var(--accent); }
   .btn.small.primary.on::before { content: "✓"; }
