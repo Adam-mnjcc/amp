@@ -353,7 +353,10 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   .guide { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin: 0 0 10px; padding: 9px 12px; border-radius: var(--r);
     background: var(--accent-soft); font-size: 14px; }
   .guide b { font-weight: 500; }
+  .guide span { flex: 1 1 220px; }
+  .course > .row .t .hint { display: block; font-size: 13px; margin-top: 3px; }
   .panel .what { font-size: 14px; color: var(--muted); margin: 0 0 12px; }
+  .panel .opens { margin: 4px 0 12px; padding-left: 18px; }
   .panel { position: sticky; top: 78px; padding: 18px; }
   @media (max-width: 1180px) { .panel { top: 122px; } }
   @media (max-width: 980px) { .panel { position: static; order: -1; } }
@@ -839,17 +842,18 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
 
   <section id="tab-links" class="hidden">
     <div class="pagehead"><div class="eyebrow">Deep Link Finder</div><h2>Registration links for any program</h2>
-      <p>Search for a program, press the link you want, then make a short link for each place it will be used. <b>The Session link is usually the best choice.</b> Never use a single-lecture or single-date link in advertising.</p></div>
+      <p>Search for a program, press the link you want, then make a short link for each place it will be used. The teal button on each card is the one to use. Never use a Class link in promotion.</p></div>
     <div class="dl">
       <div>
         <input type="search" class="field" id="q" placeholder="Search programs, courses, sessions or dates (e.g. joy of fashion, swim, Jan 17)" autocomplete="off">
         <div class="chips" id="cats"></div>
-        <div class="guide"><span><b>Which link?</b> Use the <b>Session link</b>: it opens one class or series, ready to register.</span>
-          <span>Course and Program links are wider (people have to find the class themselves). An Option link opens a single date.</span></div>
+        <div class="guide"><span><b>Course link:</b> for a program with more than one session to choose from: in person and virtual, or several ages, levels or dates. Teal on cards that have them.</span>
+          <span><b>Session link:</b> for one event, or a series with one kind of sign-up. Teal on every other card.</span>
+          <span><b>Class link:</b> one lecture, class, date or time. For information only: never in promotion.</span></div>
         <div class="meta" id="meta"></div>
         <div id="results"></div>
       </div>
-      <aside class="card panel" id="panel"><div class="empty">Press a <b>Session link</b> on the left to get its link and make short links for it.</div></aside>
+      <aside class="card panel" id="panel"><div class="empty">Press the teal <b>Course link</b> or <b>Session link</b> on the left to get its link and make short links for it.</div></aside>
     </div>
   </section>
 
@@ -1645,14 +1649,16 @@ function search() {
   return res;
 }
 const key = (c, si, oi) => [c.i, si ?? "", oi ?? ""].join("|");
-// The three looks say how often each link is the right one: solid = the usual one (Session), small outlined = a single
-// date (Option), plain text = the wider ones (Course, Program). docs/site-design.md.
+// The looks say how often each link is the right one (Adam 2026-12-10, docs/site-design.md): solid = the one to use
+// (Course when the course has two or more sessions still open or coming up, otherwise Session), small outlined = the
+// other of those two, quiet = Class (one option: information only), plain text = Program.
 const pickBtn = (k, label, kind = "btn small") => `<button class="${kind}${sel && sel.k === k ? " on" : ""}" data-pick="${k}">${label}</button>`;
 function render() {
   const res = search(), max = 40;
   $("#meta").textContent = (res.loose ? `Nothing has every word you typed, so here ${res.length === 1 ? "is the closest match" : `are the ${res.length} closest matches`}` : `${res.length} of ${LINKS.courses.length} courses`) + ` · from the Salesforce report of ${fmtDate(LINKS.report_date)}`;
   $("#results").innerHTML = res.slice(0, max).map(({ c, hit }) => {
     const p = LINKS.programs[c.p];
+    const multi = streams(c).length > 1;
     const sessions = c.s.map((s, si) => {
       if (hit && !hit.has(si + "")) return "";
       const w = windowOf(s), ok = key(c, si);
@@ -1661,32 +1667,37 @@ function render() {
       const showAll = open.has(ok), n = s.o.length;
       const hits = hit ? s.o.filter((o, oi) => hit.has(si + "." + oi)).length : 0;
       return `<div class="sess"><div class="row"><div class="t"><b>${esc(s.n)}</b>
-        <span class="badge ${w.k}">${w.text}</span> ${n ? `<button class="more" data-open="${ok}" aria-expanded="${showAll}">${showAll ? "Hide" : "Show"} ${n} option${n > 1 ? "s" : ""}${hits && !showAll ? ` <span class="hit">· ${hits} match${hits > 1 ? "" : "es"} your search</span>` : ""}</button>` : ""}</div>
-        ${pickBtn(ok, "Session link", "btn small primary")}</div>
-        ${showAll ? `<div class="opts"><div class="hint">Each of these opens one date or option only. Use one when the post is about just that one.</div>${s.o.map((o, oi) => `<div class="row"><div class="t">${esc(o.n)}</div>${pickBtn(key(c, si, oi), "Option link")}</div>`).join("")}</div>` : ""}</div>`;
+        <span class="badge ${w.k}">${w.text}</span> ${n ? `<button class="more" data-open="${ok}" aria-expanded="${showAll}">${showAll ? "Hide" : "Show"} ${n} class${n > 1 ? "es" : ""}${hits && !showAll ? ` <span class="hit">· ${hits} match${hits > 1 ? "" : "es"} your search</span>` : ""}</button>` : ""}</div>
+        ${pickBtn(ok, "Session link", multi ? "btn small" : "btn small primary")}</div>
+        ${showAll ? `<div class="opts"><div class="hint">Classes: each is one lecture, class, date or time. For information only: never use a Class link in promotion.</div>${s.o.map((o, oi) => `<div class="row"><div class="t">${esc(o.n)}</div>${pickBtn(key(c, si, oi), "Class link", "btn small quiet")}</div>`).join("")}</div>` : ""}</div>`;
     }).join("");
-    return `<div class="card course"><div class="row"><div class="t"><b>${esc(c.n)}</b><span>${esc(p.cat)} · ${esc(p.n)}</span></div></div>${sessions}
-      <div class="wider"><span>Need something wider?</span><span>${pickBtn(key(c), "Course link", "more")} every session of this course</span>
+    const head = multi
+      ? `<div class="row"><div class="t"><b>${esc(c.n)}</b><span>${esc(p.cat)} · ${esc(p.n)}</span><span class="hint">Course link opens all ${streams(c).length} sessions below, so people pick theirs (in person or virtual, an age, a level, a date). Use it when your piece covers all of them; for just one, use its Session link.</span></div>${pickBtn(key(c), "Course link", "btn small primary")}</div>`
+      : `<div class="row"><div class="t"><b>${esc(c.n)}</b><span>${esc(p.cat)} · ${esc(p.n)}</span></div></div>`;
+    return `<div class="card course">${head}${sessions}
+      <div class="wider"><span>Need something wider?</span>${multi ? "" : `<span>${pickBtn(key(c), "Course link", "more")} every session of this course</span>`}
         <span>${pickBtn("p" + c.p, "Program link", "more")} the whole program page</span></div></div>`;
   }).join("") + (res.length > max ? `<div class="meta">Showing the first ${max}. Type more to narrow it down.</div>` : "")
     || `<div class="empty">Nothing matches. Try one or two words from the name, or the program may be newer than the report.</div>`;
 }
+// The sessions people can still sign up for or will soon: a Course link only adds something when there are two or more.
+const streams = c => c.s.filter(s => windowOf(s).k !== "off");
 function resolve(k) {
   if (k[0] === "p") { const p = LINKS.programs[+k.slice(1)]; return { k, level: "Program", name: p.n, q: p.q, ctx: p.cat }; }
   const [ci, si, oi] = k.split("|"), c = LINKS.courses[+ci], p = LINKS.programs[c.p];
-  if (si === "") return { k, level: "Course", name: c.n, q: c.q, ctx: `${p.cat} · ${p.n}`, sessions: c.s };
+  if (si === "") return { k, level: "Course", name: c.n, q: c.q, ctx: `${p.cat} · ${p.n}`, sessions: c.s, opens: streams(c) };
   const s = c.s[+si];
   if (oi === "") return { k, level: "Session", name: s.n, q: s.q, ctx: `${c.n} · ${p.n}`, sessions: [s], base: c.n };
   const o = s.o[+oi];
-  return { k, level: "Option", name: o.n, q: o.q, ctx: `${s.n} · ${p.n}`, sessions: [s], base: c.n };
+  return { k, level: "Class", name: o.n, q: o.q, ctx: `${s.n} · ${p.n}`, sessions: [s], base: c.n };
 }
 let deepBox = { render() {} };
-// What each kind of link opens, in the team's words. Session is the one to use nearly always (Adam 2026-12-04).
+// What each kind of link is in Traction Rec, in the team's words (Adam 2026-12-10): Course → Session → Class.
 const LEVELS = {
-  Session: { tag: "Recommended", k: "ok", what: "Opens this one class or series, ready to register. This is the link to use nearly every time." },
-  Course: { tag: "Wide", k: "wait", what: "Opens every session of this course, so people have to find theirs. Use it only when a post covers all of them; otherwise pick a Session link." },
-  Program: { tag: "Widest", k: "wait", what: "Opens the whole program page with all its courses. Use it only for a post about the whole program; otherwise pick a Session link." },
-  Option: { tag: "Never in ads", k: "bad", what: "Opens just this one date or lecture. We never use single-lecture or single-date links in advertising (Adam 2026-12-09): use the Session link above it, which is usually the best choice. From there people pick the whole series or one lecture." },
+  Course: { tag: "For several sessions", k: "ok", what: "A course holds one or more sessions. This link opens all of them, so people pick theirs: in person or virtual, an age group, a level or a date. Use it when a program has more than one session to choose from and your piece covers them all. Check the list below: if it holds other events too, use the Session link for yours." },
+  Session: { tag: "For one event or series", k: "ok", what: "A session is one event, or one series with one kind of sign-up (in person only, say). This link opens it ready to register, and people choose the full series or a single class there. Use it for a one-off event, a series with one offering, or one stream of a bigger course." },
+  Program: { tag: "Widest", k: "wait", what: "A program is a whole department page with all its courses. Use it only for a piece about everything in it." },
+  Class: { tag: "Information only", k: "bad", what: "A class is one lecture, class, date or time inside a session. This link is only for looking things up: never use it in promotion. Use the Session link above it instead; people can still pick a single class there." },
 };
 const SALESFORCE = "https://mnjcc.lightning.force.com/lightning/r/";
 function renderPanel() {
@@ -1699,6 +1710,7 @@ function renderPanel() {
   $("#panel").innerHTML = `
     <h2>${esc(sel.name)}</h2><div class="lvl"><span class="badge ${LEVELS[sel.level].k}">${sel.level} link · ${LEVELS[sel.level].tag}</span><span>${esc(sel.ctx)}</span></div>
     <p class="what">${LEVELS[sel.level].what}</p>
+    ${sel.opens ? `<div class="meta">${sel.opens.length ? `Opens ${sel.opens.length} session${sel.opens.length === 1 ? "" : "s"}:<ul class="opens">${sel.opens.map(s => `<li>${esc(s.n)}</li>`).join("")}</ul>` : "No session of this course is open or coming up."}</div>` : ""}
     <div class="url"><input readonly value="${esc(url)}" aria-label="Registration link">${copyBtn(url)}
       <a class="btn small quiet" href="${esc(url)}" target="_blank" rel="noopener">Open ↗</a></div>
     ${allWait ? `<div class="note wait">${waits[0].k === "wait" ? `Registration o${waits[0].text.slice(1)}. Until then this link lands on the portal's general browse page.` : `${waits[0].text}. This link no longer opens the session.`}</div>` : ""}
@@ -1708,7 +1720,7 @@ function renderPanel() {
       <div class="url"><input readonly value="${esc(sfUrl)}" aria-label="Salesforce record link">${copyBtn(sfUrl)}
         <a class="btn small quiet" href="${esc(sfUrl)}" target="_blank" rel="noopener">Open ↗</a></div></details>`;
   const mine = sel;
-  deepBox = makeShortBox($("#deepShort"), () => ({ url: LINKS.portal + mine.q, title: (mine.level === "Option" ? mine.base : mine.name).replace(season, "") }));
+  deepBox = makeShortBox($("#deepShort"), () => ({ url: LINKS.portal + mine.q, title: (mine.level === "Class" ? mine.base : mine.name).replace(season, "") }));
   deepBox.render();
 }
 $("#q").addEventListener("input", render);
@@ -2146,6 +2158,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-10", changes: [
+    "**Deep Link Finder says which link to use and what each one is.** Course link is for a program with more than one session to choose from (in person and virtual, several ages or levels) and is the teal button on those cards. Session link is for one event or a series with one kind of sign-up. Class links (one lecture or date) are for information only, never for promotion.",
     "**Add photos stays signed in to SharePoint.** It used to say SharePoint had signed Adam's Server out about 2 hours after every sign-in. Adam's Server now renews it by itself, so the warning should only come back when Microsoft really asks Adam to sign in again.",
     "**Story Maker: a temperature sticker.** Instagram's own temperature sticker isn't showing for us, so Story Maker now makes one for the Fill a Bag story (it only appears on days Fill a Bag is in the set): a blue badge with Toronto's low tonight and what it feels like, from the forecast. Press **Copy sticker** on your phone and paste it into the story (or **Save to my photos**). It's a picture, so make it on the day you post.",
   ] },
@@ -4978,8 +4991,8 @@ const HELP = {
     tip: "The link goes in Instagram's link sticker. The button text is what the sticker should say. A story that isn't needed? Press “Story not needed” next to it and say why: it leaves the day's set and Claude won't suggest that kind of story again." },
   links: { title: "Deep Link Finder", lead: "Get a registration link that opens the exact program.", steps: [
     ["Search for the program", "Type part of its name, a category or a date."],
-    ["Press Session link", "It's the teal button, and it's right nearly every time: it opens one class or series, ready to register. Need one date only? Press “Show options” under the session. Need something wider? Course link and Program link are at the bottom of each card."],
-    ["Need to check it in Salesforce?", "Under the link, “Salesforce record (for reference)” opens the same program, course, session or option in Salesforce. It's only for checking details: never put it in marketing."],
+    ["Press the teal button", "Course link when the program has more than one session to choose from (in person and virtual, several ages, levels or dates): it opens them all and people pick theirs. Session link for a one-off event or a series with one kind of sign-up. “Show classes” lists single lectures or dates: for information only, never in promotion."],
+    ["Need to check it in Salesforce?", "Under the link, “Salesforce record (for reference)” opens the same program, course, session or class in Salesforce. It's only for checking details: never put it in marketing."],
     ["Pick the formats", "Tap each format it's for: Instagram, Facebook, Yodeck, a flyer and so on. Each has its own colour and fills in when it's picked. Each one gets its own short link. Use Other for anything not listed."],
     ["Press Generate, then Copy", "It takes about 20 seconds. Links that already exist show as Ready straight away."] ],
     tip: "A yellow “Opens …” badge means registration hasn't started. The link will work from that date." },
