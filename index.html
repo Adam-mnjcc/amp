@@ -378,6 +378,17 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   [data-ch="postcard"] { --fc: #3b7751; }
   [data-ch="newsletter"] { --fc: #017580; }
   [data-ch="a-frame"] { --fc: #925b25; }
+  /* What went out, from Sprout's official API (Adam 2026-12-10) */
+  .sent { padding: 14px 18px; margin: 0 0 14px; }
+  .sent h3 { margin: 0 0 6px; font-size: 16px; }
+  .sentrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .sentrow:first-of-type { border-top: 0; }
+  .sentrow .net { width: 10px; height: 10px; border-radius: 50%; background: var(--fc); flex: none; }
+  .sentrow .what { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
+  .sentrow .nums { color: var(--muted); white-space: nowrap; }
+  .restop { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 0 0 14px; }
+  .restop .card { margin: 0; padding: 12px 14px; } .restop b { font-size: 22px; display: block; }
+
   .formats { padding: 2px 0 0; gap: 8px; }
   .formats .chip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 14px 6px 10px; font-size: 15px;
     transition: border-color .15s, box-shadow .15s; }
@@ -833,6 +844,13 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
     <div id="logDoc" style="max-width:1000px"></div>
   </section>
 
+  <section id="tab-results" class="hidden">
+    <div class="pagehead"><div class="eyebrow">How posts did</div><h2>What went out and how many people saw it</h2>
+      <p>Every post and story that went out in the last two weeks, straight from Sprout, with its views, likes, comments, shares and saves. Adam's Server checks Sprout every 30 minutes, and the numbers are refreshed each morning.</p></div>
+    <p class="meta" id="resMeta" aria-live="polite" style="margin:0 0 12px"></p>
+    <div id="resDoc" style="max-width:1000px"></div>
+  </section>
+
   <section id="tab-time" class="hidden">
     <div class="pagehead"><div class="eyebrow">How long things take</div><h2>The usual wait for each task</h2>
       <p>Measured from the moment the button is pressed to the moment it's done, from the real runs. Where a task depends on how much there is (photos, posts, stories), the chart shows the estimate for different amounts.</p></div>
@@ -1272,7 +1290,7 @@ Object.assign(ICON, {
 });
 const NAV = [
   { id: "home", name: "Home", icon: "home", b: "teal", pages: [["home", "Home"]] },
-  { id: "social", name: "Social", icon: "social", b: "arts", pages: [["posts", "Posting Package"], ["stories", "Story Maker"], ["meta", "Meta Ads"]] },
+  { id: "social", name: "Social", icon: "social", b: "arts", pages: [["posts", "Posting Package"], ["stories", "Story Maker"], ["results", "How posts did"], ["meta", "Meta Ads"]] },
   { id: "photos", name: "Photos", icon: "photos", b: "inclusion", pages: [["photos", "Photo Finder"], ["addphotos", "Add photos"]] },
   { id: "web", name: "Website and links", short: "Website", icon: "web", b: "jewish", pages: [["events", "Events list"], ["announce", "Website announcement"], ["links", "Deep Link Finder"], ["short", "Short Link Maker"]] },
   { id: "screens", name: "TV screens", icon: "yodeck", b: "families", pages: [["yodeck", "Yodeck"]] },
@@ -1349,6 +1367,7 @@ function showTab(name, hist = "push") {
     <h3 style="margin:0 0 8px">${fmtDay(n.date)}</h3><ul style="margin:0;padding-left:20px">${n.changes.map(c => `<li style="margin:6px 0">${inline(c)}</li>`).join("")}</ul></div>`).join("");
   if (name === "log") loadLog();
   if (name === "time") loadTimings();
+  if (name === "results") loadResults();
   $("#acctBtn").setAttribute("aria-current", name === "account" ? "page" : "false");
   if (name === "account") { renderAccount(); loadLicenses(); }
   if (name !== "photos") window.scrollTo(0, 0);
@@ -1804,6 +1823,7 @@ function showDayText(kind, day, text) {
   const d = DAYS[kind];
   if (kind === "posts") { $(d.out).innerHTML = renderPackage(text, `${d.dir}/${day}`); netSwitches($(d.out)); loadMedia($(d.out)); loadSched($(d.out)); }
   else { $(d.out).innerHTML = renderStories(text); renderJobs(); wxShow(day === today() && /^## .*fill a bag/im.test(text)); }
+  sentCard(kind, day);
 }
 /* After Claude finishes something (Ask Claude, a story draft, a review, any button's job), the page that is open shows
    the change by itself (Adam 2026-12-08: "certain changes made through Ask Claude don't show up until I refresh the
@@ -1813,7 +1833,7 @@ const PAGE_REFRESH = {
   posts: () => refreshDay("posts"), stories: () => refreshDay("stories"),
   yodeck: () => loadYodeck(), announce: () => loadAnnounce(), addphotos: () => loadDropJobs(), log: () => loadLog(),
   meta: () => { if (!META_DIRTY.size && !META.saving) { META.loadedAt = 0; return loadMeta(); } },
-  short: refreshLinks, links: refreshLinks,
+  short: refreshLinks, links: refreshLinks, results: () => loadResults(true),
 };
 async function refreshLinks() { if (!BACKEND) return; await loadRegistry(); sLoaded = true; shortBox.render(); deepBox.render(); if (sView === "history") renderHistory(); }
 async function refreshDay(kind) {
@@ -2158,6 +2178,8 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-10", changes: [
+    "**New page: How posts did** (under Social). Every post and story from the last two weeks, straight from Sprout, with its views, likes, comments, shares and saves, and the average views for a post and a story.",
+    "**Posting Package and Story Maker show what went out.** A card at the top lists each of the day's posts and stories with “✓ Went out” and the time, or “Not out yet”. Adam's Server checks Sprout every 30 minutes, using Sprout's official connection, so nobody needs to be signed in.",
     "**Deep Link Finder says which link to use and what each one is.** Course link is for a program with more than one session to choose from (in person and virtual, several ages or levels) and is the teal button on those cards. Session link is for one event or a series with one kind of sign-up. Class links (one lecture or date) are for information only, never for promotion.",
     "**Add photos stays signed in to SharePoint.** It used to say SharePoint had signed Adam's Server out about 2 hours after every sign-in. Adam's Server now renews it by itself, so the warning should only come back when Microsoft really asks Adam to sign in again.",
     "**Story Maker: a temperature sticker.** Instagram's own temperature sticker isn't showing for us, so Story Maker now makes one for the Fill a Bag story (it only appears on days Fill a Bag is in the set): a blue badge with Toronto's low tonight and what it feels like, from the forecast. Press **Copy sticker** on your phone and paste it into the story (or **Save to my photos**). It's a picture, so make it on the day you post.",
@@ -2562,6 +2584,75 @@ const logPerson = e => { const n = (e.name || "").trim(); return closestName(n, 
 const dur = s => s < 90 ? `${Math.round(s)} seconds` : s < 3570 ? `${Math.round(s / 60)} minutes`
   : `${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min`;
 const plural = (n, w) => `${n} ${w === "story" && n !== 1 ? "stories" : w + (n === 1 ? "" : "s")}`;
+/* What went out, from Sprout's official API (Adam 2026-12-10). Adam's Server writes data/sprout-sent.json every 30
+   minutes (tools/sprout_official.py check): each planned post and story of the last 14 days, whether Sprout saw it
+   go out, when, and its numbers; plus anything else that went out. */
+const SENT = { data: null, at: 0 };
+async function sentData(force) {
+  if (!force && SENT.data && Date.now() - SENT.at < 60000) return SENT.data;
+  SENT.data = await readJSON("data/sprout-sent.json").catch(() => null); SENT.at = Date.now();
+  return SENT.data;
+}
+const NETNAME = { instagram: "Instagram", facebook: "Facebook", linkedin: "LinkedIn", tiktok: "TikTok" };
+function clock(hm) { const [h, m] = hm.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "a.m." : "p.m."}`; }
+function sentNums(x) {
+  const n = [[x.views, "view"], [x.reactions, "like"], [x.comments, "comment"], [x.shares, "share"], [x.saves, "save"]]
+    .filter(([v], i) => v != null && (i === 0 || v > 0)).map(([v, w]) => plural(v, w));
+  return n.join(" · ");
+}
+function sentKind(t) { return /STORY/.test(t) ? "Story" : /REEL|VIDEO/.test(t) ? "Video" : "Post"; }
+async function sentCard(kind, day) {
+  const d = DAYS[kind], box = $(d.out);
+  const data = await sentData();
+  const rep = data && data.days && data.days[day];
+  if (!rep || d.day !== day) return;
+  const rows = rep[kind === "posts" ? "posts" : "stories"] || [];
+  const extra = (rep.other || []).filter(x => (kind === "stories") === /STORY/.test(x.type || ""));
+  if (!rows.length && !extra.length) return;
+  const isToday = day === today();
+  const row = x => `<div class="sentrow" data-ch="${esc(x.network)}"><span class="net" title="${esc(NETNAME[x.network] || x.network)}"></span>
+    <span class="what">${esc(x.name || x.text || "")} <span class="meta">${esc(NETNAME[x.network] || x.network)}</span></span>
+    ${x.went_out === false
+      ? `<span class="badge ${isToday ? "wait" : "bad"}">${isToday ? "Not out yet" : "Didn't go out"}</span>`
+      : `<span class="badge ok">✓ Went out ${clock(x.when)}</span><span class="nums">${sentNums(x)}</span>${x.link ? `<a class="btn small quiet" href="${esc(x.link)}" target="_blank" rel="noopener">Open ↗</a>` : ""}`}</div>`;
+  const waiting = rows.filter(x => !x.went_out).length;
+  const head = !rows.length ? "" : waiting === 0 ? `All ${plural(rows.length, kind === "posts" ? "post" : "story")} went out.`
+    : isToday ? `${waiting} of ${rows.length} not out yet.` : `${waiting} of ${rows.length} didn't go out.`;
+  const html = `<div class="card sent" id="sentCard"><h3>What went out (from Sprout)</h3>
+    <p class="meta" style="margin:0 0 6px">${head} Checked ${data.updated ? clock(data.updated.slice(11, 16)) + (data.updated.slice(0, 10) === today() ? "" : ", " + dayLabel(data.updated.slice(0, 10))) : ""}; Adam's Server looks again every 30 minutes.</p>
+    ${rows.map(row).join("")}
+    ${extra.length ? `<p class="meta" style="margin:10px 0 0">Also went out that day:</p>${extra.map(row).join("")}` : ""}</div>`;
+  const old = box.querySelector("#sentCard");
+  if (old) old.outerHTML = html; else box.insertAdjacentHTML("afterbegin", html);
+}
+async function loadResults(force) {
+  const box = $("#resDoc");
+  if (!BACKEND) { box.innerHTML = OFFLINE; return; }
+  if (!box.innerHTML) box.innerHTML = `<div class="empty">Loading…</div>`;
+  const data = await sentData(force);
+  if (!data || !data.days) { box.innerHTML = `<div class="empty">Nothing yet. Adam's Server fills this in from Sprout every 30 minutes.</div>`; return; }
+  $("#resMeta").textContent = data.updated ? `Checked ${clock(data.updated.slice(11, 16))}, ${dayLabel(data.updated.slice(0, 10))}. Views are Sprout's impressions: how many times it was seen.` : "";
+  const all = [];
+  for (const [day, rep] of Object.entries(data.days))
+    for (const k of ["posts", "stories", "other"]) for (const x of rep[k] || []) if (x.when) all.push({ ...x, day });
+  if (!all.length) { box.innerHTML = `<div class="empty">Nothing went out in the last two weeks.</div>`; return; }
+  const avg = list => list.length ? Math.round(list.reduce((a, x) => a + (x.views || 0), 0) / list.length) : null;
+  const stories = all.filter(x => /STORY/.test(x.type)), posts = all.filter(x => !/STORY/.test(x.type));
+  const tile = (n, label) => n == null ? "" : `<div class="card"><b>${n}</b><span class="meta">${label}</span></div>`;
+  const best = posts.filter(x => x.network === "instagram").sort((a, b) => (b.views || 0) - (a.views || 0))[0];
+  let html = `<div class="restop">${tile(posts.length, "posts went out")}${tile(stories.length, "stories went out")}
+    ${tile(avg(posts.filter(x => x.network === "instagram")), "views on an average Instagram post")}${tile(avg(stories), "views on an average story")}
+    ${tile(avg(posts.filter(x => x.network === "facebook")), "views on an average Facebook post")}</div>`;
+  if (best) html += `<p class="meta" style="margin:0 0 14px">Most seen Instagram post: <b>${esc((best.name || best.text || "").slice(0, 80))}</b> (${plural(best.views || 0, "view")}, ${dayLabel(best.day)}).</p>`;
+  const days = [...new Set(all.map(x => x.day))].sort().reverse();
+  for (const day of days) {
+    const items = all.filter(x => x.day === day).sort((a, b) => a.when < b.when ? -1 : 1);
+    html += `<div class="card sent"><h3>${esc(dayLabel(day))}</h3>${items.map(x => `<div class="sentrow" data-ch="${esc(x.network)}"><span class="net" title="${esc(NETNAME[x.network] || x.network)}"></span>
+      <span class="what">${esc((x.name || x.text || "").slice(0, 120))} <span class="meta">${sentKind(x.type)} · ${esc(NETNAME[x.network] || x.network)} · ${clock(x.when)}</span></span>
+      <span class="nums">${sentNums(x)}</span>${x.link ? `<a class="btn small quiet" href="${esc(x.link)}" target="_blank" rel="noopener">Open ↗</a>` : ""}</div>`).join("")}</div>`;
+  }
+  box.innerHTML = html;
+}
 async function loadTimings() {
   const box = $("#timeDoc");
   if (!BACKEND) { box.innerHTML = OFFLINE; return; }
@@ -2962,6 +3053,12 @@ function statusItems(st) {
   add("Canva exports", "Gets graphics from Canva for Yodeck, the Events list and posts.", canvaOut ? "warn" : "ok",
     canvaOut ? "Canva has signed Adam's Server out, so graphics from Canva can't be fetched by themselves. Claude falls back to the slower way where it can." : "Connected.",
     canvaOut ? (signedOut("canva") ? "python tools/amp_browser.py login canva (at the server)" : "python tools/canva_api.py login (at the server)") : "");
+  // 8b. What went out (Sprout's official API, every 30 minutes; Adam 2026-12-10)
+  const sa = b.sprout_api || {};
+  const saWhat = "Checks on Sprout what posts and stories went out, and how many people saw them (How posts did).";
+  if (sa.ok === false) add("What went out (Sprout)", saWhat, "warn", "Sprout's API didn't answer AMP's key at the last check, so “What went out” and How posts did aren't being updated.", "Check secrets/sprout_api_token.txt (python tools/sprout_official.py sent)");
+  else if (sa.age_min == null || sa.age_min > 75) add("What went out (Sprout)", saWhat, "warn", `The check last ran ${ago(sa.age_min)} (it runs every 30 minutes).`, "systemctl --user list-timers (amp-yodeck-keepalive)");
+  else add("What went out (Sprout)", saWhat, "ok", `Connected to Sprout's API. Last checked ${ago(sa.age_min)}.`);
   // 9. Asana
   const asanaBad = b.asana && !b.asana.ok;
   add("Asana", "Where posts, stories and events are read from.", asanaBad ? "warn" : "ok",
