@@ -955,7 +955,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
     <p class="what" id="ackWhat"></p>
     <p id="ackLink" style="margin:0 0 14px"></p>
     <label class="agree"><input type="checkbox" id="ackBox"> <span>I acknowledge AI can make mistakes and I will check the final output.</span></label>
-    <label class="fl">Type your first name<input class="field" id="ackName" autocomplete="given-name" placeholder="First name"></label>
+    <label class="fl">Type your name<input class="field" id="ackName" autocomplete="name" placeholder="First name, or first and last"></label>
     <p class="meta" style="margin:8px 0 0">This is saved in AMP's accountability log with the date and time.</p>
     <div class="row"><button class="btn" value="cancel">Cancel</button><button class="btn primary" value="ok" id="ackOk" disabled>OK</button></div>
   </form>
@@ -2178,6 +2178,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-10", changes: [
+    "**The sign-off box takes a full name.** Type “Adam” or “Adam Shapiro”: both work, and the accountability log counts them as the same person. Press Enter to say OK.",
     "**New page: How posts did** (under Social). Every post and story from the last two weeks, straight from Sprout, with its views, likes, comments, shares and saves, and the average views for a post and a story.",
     "**Posting Package and Story Maker show what went out.** A card at the top lists each of the day's posts and stories with “✓ Went out” and the time, or “Not out yet”. Adam's Server checks Sprout every 30 minutes, using Sprout's official connection, so nobody needs to be signed in.",
     "**Deep Link Finder says which link to use and what each one is.** Course link is for a program with more than one session to choose from (in person and virtual, several ages or levels) and is the teal button on those cards. Session link is for one event or a series with one kind of sign-up. Class links (one lecture or date) are for information only, never for promotion.",
@@ -2530,10 +2531,13 @@ function acknowledge(what, look) {
   $("#ackWhat").textContent = what;
   // something to look at before signing off (the paused Meta campaign, for Go live)
   $("#ackLink").innerHTML = look ? `<a class="btn small quiet" href="${esc(look.href)}" target="_blank" rel="noopener">${esc(look.label)} ↗</a> <span class="meta">${esc(look.why || "")}</span>` : "";
-  // they type their first name every time (Adam 2026-11-30: it's the point of the check), then OK
+  // they type their name every time (Adam 2026-11-30: it's the point of the check), then OK. A first name or a
+  // first and last name both work (Adam 2026-12-10).
   box.checked = false; name.value = "";
-  const check = () => { ok.disabled = !(box.checked && /^[A-Za-zÀ-ÿ'’-]{2,}$/.test(name.value.trim())); };
+  const check = () => { ok.disabled = !(box.checked && /^[A-Za-zÀ-ÿ'’-]{2,}(\s+[A-Za-zÀ-ÿ'’.-]+)*$/.test(name.value.trim())); };
   box.onchange = name.oninput = check; check();
+  // Enter in the name box means OK, not Cancel (Adam 2026-12-10: less annoying)
+  name.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); if (!ok.disabled) dlg.close("ok"); } };
   return new Promise(resolve => {
     dlg.onclose = () => {
       if (dlg.returnValue !== "ok") return resolve(null);
@@ -2579,7 +2583,8 @@ function closestName(typed, names) {
   return t && score <= (Math.max(t.length, best.length) <= 4 ? 1 : 2) ? best : "";
 }
 // "adam", "ADAM " and "Adma" in the log are all Adam.
-const logPerson = e => { const n = (e.name || "").trim(); return closestName(n, TEAM_NAMES) || (n ? n[0].toUpperCase() + n.slice(1) : "No name"); };
+// "Adam Shapiro" and "Adam" are one person: the first name decides (Adam 2026-12-10).
+const logPerson = e => { const n = (e.name || "").trim(); return closestName(n.split(/\s+/)[0] || "", TEAM_NAMES) || closestName(n, TEAM_NAMES) || (n ? n[0].toUpperCase() + n.slice(1) : "No name"); };
 /* ---------- How long things take (Adam 2026-12-03): data/timings.json, rebuilt by tools/timings.py after every job. */
 const dur = s => s < 90 ? `${Math.round(s)} seconds` : s < 3570 ? `${Math.round(s / 60)} minutes`
   : `${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min`;
