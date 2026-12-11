@@ -2195,6 +2195,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-11", changes: [
+    "**Dropping an event's folder in again only sends what's new.** Photos (and videos) a finished upload of the same event already sent are skipped, so adding the videos afterwards takes a minute, not the whole upload again.",
     "**Add photos takes videos too.** Drop videos in with the photos (or a whole folder) and they go into the same SharePoint event folder, untouched, up to 2 GB each. Videos aren't tagged or shown in Photo Finder. **Until today videos were left out**, so videos from earlier uploads are not in SharePoint: keep the originals.",
     "**Add photos works even when SharePoint has signed Adam's Server out.** Your photos are tagged and in Photo Finder in a few minutes as usual, and go into SharePoint by themselves when Adam signs in (he gets an email). Until then, Photo Finder's button downloads the full-size photo instead.",
     "**Big photos upload.** Photos over about 22 MB could stop an upload part-way (5 of 171 in the British Invasion set). They now go up like the rest, and if an upload ever does stop, the page says which photo and why instead of looking stuck.",
@@ -3590,11 +3591,26 @@ $("#dropForm").addEventListener("submit", async e => {
   if (!DROP.length) { msg.innerHTML = `<div class="note bad">Drop in some photos or videos first.</div>`; return; }
   if (!folder) { msg.innerHTML = `<div class="note bad">Pick the department, and fill in the event name and date.</div>`; return; }
   if (!BACKEND) { msg.innerHTML = OFFLINE; return; }
-  const picked = DROP.slice(), files = picked.map(x => x.file), ev = f.event.value.trim();
+  const safe = s => s.replace(/[\\:*?"<>|#%]+/g, "_").split("/").map(p => p.trim()).filter(p => p && p !== "." && p !== "..").join("/");
+  // The same folder dropped in again (Adam 2026-12-11, to add its videos): whatever an earlier, finished upload of this
+  // event already sent (same name and size) isn't sent again.
+  let picked = DROP.slice(), already = 0;
+  $("#dropGo").disabled = true;
+  try {
+    const earlier = (await gh(repoPath("data/photo-queue"))).filter(x => x.name.startsWith(f.date.value + "--") && x.name.endsWith(".json"));
+    const had = new Set();
+    (await Promise.all(earlier.map(x => readJSON("data/photo-queue/" + x.name)))).forEach(j => {
+      if (j && j.folder === folder && j.status === "done" && j.kind !== "existing") (j.files || []).forEach(x => had.add(x.name.toLowerCase() + "|" + x.bytes)); });
+    const fresh = picked.filter(x => !had.has(safe(x.rel).toLowerCase() + "|" + x.file.size));
+    already = picked.length - fresh.length; picked = fresh;
+  } catch (err) { /* can't tell: send everything, Adam's Server still skips the duplicates */ }
+  $("#dropGo").disabled = false;
+  if (!picked.length) { msg.innerHTML = `<div class="note good">Nothing to send: all ${already} of these are already in from an earlier upload of this event.</div>`; return; }
+  const skipNote = already ? ` ${already} already in from an earlier upload of this event, so ${already === 1 ? "it isn't" : "they aren't"} sent again.` : "";
+  const files = picked.map(x => x.file), ev = f.event.value.trim();
   const job = `${f.date.value}--${ev.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40)}--${Date.now().toString(36)}`;
   const qp = `data/photo-queue/${job}.json`, used = new Set();
   const list = picked.map(x => {   // keeps subfolders: "Photo Booth/IMG_1.jpg"
-    const safe = s => s.replace(/[\\:*?"<>|#%]+/g, "_").split("/").map(p => p.trim()).filter(p => p && p !== "." && p !== "..").join("/");
     let name = safe(x.rel), n = 2;
     while (used.has(name.toLowerCase())) name = safe(x.rel).replace(/(\.[^./]+)?$/, ` (${n++})$1`);
     used.add(name.toLowerCase());
@@ -3610,7 +3626,7 @@ $("#dropForm").addEventListener("submit", async e => {
     by: ME && ME.email || "",
     requested: new Date().toISOString().replace(/\.\d+Z$/, "Z"), message: "" };
   $("#dropGo").disabled = true;
-  const show = (i, bytes = 0) => { msg.innerHTML = `<div class="note info">Uploading ${what} at full size: ${i} of ${files.length} done${bytes ? ` (${mb(bytes)} of ${mb(allBytes)})` : ""}. Keep this page open until the upload finishes (they're going up from this device); after that you can close it.
+  const show = (i, bytes = 0) => { msg.innerHTML = `<div class="note info">Uploading ${what} at full size: ${i} of ${files.length} done${bytes ? ` (${mb(bytes)} of ${mb(allBytes)})` : ""}. Keep this page open until the upload finishes (they're going up from this device); after that you can close it.${skipNote}
     <div class="prog" role="progressbar" aria-valuenow="${i}" aria-valuemax="${files.length}"><i style="width:${Math.max(3, 100 * bytes / allBytes)}%"></i></div></div>`; };
   try {
     show(0);
@@ -3659,7 +3675,7 @@ $("#dropForm").addEventListener("submit", async e => {
     req.status = "queued";
     await putQueue(qp, req, `Add photos: ${files.length} for ${ev} (queued)`);
     DROP = []; f.reset(); dropPick([]);
-    msg.innerHTML = `<div class="note good">✓ Uploaded: ${what}. Adam's Server checks every 10 seconds, picks them up, puts them in SharePoint and tags the photos${/video/.test(what) ? " (videos are only filed in SharePoint, not tagged)" : ""}. You can close this page; it says below when they're in Photo Finder.</div>`;
+    msg.innerHTML = `<div class="note good">✓ Uploaded: ${what}. Adam's Server checks every 10 seconds, picks them up, puts them in SharePoint and tags the photos${/video/.test(what) ? " (videos are only filed in SharePoint, not tagged)" : ""}.${skipNote} You can close this page; it says below when they're in Photo Finder.</div>`;
     notifyAsk();
     loadDropJobs();
   } catch (err) {
