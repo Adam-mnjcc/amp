@@ -2317,6 +2317,8 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-11", changes: [
+    "**AMP is now a phone app.** Put it on your home screen and it opens full screen from its own icon: on an iPhone, Share → Add to Home Screen in Safari; on Android, “Install AMP” on the Home page. You sign in once more inside the app (tick “Trust this device”).",
+    "**Notifications when your work is done, even with AMP closed.** Turn them on from Home inside the app, or under 👤. You hear about what you started: a post scheduled, stories ready, photos tagged. On Android you can also share photos from your gallery straight into Add photos.",
     "**Cancel a run started by mistake.** While Claude is working on Story Maker, the Posting Package or Ask Claude, a Cancel button stops it. If Adam's Server hasn't started it yet, it never runs; if it has, it stops within about 15 seconds. Anything already saved stays.",
     "**What went out sees posts made outside Sprout.** A post put up in the Instagram app, or by AMP directly, now shows “Went out” as soon as the package records it, instead of “Not out yet” until Sprout catches up.",
     "**Temperature sticker matches Fill a Bag.** It now uses the Fill a Bag graphic's teal, navy and white and the brand font, Rubik, instead of other blues and the phone's own font. The moon on milder nights is a clean crescent, and the icon and words now sit dead centre whatever the temperature.",
@@ -3619,6 +3621,12 @@ function statusItems(st) {
   if (!st.smtp) add("Sign-in emails", "The codes AMP emails to sign in and reset passwords.", "bad", "No email account is set up, so nobody can get a code.", "python tools/auth_setup.py gmail");
   else if (mail && !mail.ok) add("Sign-in emails", "The codes AMP emails to sign in and reset passwords.", "bad", `The last code email didn't send (${ago(mins(mail.at))}). Nobody can sign in on a new device or reset a password until this is fixed.`, `Gmail said: ${mail.error || "?"}. Usually a new app password: python tools/auth_setup.py gmail`);
   else add("Sign-in emails", "The codes AMP emails to sign in and reset passwords.", "ok", mail ? `Working. Last code sent ${ago(mins(mail.at))}.` : "Set up. No code sent since this check started.");
+  // 10b. phone notifications (Adam 2026-12-11, docs/phone-app.md)
+  const push = st.push || {}, pl = push.last, pn = push.devices || 0, pd = `${pn} device${pn === 1 ? "" : "s"}`;
+  const pushWhat = "“It's done” on your phone, even when AMP is closed. Each person turns it on under 👤.";
+  if (!push.on) add("Phone notifications", pushWhat, "bad", "Not switched on: the sign-in service has no key for them.", "python tools/auth_setup.py deploy");
+  else if (pl && !pl.ok) add("Phone notifications", pushWhat, "warn", `The last one didn't reach a device (${ago(mins(pl.at))}). The next one usually works; if this stays, that person turns notifications off and on again under 👤.`, pl.error || "");
+  else add("Phone notifications", pushWhat, "ok", pl ? `Working. Last one sent ${ago(mins(pl.at))}. On for ${pd}.` : `Ready. On for ${pd}. None sent yet.`);
   // 11. the sign-in check that keeps Yodeck and Sprout signed in
   const ka = b.keepalive_age_min;
   if (b.received && (ka === null || ka > 90)) add("Sign-in keeper", "Keeps Yodeck and Sprout signed in, every 30 minutes.", "warn", `Last ran ${ago(ka)}.`, "systemctl --user list-timers; tail ~/AMP/yodeck-keepalive.log");
