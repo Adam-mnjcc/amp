@@ -945,7 +945,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   </section>
   <section id="tab-events" class="hidden">
     <div class="pagehead"><div class="eyebrow">Events list</div><h2>What's on the website calendar</h2>
-      <p>Every event on the mnjcc.org calendar and the pages it shows on. AMP checks Asana every weekday at 9 am and puts new events with approved social copy and graphics straight onto the website calendar.</p></div>
+      <p>Every event on the mnjcc.org calendar and the pages it shows on. AMP checks Asana every weekday at 8:30 am and puts new events with approved social copy and graphics straight onto the website calendar.</p></div>
     <div class="daybar">
       <button class="btn primary" id="evCheck">Check for new events</button>
       <button class="btn" id="evRefresh">Refresh list</button>
@@ -2187,6 +2187,7 @@ const PATCH_NOTES = [
     "**Add photos works even when SharePoint has signed Adam's Server out.** Your photos are tagged and in Photo Finder in a few minutes as usual, and go into SharePoint by themselves when Adam signs in (he gets an email). Until then, Photo Finder's button downloads the full-size photo instead.",
     "**Two ways to add photos.** Add photos now explains both: upload on the page, or drag them into the SharePoint photo folder (linked there) and press “Look for photos that aren't in Photo Finder yet”.",
     "**The 9 am Yodeck check runs on time.** Adam's Server starts it now; GitHub's timer ran it late most days and skipped today.",
+    "**Morning checks are spread out.** New events are checked at 8:30 am and missing Yodecks at 9:05 am, so they don't run at the same time.",
     "**Status page: SharePoint signing out is no longer an issue.** Microsoft asks Adam to sign in again about twice a day; since uploads keep working, the card stays green.",
   ] },
   { date: "2026-12-10", changes: [
@@ -2877,7 +2878,7 @@ function renderEvents(chk) {
   const stale = chk && torontoDay(chk.updated) < today;
   const drafts = EV.items.filter(e => e.draft && !evNowhere(e));
   let out = "";
-  if (!chk || stale) out += `<div class="note wait">Asana hasn't been checked for new events yet today. AMP checks every weekday at 9 am while Adam's Server is on. Press “Check for new events” to check now.</div>`;
+  if (!chk || stale) out += `<div class="note wait">Asana hasn't been checked for new events yet today. AMP checks every weekday at 8:30 am while Adam's Server is on. Press “Check for new events” to check now.</div>`;
   if (chk) {
     const waiting = (chk.waiting || []).filter(w => !w.event_date || w.event_date >= today);
     out += `<div class="card pad"><h3 style="margin-top:0">Last check of Asana</h3><p class="meta" style="margin-top:-6px">${new Date(chk.updated).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" })}${chk.message ? " · " + esc(chk.message) : ""}</p>
@@ -3058,8 +3059,8 @@ function statusItems(st) {
   // 5. Events list
   j = queueSays("events", "event checks");
   if (!j && st.webflow && !st.webflow.ok) j = ["bad", "Webflow isn't taking AMP's key, so the Events list can't read or change the website calendar."];
-  if (!j && weekdayAfter(9, 40) && !ranToday((b.checks || {}).events)) j = ["warn", "Today's 9 am check for new events hasn't run yet."];
-  add("Events list (website calendar)", "Puts approved events on the mnjcc.org calendar every weekday at 9 am.", j ? j[0] : "ok", j ? j[1] : `Working. Last check ${ago(mins((b.checks || {}).events))}.`, j ? "tail ~/AMP/watcher.log" : "");
+  if (!j && weekdayAfter(9, 10) && !ranToday((b.checks || {}).events)) j = ["warn", "Today's 8:30 am check for new events hasn't run yet."];
+  add("Events list (website calendar)", "Puts approved events on the mnjcc.org calendar every weekday at 8:30 am.", j ? j[0] : "ok", j ? j[1] : `Working. Last check ${ago(mins((b.checks || {}).events))}.`, j ? "tail ~/AMP/watcher.log" : "");
   // 6. Website announcements and Webflow
   const tickAge = mins((st.tick || {}).at);
   if (st.webflow && !st.webflow.ok) add("Website announcement", "The bar at the top of mnjcc.org; goes up and comes down by itself.", "bad", "Webflow isn't taking AMP's key, so notices can't go up or come down.", "Check secrets/webflow_token.txt, then python tools/auth_setup.py deploy");
@@ -4071,7 +4072,7 @@ async function loadYodeck() {
   window.__ymiss = miss && miss.items || [];
   // older than today: the daily 9 am check hasn't run yet (Adam's Server may be off), so say so plainly
   const stale = d => d && new Date(d).toLocaleDateString("en-CA") < new Date().toLocaleDateString("en-CA");
-  const old = (miss && stale(miss.updated)) || (inv && stale(inv.updated)) ? `<div class="note wait">This hasn't been checked yet today. AMP checks every weekday at 9 am while Adam's Server is on. Press “Look for missing Yodecks” to check now.</div>` : "";
+  const old = (miss && stale(miss.updated)) || (inv && stale(inv.updated)) ? `<div class="note wait">This hasn't been checked yet today. AMP checks every weekday at 8:30 am while Adam's Server is on. Press “Look for missing Yodecks” to check now.</div>` : "";
   const lists = inv ? inv.playlists.map(p => `<details class="card" style="padding:12px 16px;margin:8px 0" ${p.name.startsWith("01") ? "open" : ""}><summary><b>${esc(p.name)}</b> · ${p.items.filter(i => !i.expired).length} showing${p.items.some(i => i.expired) ? `, ${p.items.filter(i => i.expired).length} expired` : ""}</summary>
       <table style="width:100%;border-collapse:collapse;margin-top:8px">${p.items.map(i => `<tr style="border-top:1px solid var(--line)${i.expired ? ";opacity:.55" : ""}"><td style="padding:5px 8px 5px 0;width:2em">${i.position}</td>
         <td style="padding:5px 8px">${esc(i.name || "")}${i.type === "video" ? " (video)" : ""}</td><td style="padding:5px 8px;white-space:nowrap">${i.seconds}s</td>
@@ -5130,7 +5131,7 @@ const HELP = {
     ["Red", "Something people rely on has stopped and won't fix itself. Red ones also show on the Home page. Adam is told; you don't need to do anything."] ],
     tip: "It checks again every minute while the page is open. Adam's Server reports in every 5 minutes." },
   events: { title: "Events list", lead: "Every event on the mnjcc.org calendar, and where it shows.", steps: [
-    ["New events come in by themselves", "Every weekday at 9 am AMP reads Asana. An event whose social copy and social graphic are both approved (marked complete, or approved in a comment) goes onto the website calendar straight away, with its graphic, dates, card text and registration link. “Check for new events” does the same now."],
+    ["New events come in by themselves", "Every weekday at 8:30 am AMP reads Asana. An event whose social copy and social graphic are both approved (marked complete, or approved in a comment) goes onto the website calendar straight away, with its graphic, dates, card text and registration link. “Check for new events” does the same now."],
     ["Tick the pages", "Each event shows on the Home calendar and any other page you tick: Al Green Theatre, Adult Daytime, The Speakers Annex, LGBTQ+ at the J. AMP ticks them from Asana; change them here. A change to a live event goes on the website straight away."],
     ["Pick the order on busy days", "When two or more events fall on the same day, each gets an “Order on its day” menu: pick 1st, 2nd or 3rd."],
     ["Publish (drafts only)", "Only for a draft someone made by hand in Webflow: check it, tick the box and type your name."] ],
