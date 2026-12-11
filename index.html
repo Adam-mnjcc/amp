@@ -422,7 +422,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
     padding: 8px 10px; font-size: 13px; white-space: nowrap; z-index: 3; }
   .an-tip > b { display: block; margin-bottom: 3px; } .an-tip > em { display: block; font-style: normal; color: var(--muted); margin-bottom: 3px; }
   .an-tip > span { display: flex; align-items: center; gap: 6px; } .an-tip > span > span { flex: 1; color: var(--muted); } .an-tip > span > b { margin-left: 12px; font-variant-numeric: tabular-nums; }
-  .an-tip i, .an-legend i { flex: none; display: inline-block; } i.ln { width: 14px; height: 0; border-top: 2px solid var(--c); } i.ln.dash { border-top-style: dashed; } i.sq { width: 10px; height: 10px; border-radius: 2px; background: var(--c); }
+  .an-tip i, .an-legend i { flex: none; display: inline-block; } .an-chart i.ln { width: 14px; height: 3px; border: 0; border-radius: 2px; background: var(--c); } .an-chart i.ln.dash { background: repeating-linear-gradient(90deg, var(--c) 0 4px, transparent 4px 7px); } i.sq { width: 10px; height: 10px; border-radius: 2px; background: var(--c); }
   .an-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; margin: 8px 0 0; } .an-legend span { display: inline-flex; align-items: center; gap: 6px; }
   .an-bars .row { display: grid; grid-template-columns: minmax(120px, 46%) 1fr auto; gap: 10px; align-items: center; margin: 5px 0; font-size: 14px; }
   .an-bars .row > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -3122,7 +3122,7 @@ function anRender() {
     <p style="margin:14px 0 0"><b>Where the clicks came from</b> <span class="meta">always the last ${a.days} days: ${nf(li.clicks)} clicks on ${nf(li.links)} links, ${nf(li.qr_and_print)} of them from QR codes, print and TV screens</span></p>
     <div class="an-grid" style="margin-top:8px"><div><b>The kind of place</b>${anBars((li.by_medium || []).map(m => ({ name: AN_MEDIUM[m.name] || m.name, v: m.clicks })))}</div>
     <div><b>Which place exactly</b>${anBars((li.by_source || []).map(s => ({ name: s.name, v: s.clicks })))}</div>
-    <div><b>Most clicked links</b>${anBars((li.top || []).map(t => ({ name: (t.title ? t.title + " · " : "") + t.path.replace(/^\//, ""), v: t.clicks })))}</div>
+    <div><b>Most clicked links</b>${anBars((li.top || []).map(t => ({ name: (t.title ? t.title + " · " : "") + (t.path.replace(/^\//, "") || "mnjcc.s.gy on its own"), v: t.clicks })))}</div>
     <div><b>Campaigns</b>${anBars((li.by_campaign || []).map(s => ({ name: s.name, v: s.clicks })))}</div></div>`;
   anChart($("#anLinks"), lb.labels, lb.ticks, lb.series, { type: "bars", h: 200, partial: lb.partial, label: `Short link clicks by ${by}, ${R.text}` });
   // Meta ads
@@ -3131,7 +3131,7 @@ function anRender() {
     <b style="display:block;margin-top:8px">Spent by ${by}</b><div class="an-chart" id="anAds"></div>
     <p style="margin:14px 0 0"><b>By campaign</b> <span class="meta">always the last 30 days, biggest spend first</span></p>
     <div class="an-scroll"><table class="an-table" style="margin-top:6px"><tr><th>Campaign</th><th class="n">Spent</th><th class="n">Views</th><th class="n">Link clicks</th><th class="n" title="Link clicks for every 100 views">CTR</th><th class="n">A click costs</th><th class="n">Reached the page</th></tr>
-    ${(ad.campaigns || []).slice().sort((p, q) => q.spend - p.spend).map(c => `<tr><td>${esc(c.name)}</td><td class="n">${money(c.spend)}</td><td class="n">${nf(c.views)}</td><td class="n">${nf(c.link_clicks)}</td><td class="n">${pc(c.ctr)}</td><td class="n">${money(c.cost_per_click)}</td><td class="n">${nf(c.landing_page_views)}</td></tr>`).join("")}</table></div>`;
+    ${(ad.campaigns || []).slice().sort((p, q) => q.spend - p.spend).map(c => `<tr><td>${esc(c.name)}</td><td class="n">${money(c.spend)}</td><td class="n">${nf(c.views)}</td><td class="n">${nf(c.link_clicks)}</td><td class="n">${pc(c.ctr)}</td><td class="n">${money(c.link_clicks ? c.spend / c.link_clicks : c.cost_per_click)}</td><td class="n">${nf(c.landing_page_views)}</td></tr>`).join("")}</table></div>`;
   anChart($("#anAds"), ab.labels, ab.ticks, ab.series.map(s => ({ ...s, name: "Spent" })), { type: "bars", h: 200, money: 1, partial: ab.partial, label: `Meta ad spend by ${by}, ${R.text}` });
   // Not connected
   $("#anMissing").innerHTML = `<h3>Not connected yet</h3><span class="meta">Numbers AMP can't reach today, and what it would take.</span>
