@@ -903,7 +903,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
         <div class="meta" id="pushMsg" aria-live="polite" style="margin-top:8px"></div>
       </div>
       <div class="card pad" id="installCard" hidden>
-        <h3 style="margin:0 0 4px">AMP on your phone</h3>
+        <h3 style="margin:0 0 4px">AMP as an app</h3>
         <p class="meta" id="installSay" style="margin:0 0 10px"></p>
         <div class="pushrow"><button class="btn primary" id="installBtn" type="button" hidden>Install AMP</button></div>
       </div>
@@ -3891,7 +3891,7 @@ async function renderPush() {
   $("#installCard").hidden = !showInstall;
   if (showInstall) {
     $("#installBtn").hidden = !installEvt;
-    $("#installSay").innerHTML = "Put AMP on your home screen and it opens full screen from its own icon, like an app. "
+    $("#installSay").innerHTML = (IS_PHONE ? "Put AMP on your home screen and it opens full screen from its own icon, like an app. " : "Install AMP and it opens in its own window from its own icon, like an app. ")
       + (installEvt ? "" : installSteps()) + " You'll sign in once more inside the app: tick <b>Trust this device</b> so you stay signed in.";
   }
 }
@@ -3914,8 +3914,8 @@ async function renderAppNote() {
   const logo = document.querySelector('link[rel="amp-logo"]').href;
   let html = "";
   if (!STANDALONE && (IS_PHONE || installEvt) && !store.get("amp.install.hide")) {
-    html = `<div class="card pad appnote"><img src="${logo}" alt=""><div><h3>Put AMP on your home screen</h3>
-      <p>It opens full screen from its own icon, like an app, and can tell you when your posts, stories and photos are done. ${installEvt ? "" : installSteps()}</p>
+    html = `<div class="card pad appnote"><img src="${logo}" alt=""><div><h3>${IS_PHONE ? "Put AMP on your home screen" : "Install AMP on this computer"}</h3>
+      <p>It opens ${IS_PHONE ? "full screen" : "in its own window"} from its own icon, like an app, and can tell you when your posts, stories and photos are done. ${installEvt ? "" : installSteps()}</p>
       <div class="row">${installEvt ? `<button class="btn primary" type="button" data-appnote="install">Install AMP</button>` : ""}<button class="btn quiet" type="button" data-appnote="hide-install">Not now</button></div></div></div>`;
   } else if (STANDALONE && !store.get("amp.push.hide") && await pushState().catch(() => "none") === "off") {
     html = `<div class="card pad appnote"><img src="${logo}" alt=""><div><h3>Turn on notifications</h3>
@@ -4493,7 +4493,8 @@ function actNotify(file, p, ok, text) {   // once per device per finished job
   const k = "amp.done." + file + (p.started || p.at);
   if (store.get(k)) return;
   store.set(k, "1");
-  notify(ok ? `Done: ${p.label}` : `Didn't work: ${p.label}`, text || "", "amp-done-" + file);
+  const label = String(p.label || "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
+  notify(ok ? `Done: ${label}` : `Didn't work: ${label}`, text || "", "amp-done-" + file);
 }
 async function loadActivity() {
   if (!BACKEND) return;
