@@ -1090,7 +1090,8 @@ async function ghFetch(path, { method = "GET", body, accept } = {}) {
 // One Add photos photo, sent as its base64 text and streamed on to GitHub by the sign-in service (big photos ran /gh out of memory).
 async function ghBlob(b64) {
   const m = await loadSiteMeta();
-  const r = await fetch(m.auth + "/gh-blob?repo=" + encodeURIComponent(BACKEND.repo), { method: "POST", cache: "no-store", body: b64,
+  const r = await fetch(m.auth + "/gh-blob?repo=" + encodeURIComponent(BACKEND.repo), { method: "POST", cache: "no-store",
+    body: '{"encoding":"base64","content":"' + b64 + '"}',
     headers: { "Content-Type": "text/plain", Authorization: "Bearer " + (getToken() || "") } });
   if (r.status === 401) { const j = await r.clone().json().catch(() => ({})); if (j.signedOut) signedOut(); }
   if (!r.ok) throw new Error("GitHub " + r.status);
