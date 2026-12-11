@@ -388,6 +388,46 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   .sentrow .nums { color: var(--muted); white-space: nowrap; }
   .restop { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 0 0 14px; }
   .restop .card { margin: 0; padding: 12px 14px; } .restop b { font-size: 22px; display: block; }
+  /* Analytics (Adam 2026-12-11): tiles, the graph builder and its charts */
+  .an-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin: 0 0 14px; }
+  .an-tiles .card { margin: 0; padding: 12px 14px; } .an-tiles b { font-size: 24px; display: block; line-height: 1.2; }
+  .an-tiles .chg { font-size: 13px; color: var(--muted); display: block; margin-top: 2px; }
+  .an-card { padding: 16px 18px; margin: 0 0 14px; } .an-card h3 { margin: 0 0 4px; } .an-card > .meta { margin: 0 0 10px; display: block; }
+  .an-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px 28px; }
+  .an-ctl { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: flex-end; margin: 8px 0 10px; }
+  .an-ctl .grp { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+  .an-ctl .netswitch { margin: 0; } .an-ctl input[type=date] { padding: 5px 8px; }
+  .an-pick { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 2px; }
+  .an-pick .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
+  .an-pick .chip i, .an-legend i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; display: inline-block; }
+  .an-pick .chip.on { background: var(--card); color: var(--text); border-color: var(--c); box-shadow: inset 0 0 0 1px var(--c); font-weight: 600; }
+  .an-pickhead { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+  .an-chart { position: relative; margin: 6px 0 0; } .an-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .an-chart .grid { stroke: var(--line); stroke-width: 1; } .an-chart text { fill: var(--muted); font-size: 11px; }
+  .an-chart .cross { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+  .an-tip { position: absolute; pointer-events: none; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow);
+    padding: 8px 10px; font-size: 13px; white-space: nowrap; z-index: 3; }
+  .an-tip b { display: block; margin-bottom: 3px; } .an-tip span { display: flex; align-items: center; gap: 6px; }
+  .an-tip i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+  .an-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; margin: 8px 0 0; } .an-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .an-bars .row { display: grid; grid-template-columns: minmax(90px, 34%) 1fr auto; gap: 10px; align-items: center; margin: 5px 0; font-size: 14px; }
+  .an-bars .row > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .an-bars .bar { height: 10px; border-radius: 0 4px 4px 0; background: var(--c, var(--accent)); min-width: 2px; }
+  .an-bars .n { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .an-table { width: 100%; border-collapse: collapse; font-size: 14px; } .an-table th { text-align: left; font-weight: 600; color: var(--muted); font-size: 13px; }
+  .an-table th, .an-table td { padding: 6px 10px 6px 0; border-top: 1px solid var(--line); vertical-align: top; } .an-table tr:first-child th { border-top: 0; }
+  .an-table td.n, .an-table th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .an-scroll { overflow-x: auto; }
+  .an-ask { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  /* How posts did: one card per post, numbers at a glance, the rest under "See more" */
+  .pcard { padding: 12px 16px; margin: 0 0 10px; } .pcard .top { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+  .pcard .top .net { width: 10px; height: 10px; border-radius: 50%; background: var(--fc); flex: none; align-self: center; }
+  .pcard .what { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+  .pstats { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 6px 10px; margin: 10px 0 2px; }
+  .pstats div { background: var(--chip); border-radius: 8px; padding: 6px 10px; } .pstats b { display: block; font-size: 18px; line-height: 1.25; font-variant-numeric: tabular-nums; }
+  .pstats span { font-size: 12px; color: var(--muted); }
+  .pcard details { margin-top: 6px; } .pcard summary { cursor: pointer; color: var(--accent); font-size: 14px; min-height: 28px; }
+  .pcard .more-body { font-size: 14px; margin-top: 6px; } .pcard .more-body p { margin: 6px 0; }
 
   .formats { padding: 2px 0 0; gap: 8px; }
   .formats .chip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 14px 6px 10px; font-size: 15px;
@@ -853,9 +893,16 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
 
   <section id="tab-results" class="hidden">
     <div class="pagehead"><div class="eyebrow">How posts did</div><h2>What went out and how many people saw it</h2>
-      <p>Every post and story that went out in the last two weeks, straight from Sprout, with its views, likes, comments, shares and saves. Adam's Server checks Sprout every 30 minutes, and the numbers are refreshed each morning.</p></div>
+      <p>Every post and story that went out in the last two weeks, straight from Sprout. Each one shows its views, likes, comments, shares and CTR at a glance; press “See more” for the rest. Adam's Server checks Sprout every 30 minutes, and the numbers are refreshed each morning.</p></div>
     <p class="meta" id="resMeta" aria-live="polite" style="margin:0 0 12px"></p>
     <div id="resDoc" style="max-width:1000px"></div>
+  </section>
+
+  <section id="tab-analytics" class="hidden">
+    <div class="pagehead"><div class="eyebrow">Analytics</div><h2>How our marketing is doing</h2>
+      <p>Every number AMP can reach, in one place: social, the website, short links and QR codes, and Meta ads. Adam's Server refreshes them every 30 minutes and this page re-reads them by itself.</p></div>
+    <p class="meta" id="anMeta" aria-live="polite" style="margin:0 0 12px"></p>
+    <div id="anDoc" style="max-width:1100px"></div>
   </section>
 
   <section id="tab-time" class="hidden">
@@ -1300,6 +1347,7 @@ document.querySelectorAll("main section").forEach(sec => {
 // Each section has a brand colour (c: fills and underlines, t: the shade that reads as text) and an icon.
 Object.assign(ICON, {
   home: '<path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/>',
+  chart: '<path d="M4.5 19.5h15M7.5 16v-4.5M12 16V6.5M16.5 16v-7"/>',
   social: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
   web: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.6 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.6-3.5-8.5s1-5.9 3.5-8.5z"/>',
   info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.1"/>',
@@ -1310,6 +1358,7 @@ const NAV = [
   { id: "social", name: "Social", icon: "social", b: "arts", pages: [["posts", "Posting Package"], ["stories", "Story Maker"], ["results", "How posts did"], ["meta", "Meta Ads"]] },
   { id: "photos", name: "Photos", icon: "photos", b: "inclusion", pages: [["photos", "Photo Finder"], ["addphotos", "Add photos"]] },
   { id: "web", name: "Website and links", short: "Website", icon: "web", b: "jewish", pages: [["events", "Events list"], ["announce", "Website announcement"], ["links", "Deep Link Finder"], ["short", "Short Link Maker"]] },
+  { id: "analytics", name: "Analytics", icon: "chart", b: "fitness", pages: [["analytics", "Analytics"]] },
   { id: "screens", name: "TV screens", icon: "yodeck", b: "families", pages: [["yodeck", "Yodeck"]] },
   { id: "info", name: "Info", icon: "info", b: "aquatics", pages: [["status", "Status"], ["notes", "What's new"], ["log", "Accountability log"], ["time", "How long things take"]] },
 ];
@@ -1385,6 +1434,7 @@ function showTab(name, hist = "push") {
   if (name === "log") loadLog();
   if (name === "time") loadTimings();
   if (name === "results") loadResults();
+  if (name === "analytics") loadAnalytics();
   $("#acctBtn").setAttribute("aria-current", name === "account" ? "page" : "false");
   if (name === "account") { renderAccount(); loadLicenses(); }
   if (name !== "photos") window.scrollTo(0, 0);
@@ -1850,7 +1900,7 @@ const PAGE_REFRESH = {
   posts: () => refreshDay("posts"), stories: () => refreshDay("stories"),
   yodeck: () => loadYodeck(), announce: () => loadAnnounce(), addphotos: () => loadDropJobs(), log: () => loadLog(),
   meta: () => { if (!META_DIRTY.size && !META.saving) { META.loadedAt = 0; return loadMeta(); } },
-  short: refreshLinks, links: refreshLinks, results: () => loadResults(true),
+  short: refreshLinks, links: refreshLinks, results: () => loadResults(true), analytics: () => loadAnalytics(true),
 };
 async function refreshLinks() { if (!BACKEND) return; await loadRegistry(); sLoaded = true; shortBox.render(); deepBox.render(); if (sView === "history") renderHistory(); }
 async function refreshDay(kind) {
@@ -2190,11 +2240,13 @@ CTA: ${d.cta || "(none given)"}`).join("\n");
 let CHAT = [];
 try { CHAT = JSON.parse(store.get("amp.chat") || "[]"); } catch {}
 const IDEAS = ["How do I make a short link?", "You forgot a story today: ", "What's due in Asana this week?", "Where's the Canva design for: ", "Give me three caption ideas for: "];
-const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Package", stories: "Story Maker", links: "Deep Link Finder", short: "Short Link Maker", announce: "Website announcement", yodeck: "Yodeck", meta: "Meta Ads", notes: "What's new", log: "Accountability log", time: "How long things take" };
+const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Package", stories: "Story Maker", links: "Deep Link Finder", short: "Short Link Maker", announce: "Website announcement", yodeck: "Yodeck", meta: "Meta Ads", results: "How posts did", analytics: "Analytics", notes: "What's new", log: "Accountability log", time: "How long things take" };
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-11", changes: [
+    "**New page: Analytics.** Social, the website, short links and QR codes, and Meta ads in one place, refreshed every 30 minutes. Build your own graph (pick what to draw, the dates, by day, week or month), see what kinds of posts do well, and press a button to ask Claude what to do about it.",
+    "**How posts did: numbers at a glance.** Each post is a card with views, likes, comments, shares, CTR, saves and engagement; “See more” opens reach, link clicks and how it compares with a usual post.",
     "**Dropping an event's folder in again only sends what's new.** Photos (and videos) a finished upload of the same event already sent are skipped, so adding the videos afterwards takes a minute, not the whole upload again.",
     "**Add photos takes videos too.** Drop videos in with the photos (or a whole folder) and they go into the same SharePoint event folder, untouched, up to 2 GB each. Videos aren't tagged or shown in Photo Finder. **Until today videos were left out**, so videos from earlier uploads are not in SharePoint: keep the originals.",
     "**Add photos works even when SharePoint has signed Adam's Server out.** Your photos are tagged and in Photo Finder in a few minutes as usual, and go into SharePoint by themselves when Adam signs in (he gets an email). Until then, Photo Finder's button downloads the full-size photo instead.",
@@ -2683,14 +2735,251 @@ async function loadResults(force) {
     ${tile(avg(posts.filter(x => x.network === "instagram")), "views on an average Instagram post")}${tile(avg(stories), "views on an average story")}
     ${tile(avg(posts.filter(x => x.network === "facebook")), "views on an average Facebook post")}</div>`;
   if (best) html += `<p class="meta" style="margin:0 0 14px">Most seen Instagram post: <b>${esc((best.name || best.text || "").slice(0, 80))}</b> (${plural(best.views || 0, "view")}, ${dayLabel(best.day)}).</p>`;
+  // One card per post (Adam 2026-12-11): views, likes, comments, shares and CTR at a glance, the rest under "See more".
+  // The extra numbers come from the kept record of every post (data/post-performance.json, tools/analytics.py).
+  const perf = ((await readJSON("data/post-performance.json")) || {}).posts || {};
+  const usual = {};   // the usual views for this network and format over the last 60 days
+  Object.values(perf).forEach(p => { if (p.views) (usual[p.network + "|" + p.format] = usual[p.network + "|" + p.format] || []).push(p.views); });
+  const stat = (v, label, tip) => `<div${tip ? ` title="${esc(tip)}"` : ""}><b>${v}</b><span>${label}</span></div>`;
+  const card = x => {
+    const p = perf[x.link] || {}, v = p.views != null ? p.views : x.views, likes = p.likes != null ? p.likes : x.reactions;
+    const story = /STORY/.test(x.type), u = usual[x.network + "|" + (p.format || "")];
+    const avg = u && u.length >= 3 ? Math.round(u.reduce((a, b) => a + b, 0) / u.length) : null;
+    const vs = avg && v != null ? (v >= avg ? `${Math.round(100 * (v - avg) / avg)}% more views than` : `${Math.round(100 * (avg - v) / avg)}% fewer views than`) + ` a usual ${NETNAME[x.network] || x.network} ${(p.format || "post").toLowerCase()} (${nf(avg)})` : "";
+    const noCtr = p.ctr == null ? (x.network === "instagram" ? "Instagram doesn't report link clicks here" : "No link clicks reported") : "Link clicks for every 100 views";
+    return `<div class="card pcard" data-ch="${esc(x.network)}"><div class="top"><span class="net" title="${esc(NETNAME[x.network] || x.network)}"></span>
+      <span class="what">${esc((x.name || x.text || "").slice(0, 120))}</span><span class="meta">${sentKind(x.type)} · ${esc(NETNAME[x.network] || x.network)} · ${clock(x.when)}</span></div>
+      <div class="pstats">${stat(nf(v), "Views")}${stat(nf(likes), "Likes")}${stat(nf(p.comments != null ? p.comments : x.comments), "Comments")}${stat(nf(p.shares != null ? p.shares : x.shares), "Shares")}
+        ${stat(pc(p.ctr), "CTR", noCtr)}${story ? "" : stat(nf(p.saves != null ? p.saves : x.saves), "Saves")}${stat(pc(p.engagement_rate), "Engagement", "Likes, comments, shares and saves for every 100 views")}</div>
+      <details><summary>See more</summary><div class="more-body">
+        ${vs ? `<p><b>${vs}.</b></p>` : ""}
+        <p>${[p.reach != null ? `${nf(p.reach)} different people saw it` : "", p.link_clicks != null ? `${nf(p.link_clicks)} link clicks` : "", p.video_views ? `${nf(p.video_views)} video views` : "",
+          p.engagements != null ? `${nf(p.engagements)} likes, comments, shares and saves in all` : ""].filter(Boolean).join(" · ") || "No more numbers for this one yet."}</p>
+        ${p.topic ? `<p class="meta">AMP's guess at the kind of post: ${esc(p.topic)}${p.asks_to_sign_up ? ", asks people to sign up" : ""}. Numbers last refreshed ${p.updated ? `${clock(p.updated.slice(11, 16))}, ${shortDay(p.updated.slice(0, 10))}` : "this morning"}.</p>` : ""}
+        ${p.text || x.text ? `<p class="meta" style="white-space:pre-wrap">${esc(p.text || x.text)}${(p.text || "").length >= 300 ? "…" : ""}</p>` : ""}
+        ${x.link ? `<p><a href="${esc(x.link)}" target="_blank" rel="noopener">Open the post ↗</a></p>` : ""}</div></details></div>`;
+  };
   const days = [...new Set(all.map(x => x.day))].sort().reverse();
   for (const day of days) {
     const items = all.filter(x => x.day === day).sort((a, b) => a.when < b.when ? -1 : 1);
-    html += `<div class="card sent"><h3>${esc(dayLabel(day))}</h3>${items.map(x => `<div class="sentrow" data-ch="${esc(x.network)}"><span class="net" title="${esc(NETNAME[x.network] || x.network)}"></span>
-      <span class="what">${esc((x.name || x.text || "").slice(0, 120))} <span class="meta">${sentKind(x.type)} · ${esc(NETNAME[x.network] || x.network)} · ${clock(x.when)}</span></span>
-      <span class="nums">${sentNums(x)}</span>${x.link ? `<a class="btn small quiet" href="${esc(x.link)}" target="_blank" rel="noopener">Open ↗</a>` : ""}</div>`).join("")}</div>`;
+    html += `<h3 style="margin:18px 0 8px">${esc(dayLabel(day))}</h3>${items.map(card).join("")}`;
   }
+  html += `<p class="meta" style="margin-top:14px">For graphs, what kinds of posts do well, link clicks and the website, open <button type="button" class="linkbtn" data-tab="analytics">Analytics</button>.</p>`;
   box.innerHTML = html;
+}
+/* ---------- Analytics (Adam 2026-12-11): every number AMP can reach, a graph builder, and the live website card.
+   Numbers: data/analytics.json (last 30 days) and data/analytics-history.json (one line per day, kept for good),
+   both written every 30 minutes by tools/analytics.py on Adam's Server. docs/analytics.md ---------- */
+const AN = { data: null, hist: null, timer: null };
+const nf = n => n == null ? "–" : Number(n).toLocaleString("en-CA");
+const pc = n => n == null ? "–" : `${Number(n).toFixed(Number(n) >= 10 ? 0 : 1)}%`;
+const money = n => n == null ? "–" : "$" + Number(n).toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const shortDay = d => new Date(d + "T12:00:00").toLocaleDateString("en-CA", { month: "short", day: "numeric" });
+const addDays = (d, n) => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + n); return x.toLocaleDateString("en-CA"); };
+// What the graph builder can draw. One colour per thing, the same everywhere on the page; kind "level" is a running
+// total (followers: the bucket shows where it ended), the rest add up. dash: a second way to tell lines apart.
+const AN_MEASURES = [
+  { id: "instagram_views", name: "Instagram views", group: "Social: views", c: "#dd2a7b" },
+  { id: "facebook_views", name: "Facebook views", group: "Social: views", c: "#0866ff" },
+  { id: "linkedin_views", name: "LinkedIn views", group: "Social: views", c: "#004182" },
+  { id: "instagram_engagements", name: "Instagram likes, comments and shares", group: "Social: likes, comments and shares", c: "#dd2a7b", dash: "6 4" },
+  { id: "facebook_engagements", name: "Facebook likes, comments and shares", group: "Social: likes, comments and shares", c: "#0866ff", dash: "6 4" },
+  { id: "linkedin_engagements", name: "LinkedIn likes, comments and shares", group: "Social: likes, comments and shares", c: "#004182", dash: "6 4" },
+  { id: "instagram_followers", name: "Instagram followers", group: "Social: followers", c: "#dd2a7b", dash: "2 4", kind: "level" },
+  { id: "facebook_followers", name: "Facebook followers", group: "Social: followers", c: "#0866ff", dash: "2 4", kind: "level" },
+  { id: "linkedin_followers", name: "LinkedIn followers", group: "Social: followers", c: "#004182", dash: "2 4", kind: "level" },
+  { id: "website_page_views", name: "Website page views", group: "Website and links", c: "#017580" },
+  { id: "short_link_clicks", name: "Short link clicks", group: "Website and links", c: "#9c3795" },
+  { id: "ad_views", name: "Ad views", group: "Meta ads", c: "#4f5862" },
+  { id: "ad_link_clicks", name: "Ad link clicks", group: "Meta ads", c: "#925b25" },
+  { id: "ad_spend", name: "Ad spend ($)", group: "Meta ads", c: "#f26f26", money: 1 },
+];
+const AN_KEY = "amp.analytics";
+const AN_SET = Object.assign({ m: ["instagram_views", "facebook_views", "website_page_views"], range: "30", from: "", to: "", by: "day", type: "line", index: false },
+  (() => { try { return JSON.parse(store.get(AN_KEY) || "{}"); } catch { return {}; } })());
+const niceMax = v => { if (!(v > 0)) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; };
+const axisNum = v => v >= 1e6 ? (v / 1e6).toFixed(v % 1e6 ? 1 : 0) + "M" : v >= 1e4 ? Math.round(v / 1e3) + "k" : v >= 1e3 ? (v / 1e3).toFixed(v % 1e3 ? 1 : 0) + "k" : String(Math.round(v * 100) / 100);
+/* One chart for the whole page. labels: what each step is called (in the tooltip); ticks: the short text under the
+   axis; series: [{name, c, dash, vals: [number|null], fmt}]. One axis, always from zero. opt.type "line" | "bars";
+   opt.index: every line as a share of its own highest point, so things of very different size can be compared. */
+function anChart(box, labels, ticks, series, opt = {}) {
+  const W = 1000, H = opt.h || 300, L = 46, R = 14, T = 12, B = 26, n = labels.length, pw = W - L - R, ph = H - T - B;
+  if (!n || !series.length || !series.some(s => s.vals.some(v => v != null))) { box.innerHTML = `<div class="empty" style="padding:24px 0">Nothing to draw for this choice yet.</div>`; return; }
+  const peak = s => Math.max(0, ...s.vals.map(v => v || 0));
+  const scaled = series.map(s => ({ ...s, show: opt.index ? s.vals.map(v => v == null ? null : peak(s) ? 100 * v / peak(s) : 0) : s.vals }));
+  const top = opt.index ? 100 : niceMax(Math.max(...scaled.map(s => Math.max(0, ...s.show.map(v => v || 0)))));
+  const bars = opt.type === "bars", step = pw / (bars ? n : Math.max(1, n - 1));
+  const X = i => L + (bars ? step * (i + .5) : step * i), Y = v => T + ph - ph * v / top;
+  let g = "";
+  for (let k = 0; k <= 4; k++) { const v = top * k / 4, y = Y(v);
+    g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y}" y2="${y}"/><text x="${L - 6}" y="${y + 4}" text-anchor="end">${opt.index ? v + "%" : axisNum(v)}</text>`; }
+  const every = Math.max(1, Math.ceil(n / 8));
+  for (let i = 0; i < n; i += every) g += `<text x="${X(i)}" y="${H - 6}" text-anchor="middle">${esc(ticks[i])}</text>`;
+  if (bars) {
+    const slot = step * .78, bw = Math.max(1, slot / scaled.length - (scaled.length > 1 ? 2 : 0));
+    scaled.forEach((s, k) => s.show.forEach((v, i) => { if (!v) return;
+      const x = X(i) - slot / 2 + k * (slot / scaled.length), y = Y(v), h = T + ph - y, r = Math.min(4, bw / 2, h);
+      g += `<path d="M${x},${T + ph}V${y + r}q0,${-r} ${r},${-r}h${bw - 2 * r}q${r},0 ${r},${r}V${T + ph}z" fill="${s.c}"/>`; }));
+  } else scaled.forEach(s => {
+    let d = "", pen = false;
+    s.show.forEach((v, i) => { if (v == null) { pen = false; return; } d += `${pen ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`; pen = true; });
+    g += `<path d="${d}" fill="none" stroke="${s.c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"${s.dash ? ` stroke-dasharray="${s.dash}"` : ""}/>`;
+    if (n <= 2 || s.show.filter(v => v != null).length === 1) s.show.forEach((v, i) => { if (v != null) g += `<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="${s.c}"/>`; });
+  });
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.label || "Chart")}">${g}<line class="cross" y1="${T}" y2="${T + ph}" x1="0" x2="0" visibility="hidden"/></svg><div class="an-tip hidden"></div>`
+    + (series.length > 1 ? `<div class="an-legend">${series.map(s => `<span style="--c:${s.c}"><i></i>${esc(s.name)}</span>`).join("")}</div>` : "");
+  const svg = box.querySelector("svg"), cross = box.querySelector(".cross"), tip = box.querySelector(".an-tip");
+  const move = e => {
+    const r = svg.getBoundingClientRect(), px = ((e.touches ? e.touches[0].clientX : e.clientX) - r.left) * W / r.width;
+    const i = Math.max(0, Math.min(n - 1, bars ? Math.floor((px - L) / step) : Math.round((px - L) / step)));
+    cross.setAttribute("x1", X(i)); cross.setAttribute("x2", X(i)); cross.setAttribute("visibility", "visible");
+    tip.innerHTML = `<b>${esc(labels[i])}</b>` + series.map(s => `<span style="--c:${s.c}"><i></i>${esc(s.name)}: <b style="display:inline;margin:0">${s.vals[i] == null ? "no number" : (s.fmt || nf)(s.vals[i])}</b></span>`).join("");
+    tip.classList.remove("hidden");
+    const left = X(i) * r.width / W;
+    tip.style.top = "4px"; tip.style.left = ""; tip.style.right = "";
+    if (left > r.width / 2) tip.style.right = (r.width - left + 12) + "px"; else tip.style.left = (left + 12) + "px";
+  };
+  const off = () => { cross.setAttribute("visibility", "hidden"); tip.classList.add("hidden"); };
+  svg.addEventListener("mousemove", move); svg.addEventListener("touchstart", move, { passive: true }); svg.addEventListener("touchmove", move, { passive: true });
+  svg.addEventListener("mouseleave", off);
+}
+// The graph builder's numbers: every day in the chosen range, grouped by day, week or month.
+function anBuckets() {
+  const S = AN_SET, days = (AN.hist && AN.hist.days) || {}, all = Object.keys(days).sort();
+  let to = today(), from = addDays(to, -29);
+  if (S.range === "custom" && S.from && S.to && S.from <= S.to) { from = S.from; to = S.to; }
+  else if (S.range === "all") from = all[0] || from;
+  else if (/^\d+$/.test(S.range)) from = addDays(to, -(Number(S.range) - 1));
+  const keyOf = d => S.by === "month" ? d.slice(0, 7) + "-01" : S.by === "week" ? addDays(d, -((new Date(d + "T12:00:00").getDay() + 6) % 7)) : d;
+  const order = [], map = {};
+  for (let d = from, guard = 0; d <= to && guard < 1500; d = addDays(d, 1), guard++) { const k = keyOf(d); if (!map[k]) { map[k] = []; order.push(k); } map[k].push(d); }
+  const label = k => S.by === "month" ? new Date(k + "T12:00:00").toLocaleDateString("en-CA", { month: "long", year: "numeric" })
+    : S.by === "week" ? "Week of " + shortDay(k) : new Date(k + "T12:00:00").toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+  const tick = k => S.by === "month" ? new Date(k + "T12:00:00").toLocaleDateString("en-CA", { month: "short" }) : shortDay(k);
+  const series = AN_MEASURES.filter(m => S.m.includes(m.id)).map(m => ({ name: m.name, c: m.c, dash: m.dash, fmt: m.money ? money : nf,
+    vals: order.map(k => { const got = map[k].map(d => (days[d] || {})[m.id]).filter(v => v != null);
+      return !got.length ? null : m.kind === "level" ? got[got.length - 1] : Math.round(got.reduce((a, b) => a + b, 0) * 100) / 100; }) }));
+  return { from, to, keys: order, labels: order.map(label), ticks: order.map(tick), series };
+}
+function anDrawBuilder() {
+  const box = $("#anBuild"); if (!box) return;
+  const S = AN_SET, b = anBuckets();
+  store.set(AN_KEY, JSON.stringify(S));
+  const sw = (key, opts) => `<div class="netswitch" role="group">${opts.map(([v, t]) => `<button type="button" data-an="${key}" data-v="${v}" class="${String(S[key]) === v ? "on" : ""}" aria-pressed="${String(S[key]) === v}">${t}</button>`).join("")}</div>`;
+  const groups = [...new Set(AN_MEASURES.map(m => m.group))];
+  box.innerHTML = `<div class="an-ctl">
+      <div class="grp">Dates${sw("range", [["7", "7 days"], ["30", "30 days"], ["90", "90 days"], ["365", "12 months"], ["all", "Everything"], ["custom", "Pick dates"]])}</div>
+      ${S.range === "custom" ? `<label class="grp">From<input class="field" type="date" data-an-date="from" value="${esc(S.from || b.from)}"></label><label class="grp">To<input class="field" type="date" data-an-date="to" value="${esc(S.to || b.to)}" max="${today()}"></label>` : ""}
+      <div class="grp">Add up by${sw("by", [["day", "Day"], ["week", "Week"], ["month", "Month"]])}</div>
+      <div class="grp">Draw as${sw("type", [["line", "Lines"], ["bars", "Bars"]])}</div>
+    </div>
+    ${groups.map(gr => `<div class="an-pickhead">${esc(gr)}</div><div class="an-pick">${AN_MEASURES.filter(m => m.group === gr).map(m =>
+      `<button type="button" class="chip ${S.m.includes(m.id) ? "on" : ""}" style="--c:${m.c}" data-an-m="${m.id}" aria-pressed="${S.m.includes(m.id)}"><i></i>${esc(m.name.replace(/^(Instagram|Facebook|LinkedIn) .*$/, "$1"))}</button>`).join("")}</div>`).join("")}
+    <label style="display:flex;gap:8px;align-items:center;margin:10px 0 0"><input type="checkbox" id="anIndex" ${S.index ? "checked" : ""}>
+      <span><b>Compare shapes</b> <span class="meta">draws each line against its own highest point, so a small number and a big one can share a graph</span></span></label>
+    <div class="an-chart" id="anBuildChart"></div>
+    <p class="meta" style="margin:8px 0 0">${esc(shortDay(b.from))} to ${esc(shortDay(b.to))}${b.from.slice(0, 4) !== b.to.slice(0, 4) ? ", " + b.to.slice(0, 4) : ""}. Hover or tap the graph for the numbers. Website page views and short links only go back to autumn 2026; today's numbers are still growing.</p>
+    <details style="margin-top:8px"><summary class="more" style="cursor:pointer">Show these numbers as a table</summary>
+      <div class="an-scroll"><table class="an-table" style="margin-top:8px"><tr><th>${S.by === "day" ? "Day" : S.by === "week" ? "Week" : "Month"}</th>${b.series.map(s => `<th class="n">${esc(s.name)}</th>`).join("")}</tr>
+      ${b.keys.map((k, i) => `<tr><td>${esc(b.labels[i])}</td>${b.series.map(s => `<td class="n">${s.vals[i] == null ? "–" : s.fmt(s.vals[i])}</td>`).join("")}</tr>`).reverse().join("")}</table></div>
+      <button type="button" class="btn small" id="anCsv" style="margin-top:8px">↓ Download as a spreadsheet</button></details>`;
+  anChart($("#anBuildChart"), b.labels, b.ticks, b.series, { type: S.type, index: S.index, label: "Your graph: " + b.series.map(s => s.name).join(", ") });
+}
+document.addEventListener("click", e => {
+  const sw = e.target.closest("[data-an]"), m = e.target.closest("[data-an-m]"), ask = e.target.closest("[data-anask]");
+  if (sw) { AN_SET[sw.dataset.an] = sw.dataset.v; if (sw.dataset.an === "range" && sw.dataset.v === "365" && AN_SET.by === "day") AN_SET.by = "week"; anDrawBuilder(); }
+  if (m) { const id = m.dataset.anM, i = AN_SET.m.indexOf(id);
+    if (i >= 0) AN_SET.m.splice(i, 1); else if (AN_SET.m.length >= 6) { if (!$("#anSix")) $("#anBuildChart").insertAdjacentHTML("beforebegin", `<div class="note wait" id="anSix">Six lines is the most one graph can show clearly. Take one off first.</div>`); return; } else AN_SET.m.push(id);
+    anDrawBuilder(); }
+  if (e.target.id === "anCsv") { const b = anBuckets(), q = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+    const csv = [["Date", ...b.series.map(s => s.name)], ...b.keys.map((k, i) => [k, ...b.series.map(s => s.vals[i])])].map(r => r.map(q).join(",")).join("\r\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = `amp-analytics-${b.from}-to-${b.to}.csv`; a.click(); }
+  if (ask) { openChat(true); $("#chatText").value = ask.dataset.anask; $("#chatText").focus(); }
+});
+document.addEventListener("change", e => {
+  if (e.target.id === "anIndex") { AN_SET.index = e.target.checked; anDrawBuilder(); }
+  if (e.target.dataset && e.target.dataset.anDate) { AN_SET[e.target.dataset.anDate] = e.target.value; if (AN_SET.from && AN_SET.to) anDrawBuilder(); }
+});
+const anBars = (rows, c, fmt = nf) => { const top = Math.max(1, ...rows.map(r => r.v));
+  return `<div class="an-bars">${rows.map(r => `<div class="row" style="--c:${r.c || c}"><span title="${esc(r.name)}">${esc(r.name)}</span><span><div class="bar" style="width:${Math.max(1, 100 * r.v / top)}%"></div></span><span class="n">${fmt(r.v)}</span></div>`).join("")}</div>`; };
+const AN_MEDIUM = { social: ["Social posts", "#dd2a7b"], email: ["Email newsletter", "#017580"], qr_code: ["QR codes", "#3b7751"], website: ["Buttons on mnjcc.org", "#4b7bb9"],
+  "digital-signage": ["TV screens (Yodeck)", "#f26f26"], print: ["Print (flyers, postcards, A-frames)", "#9c3795"], "paid-social": ["Meta ads", "#0064e0"], unknown: ["No label on the link", "#4f5862"], other: ["Other", "#4f5862"] };
+async function loadAnalytics(quiet) {
+  const box = $("#anDoc");
+  if (!BACKEND) { box.innerHTML = OFFLINE; return; }
+  if (!box.innerHTML) box.innerHTML = `<div class="empty">Loading…</div>`;
+  const [a, h] = await Promise.all([readJSON("data/analytics.json"), readJSON("data/analytics-history.json")]);
+  if (!a) { if (!quiet || !AN.data) box.innerHTML = `<div class="empty">No numbers yet. Adam's Server fills this in every 30 minutes.</div>`; return; }
+  if (quiet && AN.data && AN.data.updated === a.updated) return;   // nothing new: leave the page (and any open tooltip) alone
+  AN.data = a; AN.hist = h || { days: {} };
+  clearInterval(AN.timer); AN.timer = setInterval(() => { if (TAB === "analytics" && !document.hidden) loadAnalytics(true); }, 5 * 60000);
+  const stale = Object.entries(a.sources || {}).filter(([, s]) => !s.ok).map(([k]) => ({ social: "social", posts: "post numbers", links: "short links", website: "website", ads: "Meta ads" }[k] || k));
+  $("#anMeta").textContent = `Updated ${clock(a.updated.slice(11, 16))}, ${dayLabel(a.updated.slice(0, 10))}. The cards show the last ${a.days} days.`
+    + (stale.length ? ` Not answering at the last check, so these are older: ${stale.join(", ")}.` : "");
+  const so = a.social || {}, li = a.links || {}, we = a.website || {}, ad = a.ads || {}, wk = a.working || {};
+  const sum = k => Object.values(so).reduce((t, n) => t + (n[k] || 0), 0);
+  const chg = (now, was) => !was ? "" : `<span class="chg">${now >= was ? "▲" : "▼"} ${Math.abs(Math.round(100 * (now - was) / was))}% on the 30 days before</span>`;
+  const tile = (n, label, extra = "") => `<div class="card"><b>${n}</b><span class="meta">${label}</span>${extra}</div>`;
+  let html = `<div class="an-tiles">
+    ${tile(nf(sum("views")), "views on social", chg(sum("views"), sum("prev_views")))}
+    ${tile(nf(sum("engagements")), "likes, comments and shares", chg(sum("engagements"), sum("prev_engagements")))}
+    ${tile(nf(we.page_views), "website page views", `<span class="chg">${nf(we.today)} so far today</span>`)}
+    ${tile(nf(li.clicks), "short link clicks", chg(li.clicks, li.prev_clicks))}
+    ${tile(nf(li.qr_and_print), "from QR codes, print and TVs")}
+    ${tile(money(ad.spend), "spent on Meta ads", `<span class="chg">${nf(ad.link_clicks)} link clicks</span>`)}</div>`;
+  // Ask Claude
+  html += `<div class="card an-card"><h3>Ask Claude what to do with this</h3><span class="meta">Claude reads these numbers and the record of every post (what kind it was and how it did), then answers in the Ask Claude window. Press one to start, or type your own question there.</span>
+    <div class="an-ask">${["Looking at our analytics, what kinds of posts are doing well and what aren't? Give me three things to do more of and three to do less of.",
+      "Looking at our analytics, which posts from the last two weeks did best and worst, and why do you think so?",
+      "Looking at our analytics, where do clicks on our short links come from, and what should we change to get more sign-ups?",
+      "Looking at our analytics, what days and times get our posts the most views?"].map((q, i) =>
+      `<button type="button" class="btn small" data-anask="${esc(q)}">${["What's working and what isn't?", "Best and worst posts lately", "Where do link clicks come from?", "Best days and times to post"][i]}</button>`).join("")}</div></div>`;
+  // Website, live
+  html += `<div class="card an-card"><h3>The website, right now</h3><span class="meta">Page views on mnjcc.org hour by hour over the last two days, counted by the Meta pixel on the site (${esc(we.pixel || "")}). ${nf(we.today)} so far today, ${nf(we.yesterday)} yesterday.</span>
+    <div class="an-chart" id="anHours"></div>
+    <div class="an-grid" style="margin-top:12px"><div><b>What people use</b> <span class="meta">last 7 days</span>${anBars((we.by_device || []).map(d => ({ name: ({ desktop: "Computer", mobile_iphone: "iPhone", mobile_android_phone: "Android phone", mobile_ipad: "iPad", mobile_android_tablet: "Android tablet" }[d.name] || d.name), v: d.views })), "#017580")}</div>
+    <div><b>Where the pixel fired</b> <span class="meta">last 7 days</span>${anBars((we.by_site || []).map(d => ({ name: d.name === "mnjcc.s.gy" ? "Our short links (mnjcc.s.gy)" : d.name, v: d.views })), "#017580")}
+      <p class="meta" style="margin:8px 0 0">${(we.events || []).map(ev => `${nf(ev.count)} ${ev.name === "PageView" ? "page views" : ev.name === "Lead" ? "leads (a form sent)" : esc(ev.name)}`).join(" · ")} in ${a.days} days.</p></div></div></div>`;
+  // Graph builder
+  html += `<div class="card an-card"><h3>Build your own graph</h3><span class="meta">Pick what to draw, the dates, and how to add it up. Your choices are remembered on this device.</span><div id="anBuild"></div></div>`;
+  // Social
+  html += `<div class="card an-card"><h3>Social</h3><span class="meta">Views each day for the last ${a.days} days, from Sprout.</span><div class="an-grid">${Object.entries(so).map(([net, n]) =>
+    `<div><b>${esc(NETNAME[net] || net)}</b> <span class="meta">${nf(n.views)} views · ${nf(n.engagements)} likes, comments and shares · ${nf(n.followers)} followers (${n.follower_growth >= 0 ? "+" : ""}${nf(n.follower_growth)})</span><div class="an-chart" data-annet="${esc(net)}"></div></div>`).join("")}</div></div>`;
+  // What's working
+  const wtable = (title, rows, note) => !rows || !rows.length ? "" : `<div><b>${title}</b>${note ? ` <span class="meta">${note}</span>` : ""}<div class="an-scroll"><table class="an-table" style="margin-top:6px"><tr><th></th><th class="n">Posts</th><th class="n">Usual views</th><th class="n" title="Likes, comments, shares and saves for every 100 views">Engagement</th><th class="n" title="Link clicks for every 100 views">CTR</th></tr>
+    ${rows.map(r => `<tr><td>${esc(r.name)}</td><td class="n">${nf(r.posts)}</td><td class="n">${nf(r.avg_views)}</td><td class="n">${pc(r.engagement_rate)}</td><td class="n">${pc(r.ctr)}</td></tr>`).join("")}</table></div></div>`;
+  const plist = (title, rows) => !rows || !rows.length ? "" : `<div><b>${title}</b>${rows.map(p => `<p style="margin:6px 0;font-size:14px">${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">${esc((p.text || "(no caption)").slice(0, 70))} ↗</a>` : esc((p.text || "").slice(0, 70))}
+    <span class="meta">${esc(NETNAME[p.network] || p.network)} ${esc((p.format || "").toLowerCase())} · ${shortDay(p.when.slice(0, 10))} · ${nf(p.views)} views · ${pc(p.engagement_rate)} engagement</span></p>`).join("")}</div>`;
+  html += `<div class="card an-card"><h3>What kinds of posts do well</h3><span class="meta">The last ${wk.days || 60} days (${nf(wk.posts)} posts and stories). Engagement is likes, comments, shares and saves for every 100 views; CTR is link clicks for every 100 views (Instagram doesn't report link clicks on posts). The topic is AMP's guess from the caption. Best first.</span>
+    <div class="an-grid">${wtable("By network and format", wk.by_format)}${wtable("By topic", wk.by_topic, "posts only, no stories")}${wtable("Asking for a sign-up", wk.sign_up, "posts only")}</div>
+    <div class="an-grid" style="margin-top:14px">${plist("Did best", wk.best)}${plist("Did least", wk.weakest)}</div></div>`;
+  // Short links and QR codes
+  const med = (li.by_medium || []).map(m => ({ name: (AN_MEDIUM[m.name] || [m.name])[0], c: (AN_MEDIUM[m.name] || [0, "#4f5862"])[1], v: m.clicks }));
+  html += `<div class="card an-card"><h3>Short links and QR codes</h3><span class="meta">Clicks by real people on our mnjcc.s.gy links in the last ${a.days} days, from short.io: ${nf(li.clicks)} clicks on ${nf(li.links)} links, ${nf(li.today)} so far today.</span>
+    <div class="an-chart" id="anLinks"></div>
+    <div class="an-grid" style="margin-top:12px"><div><b>Where the click came from</b>${anBars(med)}</div>
+    <div><b>Which place exactly</b>${anBars((li.by_source || []).map(s => ({ name: s.name, v: s.clicks })), "#9c3795")}</div>
+    <div><b>Most clicked links</b>${anBars((li.top || []).map(t => ({ name: (t.title ? t.title + " · " : "") + t.path.replace(/^\//, ""), v: t.clicks })), "#9c3795")}</div>
+    <div><b>Campaigns</b>${anBars((li.by_campaign || []).map(s => ({ name: s.name, v: s.clicks })), "#9c3795")}</div></div></div>`;
+  // Meta ads
+  html += `<div class="card an-card"><h3>Meta ads</h3><span class="meta">The last 30 days, from Meta. ${money(ad.spend)} spent, ${nf(ad.views)} views, ${nf(ad.reach)} people reached, ${nf(ad.link_clicks)} link clicks (${pc(ad.ctr)} CTR${ad.cost_per_click != null ? `, ${money(ad.cost_per_click)} a click` : ""}).</span>
+    <div class="an-chart" id="anAds"></div>
+    <div class="an-scroll"><table class="an-table" style="margin-top:10px"><tr><th>Campaign</th><th class="n">Spent</th><th class="n">Views</th><th class="n">Link clicks</th><th class="n">CTR</th><th class="n">A click costs</th><th class="n">Reached the page</th></tr>
+    ${(ad.campaigns || []).map(c => `<tr><td>${esc(c.name)}</td><td class="n">${money(c.spend)}</td><td class="n">${nf(c.views)}</td><td class="n">${nf(c.link_clicks)}</td><td class="n">${pc(c.ctr)}</td><td class="n">${money(c.cost_per_click)}</td><td class="n">${nf(c.landing_page_views)}</td></tr>`).join("")}</table></div></div>`;
+  // Not connected
+  html += `<div class="card an-card"><h3>Not connected yet</h3><span class="meta">Numbers AMP can't reach today, and what it would take.</span>
+    ${(a.not_connected || []).map(x => `<p style="margin:8px 0;font-size:14px"><b>${esc(x.name)}.</b> ${esc(x.why)} <span class="meta">To connect it: ${esc(x.needs)}</span></p>`).join("")}</div>`;
+  box.innerHTML = html;
+  const hrs = we.hours || [];
+  anChart($("#anHours"), hrs.map(x => `${new Date(x.h).toLocaleDateString("en-CA", { weekday: "short" })} ${clock(x.h.slice(11, 16))}`), hrs.map(x => clock(x.h.slice(11, 16)).replace(":00", "")),
+    [{ name: "Page views", c: "#017580", vals: hrs.map(x => x.views) }], { type: "bars", h: 220, label: "Website page views by hour" });
+  document.querySelectorAll("[data-annet]").forEach(el => { const n = so[el.dataset.annet], m = AN_MEASURES.find(x => x.id === el.dataset.annet + "_views");
+    anChart(el, n.days.map(d => shortDay(d.d)), n.days.map(d => shortDay(d.d)), [{ name: "Views", c: m ? m.c : "#017580", vals: n.days.map(d => d.views) }], { h: 360, label: (NETNAME[el.dataset.annet] || "") + " views by day" }); });
+  const ld = li.days || [];
+  anChart($("#anLinks"), ld.map(d => shortDay(d.d)), ld.map(d => shortDay(d.d)), [{ name: "Clicks", c: "#9c3795", vals: ld.map(d => d.clicks) }], { type: "bars", h: 220, label: "Short link clicks by day" });
+  const adays = ad.days || [];
+  anChart($("#anAds"), adays.map(d => shortDay(d.d)), adays.map(d => shortDay(d.d)), [{ name: "Spent", c: "#f26f26", fmt: money, vals: adays.map(d => d.spend) }], { type: "bars", h: 200, label: "Meta ad spend by day" });
+  anDrawBuilder();
 }
 async function loadTimings() {
   const box = $("#timeDoc");
@@ -3101,6 +3390,11 @@ function statusItems(st) {
   if (sa.ok === false) add("What went out (Sprout)", saWhat, "warn", "Sprout's API didn't answer AMP's key at the last check, so “What went out” and How posts did aren't being updated.", "Check secrets/sprout_api_token.txt (python tools/sprout_official.py sent)");
   else if (sa.age_min == null || sa.age_min > 75) add("What went out (Sprout)", saWhat, "warn", `The check last ran ${ago(sa.age_min)} (it runs every 30 minutes).`, "systemctl --user list-timers (amp-yodeck-keepalive)");
   else add("What went out (Sprout)", saWhat, "ok", `Connected to Sprout's API. Last checked ${ago(sa.age_min)}.`);
+  // 8c. Analytics (tools/analytics.py, every 30 minutes; Adam 2026-12-11)
+  const an = b.analytics || {}, anWhat = "Collects the numbers for the Analytics page: social, website, short links and Meta ads.";
+  if (an.age_min == null || an.age_min > 75) add("Analytics numbers", anWhat, "warn", `The numbers were last collected ${ago(an.age_min)} (they refresh every 30 minutes).`, "systemctl --user list-timers (amp-yodeck-keepalive); tail ~/AMP/analytics.log");
+  else if (an.ok === false) add("Analytics numbers", anWhat, "warn", `One of the sources didn't answer at the last check, so part of the Analytics page is older: ${an.problem || ""}`, "tail ~/AMP/analytics.log");
+  else add("Analytics numbers", anWhat, "ok", `All sources answered. Last collected ${ago(an.age_min)}.`);
   // 9. Asana
   const asanaBad = b.asana && !b.asana.ok;
   add("Asana", "Where posts, stories and events are read from.", asanaBad ? "warn" : "ok",
