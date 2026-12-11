@@ -2864,7 +2864,8 @@ function anPaint(box, labels, ticks, series, opt) {
     const path = (a, liteOnly) => { let d = ""; for (let i = 1; i < n; i++) { if (a[i] == null || a[i - 1] == null) continue; if (liteOnly != null && (lite(i) || lite(i - 1)) !== liteOnly) continue;
       d += `M${X(i - 1).toFixed(1)},${Y(a[i - 1]).toFixed(1)}L${X(i).toFixed(1)},${Y(a[i]).toFixed(1)}`; } return d; };
     if (s.pshow) g += `<path d="${path(s.pshow)}" fill="none" class="was" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>`;
-    if (scaled.length === 1 && !s.pshow && s.show.every(v => v != null) && n > 1) g += `<path d="M${X(0)},${T + ph}${s.show.map((v, i) => `L${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join("")}L${X(n - 1)},${T + ph}z" fill="${s.c}" opacity=".1"/>`;
+    const i0 = s.show.findIndex(v => v != null), i1 = lastI(s);
+    if (scaled.length === 1 && !s.pshow && i1 > i0 && s.show.slice(i0, i1 + 1).every(v => v != null)) g += `<path d="M${X(i0)},${T + ph}${s.show.slice(i0, i1 + 1).map((v, i) => `L${X(i0 + i).toFixed(1)},${Y(v).toFixed(1)}`).join("")}L${X(i1)},${T + ph}z" fill="${s.c}" opacity=".1"/>`;
     const dash = s.dash ? ` stroke-dasharray="${s.dash}"` : "", look = `fill="none" stroke="${s.c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"${dash}`;
     g += `<path d="${path(s.show, false)}" ${look}/><path d="${path(s.show, true)}" ${look} opacity=".4"/>`;
     s.show.forEach((v, i) => { if (v != null && (n === 1 || ((i === 0 || s.show[i - 1] == null) && (i === n - 1 || s.show[i + 1] == null)))) g += `<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="${s.c}"/>`; });
@@ -2880,7 +2881,7 @@ function anPaint(box, labels, ticks, series, opt) {
     tip.innerHTML = `<b>${esc(labels[i])}</b>${opt.partial && opt.partial[i] ? `<em>${esc(opt.partialText || "Only part of it is inside these dates")}</em>` : ""}`
       + series.map(s => `<span style="--c:${s.c}">${key(s)}<span>${esc(s.name)}</span><b>${s.vals[i] == null ? "no number" : (s.fmt || nf)(s.vals[i])}</b></span>`
         + (s.prev ? `<span style="--c:var(--muted)"><i class="ln"></i><span>${esc(opt.wasName || "The time before")}</span><b>${s.prev[i] == null ? "no number" : (s.fmt || nf)(s.prev[i])}</b></span>` : "")).join("");
-    tip.classList.remove("hidden"); tip.style.left = ""; tip.style.right = "";
+    tip.classList.remove("hidden"); tip.style.top = "4px"; tip.style.left = ""; tip.style.right = "";
     if (X(i) > W / 2) tip.style.right = (W - X(i) + 12) + "px"; else tip.style.left = (X(i) + 12) + "px"; };
   const off = () => { at = -1; hov.innerHTML = ""; tip.classList.add("hidden"); };
   const move = e => { const r = svg.getBoundingClientRect(), px = ((e.touches ? e.touches[0].clientX : e.clientX) - r.left) * W / (r.width || W);
@@ -2984,7 +2985,7 @@ function anDrawBuilder() {
       <div class="an-scroll"><table class="an-table" style="margin-top:8px"><tr><th>${S.by === "day" ? "Day" : S.by === "week" ? "Week" : "Month"}</th>${b.series.map(s => `<th class="n">${esc(s.name)}</th>${s.prev ? `<th class="n">${esc(R.before)}</th>` : ""}`).join("")}</tr>
       ${b.keys.map((k, i) => `<tr><td>${esc(b.labels[i])}${b.partial[i] ? ` <span class="meta">(part)</span>` : ""}</td>${b.series.map(s => `<td class="n">${s.vals[i] == null ? "–" : s.fmt(s.vals[i])}</td>${s.prev ? `<td class="n">${s.prev[i] == null ? "–" : s.fmt(s.prev[i])}</td>` : ""}`).join("")}</tr>`).reverse().join("")}</table></div>
       <button type="button" class="btn small" id="anCsv" style="margin-top:8px">↓ Download as a spreadsheet</button></details>`;
-  anChart($("#anBuildChart"), b.labels, b.ticks, b.series, { type: S.type, index: S.index, partial: b.partial, partialText: `Only part of this ${S.by} is inside these dates`, wasName: R.before,
+  anChart($("#anBuildChart"), b.labels, b.ticks, b.series, { type: S.type, index: S.index, partial: b.partial, partialText: `Only part of this ${S.by} is inside these dates`, wasName: R.before.replace(/^t/, "T"),
     money: b.series.every(s => s.fmt === money), label: `${b.series.map(s => s.name).join(", ")} by ${S.by}, ${R.text}` });
 }
 document.addEventListener("click", e => {
@@ -3055,6 +3056,8 @@ async function loadAnalytics(quiet) {
   if (!a) { if (!quiet || !AN.data) box.innerHTML = `<div class="empty">No numbers yet. Adam's Server fills this in every 30 minutes.</div>`; return; }
   if (quiet && AN.data && AN.data.updated === a.updated) return;   // nothing new: leave the page (and any open box of numbers) alone
   AN.data = a; AN.hist = h || { days: {} };
+  // A network's newest days read 0 views until its numbers arrive (Facebook: about two days). 0 there means "not in yet".
+  for (let k = 0; k < 3; k++) { const row = AN.hist.days[addDays(today(), -k)]; if (row) AN_NETS.forEach(x => { if (row[x + "_views"] === 0) delete row[x + "_views"]; }); }
   clearInterval(AN.timer); AN.timer = setInterval(() => { if (TAB === "analytics" && !document.hidden) loadAnalytics(true); }, 5 * 60000);
   if (!$("#anFilter")) box.innerHTML = `<div id="anFilter"></div><div id="anTop"></div>
     <nav class="an-jump" aria-label="Jump to a part of this page"><span class="meta">Jump to</span>${AN_SECTIONS.map(([id, t]) => `<button type="button" class="chip" data-anjump="${id}">${t}</button>`).join("")}</nav>
@@ -3107,7 +3110,7 @@ function anRender() {
   anDrawBuilder();
   // Social: three small graphs on one scale, so a tall line means the same in each
   const sb = AN_NETS.map(x => anBuckets([x + "_views"], R.from, R.to, by)), stop = Math.max(0, ...sb.flatMap(b => b.series[0] ? b.series[0].vals.map(v => v || 0) : [0]));
-  $("#anSocial").innerHTML = `<h3>Social</h3><span class="meta">Views by ${by}, ${esc(R.text)}, from Sprout. The three graphs share one scale. The newest day or two can still be coming in from the networks.</span>
+  $("#anSocial").innerHTML = `<h3>Social</h3><span class="meta">Views by ${by}, ${esc(R.text)}, from Sprout. The three graphs share one scale, so a tall line means the same in each. A network's newest day or two is left off until its numbers arrive.</span>
     <div class="an-grid">${AN_NETS.map(x => { const v = anTotal([x + "_views"], R.from, R.to), e = anTotal([x + "_engagements"], R.from, R.to), f = anLevel([x + "_followers"], R.to), f0 = anLevel([x + "_followers"], R.pto);
       return `<div><b>${esc(NETNAME[x] || x)}</b> <span class="meta" style="display:block">${nf(v.v)} views · ${nf(e.v)} likes, comments and shares · ${f == null ? "–" : nf(f)} followers${f != null && f0 != null && R.before ? ` (${f >= f0 ? "+" : "−"}${nf(Math.abs(f - f0))})` : ""}</span><div class="an-chart" data-annet="${x}"></div></div>`; }).join("")}</div>`;
   AN_NETS.forEach((x, i) => { const b = sb[i]; anChart(document.querySelector(`[data-annet="${x}"]`), b.labels, b.ticks, b.series, { h: 180, top: stop, partial: b.partial, label: `${NETNAME[x] || x} views by ${by}, ${R.text}` }); });
