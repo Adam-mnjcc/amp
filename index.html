@@ -2819,7 +2819,7 @@ const AN_KEY = "amp.analytics";
 const AN_SET = Object.assign({ m: ["facebook_views", "instagram_views", "website_page_views"], range: "30", from: "", to: "", by: "day", type: "line", index: false, prev: false },
   (() => { try { return JSON.parse(store.get(AN_KEY) || "{}"); } catch { return {}; } })());
 const niceStep = v => { if (!(v > 0)) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; };
-const axisNum = (v, big) => big >= 1e6 ? (v / 1e6).toLocaleString("en-CA", { maximumFractionDigits: 1 }) + "M" : big >= 1e4 ? (v / 1e3).toLocaleString("en-CA", { maximumFractionDigits: 1 }) + "k" : Number(v).toLocaleString("en-CA", { maximumFractionDigits: 2 });
+const axisNum = (v, big) => !v ? "0" : big >= 1e6 ? (v / 1e6).toLocaleString("en-CA", { maximumFractionDigits: 1 }) + "M" : big >= 1e4 ? (v / 1e3).toLocaleString("en-CA", { maximumFractionDigits: 1 }) + "k" : Number(v).toLocaleString("en-CA", { maximumFractionDigits: 2 });
 /* One chart for the whole page, drawn at the size it is shown (so the words stay readable on a phone) and drawn again
    when that changes. labels: what each step is called (in the box of numbers); ticks: the short text under the axis;
    series: [{name, short, c, dash, vals: [number|null], prev: the same steps one period earlier, fmt}]. One axis, always
@@ -2850,7 +2850,7 @@ function anPaint(box, labels, ticks, series, opt) {
   if (ends) { const ys = scaled.map(s => Y(s.show[n - 1])).sort((a, b) => a - b); if (ys.some((y, i) => i && y - ys[i - 1] < 14)) ends = false; }   // labels that would sit on each other: the key under the graph carries them
   const R = ends ? 16 + 6.4 * Math.max(...scaled.map(s => endName(s).length)) : 14, pw = W - L - R;
   const step = pw / (bars ? n : Math.max(1, n - 1)), X = i => L + (bars ? step * (i + .5) : step * i);
-  const lite = i => (opt.partial && opt.partial[i]) || (opt.dim && opt.dim[i]);
+  const lite = i => !!((opt.partial && opt.partial[i]) || (opt.dim && opt.dim[i]));
   let g = "";
   yt.forEach((t, k) => { const y = Y(k * stepv); g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y}" y2="${y}"/><text class="num" x="${L - 6}" y="${y + 4}" text-anchor="end">${t}</text>`; });
   const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(pw / 68))));
@@ -2936,7 +2936,8 @@ function anDelta(now, was, ok, before, good = true) {
 const AN_NETS = ["facebook", "instagram", "linkedin"];
 function anHeadlines(R) {
   const one = (label, ids, o = {}) => { const now = anTotal(ids, R.from, R.to), was = anTotal(ids, R.pfrom, R.pto);
-    return { label, ...o, now: now.v, was: was.v, ok: was.got >= .8 * was.n, has: now.got > 0, per: now.per }; };
+    const first = now.per.findIndex(v => v != null);
+    return { label, ...o, now: now.v, was: was.v, ok: was.got >= .8 * was.n, has: now.got > 0, per: now.per, since: now.got && first > 2 ? addDays(R.from, first) : "" }; };
   const f = AN_NETS.map(x => x + "_followers"), fn = anLevel(f, R.to), fw = anLevel(f, R.pto), fper = [];
   for (let d = R.from, k = 0; d <= R.to && k < 1500; d = addDays(d, 1), k++) fper.push(anLevel(f, d));
   return [one("Views on social", AN_NETS.map(x => x + "_views")), one("Likes, comments and shares", AN_NETS.map(x => x + "_engagements")),
@@ -3084,7 +3085,7 @@ function anRender() {
     ["Best days and times to post", "Looking at our analytics, what days and times get our posts the most views?"]];
   $("#anTop").innerHTML = `<div class="an-tiles">${heads.map(h => `<div class="card an-tile"><span class="lab">${h.label}</span><b>${!h.has ? "–" : h.money ? money(h.now) : nf(h.now)}</b>${
       !h.has ? `<span class="chg">No numbers for these dates</span>` : h.level ? (!R.before ? "" : h.was == null ? `<span class="chg">No earlier numbers to compare with yet</span>` : `<span class="chg"><i class="${h.now >= h.was ? "up" : "down"}">${h.now >= h.was ? "▲" : "▼"}</i> ${nf(Math.abs(h.now - h.was))} ${h.now >= h.was ? "more" : "fewer"} than before these dates</span>`)
-        : anDelta(h.now, h.was, h.ok, R.before, h.good)}${anSpark(h.per)}</div>`).join("")}</div>
+        : h.since ? `<span class="chg">Numbers start ${shortDay(h.since)}</span>` : anDelta(h.now, h.was, h.ok, R.before, h.good)}${anSpark(h.per)}</div>`).join("")}</div>
     <div class="card an-card"><h3>What stands out</h3>${takes.length ? `<ul class="an-take">${takes.map(t => `<li>${t}</li>`).join("")}</ul>` : `<p class="meta">Not enough numbers for these dates to say.</p>`}
       <p class="meta" style="margin:10px 0 0">Ask Claude what to do about it. It reads these numbers and the record of every post.</p>
       <div class="an-ask">${asks.map(([t, q]) => `<button type="button" class="btn small" data-anask="${esc(q)}">${t}</button>`).join("")}</div></div>`;
