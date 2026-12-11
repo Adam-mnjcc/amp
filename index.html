@@ -756,8 +756,14 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
 
   <section id="tab-addphotos" class="hidden">
     <div class="pagehead"><div class="eyebrow">Add photos</div><h2>Put new photos in Photo Finder</h2>
-      <p>Drop in the photos from an event. They go into the SharePoint photo library at full size, then Claude describes, tags and star-rates every one so they show up in Photo Finder searches.</p></div>
+      <p>Two ways to add photos from an event. Either way they end up in the SharePoint photo library at full size and in Photo Finder.</p></div>
     <div class="netswitch viewsw" data-view="addphotos" role="group" aria-label="What to show" style="margin:0 0 14px"><button type="button" class="on" data-v="main">Add photos</button><button type="button" data-v="history">History</button></div>
+    <div class="card pad" data-only="main" style="margin-bottom:14px">
+      <ol style="margin:0;padding-left:20px;line-height:1.6">
+        <li><b>Upload here (usual way).</b> Use the form below. Claude tags them and they're in Photo Finder in a few minutes. If SharePoint has signed Adam's Server out, they're still tagged straight away and go into SharePoint by themselves when Adam signs in (he gets an email).</li>
+        <li><b>Or drag them into SharePoint yourself.</b> <a href="https://mnjcc.sharepoint.com/sites/MarketingDepartment/Shared%20Documents/007%20-%20Photos%20and%20Videos" target="_blank" rel="noopener">Open the photo folder in SharePoint ↗</a>, go to year › department, make a folder named "Event - Mon D" and drag the photos in. Then press “Look for photos that aren't in Photo Finder yet” further down so Claude tags them (this part waits if Adam's Server is signed out of SharePoint).</li>
+      </ol>
+    </div>
     <div id="spNote"></div>
     <form id="dropForm" class="card pad" data-only="main">
       <label id="dropZone" class="dropzone" tabindex="0">
@@ -1081,7 +1087,7 @@ async function ghFetch(path, { method = "GET", body, accept } = {}) {
   }
   return r;
 }
-window.AMP = { ghFetch, ready: null };   // Photo Finder (photos.html, same site) uses these
+window.AMP = { ghFetch, ready: null, get repo() { return BACKEND && BACKEND.repo; } };   // Photo Finder (photos.html, same site) uses these
 let markReady; AMP.ready = new Promise(res => { markReady = res; });
 async function openBlob(buf) { const u = new Uint8Array(buf); return crypto.subtle.decrypt({ name: "AES-GCM", iv: u.slice(0, 12) }, KEY, u.slice(12)); }
 async function unlock() {
@@ -2177,6 +2183,11 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
+  { date: "2026-12-11", changes: [
+    "**Add photos works even when SharePoint has signed Adam's Server out.** Your photos are tagged and in Photo Finder in a few minutes as usual, and go into SharePoint by themselves when Adam signs in (he gets an email). Until then, Photo Finder's button downloads the full-size photo instead.",
+    "**Two ways to add photos.** Add photos now explains both: upload on the page, or drag them into the SharePoint photo folder (linked there) and press “Look for photos that aren't in Photo Finder yet”.",
+    "**Status page: SharePoint signing out is no longer an issue.** Microsoft asks Adam to sign in again about twice a day; since uploads keep working, the card stays green.",
+  ] },
   { date: "2026-12-10", changes: [
     "**Posting directly goes through Meta.** Posts that skip Sprout now go to Facebook and Instagram through Meta's own system, in seconds, with alt text on every photo. The old way is the backup. (Starts once Adam adds the Meta key.)",
     "**Schedule post finds a time even late in the day.** When no optimal or usual time is free, it picks the next time that's an hour clear of other posts on that network, still today and before 10 pm (earlier on Fridays).",
@@ -3055,8 +3066,11 @@ function statusItems(st) {
   else add("Website announcement", "The bar at the top of mnjcc.org; goes up and comes down by itself.", "ok", `Connected to Webflow. Timer last ran ${ago(tickAge)}.`);
   // 7. Add photos
   j = queueSays("photos", "photo uploads");
-  if (!j && signedOut("sharepoint")) j = ["warn", `Adding photos is paused: SharePoint signed Adam's Server out ${ago(mins(si.sharepoint.since))}. Photo Finder still works.`];
-  add("Add photos (SharePoint)", "Puts new photos in the photo library and tags them for Photo Finder.", j ? j[0] : "ok", j ? j[1] : "Signed in to SharePoint and working.", j ? "python tools/amp_browser.py login sharepoint (at the server)" : "");
+  // SharePoint signing out is a known limit, not a problem (Adam 2026-12-11): Microsoft asks for Adam's passkey about every
+  // 12 hours; uploads are still tagged and wait on GitHub until he signs in, so the card stays green.
+  add("Add photos (SharePoint)", "Puts new photos in the photo library and tags them for Photo Finder.", j ? j[0] : "ok",
+    j ? j[1] : signedOut("sharepoint") ? `Working. Signed out of SharePoint ${ago(mins(si.sharepoint.since))} (normal: Microsoft asks Adam again about twice a day). Uploads are still tagged and go into SharePoint when Adam signs in.` : "Signed in to SharePoint and working.",
+    j ? "python tools/amp_browser.py login sharepoint (at the server)" : signedOut("sharepoint") ? "When convenient: python tools/amp_browser.py login sharepoint (at the server)" : "");
   // 8. Canva
   const canvaOut = signedOut("canva") || (b.canva_api && !b.canva_api.ok);
   add("Canva exports", "Gets graphics from Canva for Yodeck, the Events list and posts.", canvaOut ? "warn" : "ok",
@@ -3300,7 +3314,7 @@ const sproutWaits = r => !!r && r.status === "needs_login" && r.kind !== "order"
 // Sign-ins on Adam's Server that only Adam can renew (Adam 2026-12-08: "make it warn me on AMP"). Each warning shows only
 // on the page it matters for (Adam 2026-12-08: not on Home): SharePoint on Add photos, Sprout on Posting Package. Saved by the 30-minute check (amp_browser.py).
 const SIGNIN_FIX = {
-  sharepoint: { name: "SharePoint", cmd: "python tools/amp_browser.py login sharepoint", why: "Microsoft wants your passkey again on Adam's Server, so Add photos can't put photos in SharePoint until you sign in." },
+  sharepoint: { name: "SharePoint", cmd: "python tools/amp_browser.py login sharepoint", why: "Microsoft wants your passkey again on Adam's Server. Uploads still get tagged; they go into SharePoint once you sign in." },
   canva: { name: "Canva", cmd: "python tools/amp_browser.py login canva", why: "AMP opens a designer's Canva link as marketing@mnjcc.org before it can fetch the graphic." },
   sprout: { name: "Sprout", cmd: "python tools/amp_browser.py login sprout", why: "Schedule post requests wait until you sign in, then go out by themselves (that day only)." },
 };
@@ -3308,9 +3322,9 @@ async function showSigninNotes() {
   if (!BACKEND) return;
   const st = (await readJSON("data/server-status.json")) || {};
   const sp = $("#spNote"), spOut = st.sharepoint && st.sharepoint.signed_in === false;
-  if (sp) sp.innerHTML = spOut ? `<div class="note wait" style="margin:0 0 14px"><b>Adding photos is paused.</b> SharePoint has signed Adam's Server out,
-    so new photos can't go into the photo library until Adam signs in again. Photo Finder still works.
-    ${ME && ME.admin ? `<div style="margin-top:6px"><b>Adam:</b> <code>${SIGNIN_FIX.sharepoint.cmd}</code> at the server, then close the window.</div>` : ""}</div>` : "";
+  if (sp) sp.innerHTML = spOut ? `<div class="note info" style="margin:0 0 14px"><b>You can still upload.</b> Adam's Server is signed out of SharePoint (Microsoft asks Adam to sign in again about twice a day).
+    Photos you upload are tagged and in Photo Finder in a few minutes as usual, and go into SharePoint by themselves when Adam signs in. Adam gets an email.
+    ${ME && ME.admin ? `<div style="margin-top:6px"><b>Adam:</b> <code>${SIGNIN_FIX.sharepoint.cmd}</code> at the server, then close the window. Waiting photos are filed by themselves.</div>` : ""}</div>` : "";
   const cv = $("#canvaNote"), cvOut = st.canva && st.canva.signed_in === false;
   if (cv) cv.innerHTML = cvOut ? `<div class="note wait" style="margin:0 0 14px"><b>Graphics from Canva are paused.</b> Canva has signed Adam's Server out,
     so AMP can't fetch a graphic from its Canva link until Adam signs in again. You can still add a graphic as a file.
@@ -3558,6 +3572,7 @@ $("#dropForm").addEventListener("submit", async e => {
     return { name, path: `drop/${job}/${name}`, bytes: x.file.size };
   });
   const req = { job, event: ev, department: f.dept.value, date: f.date.value, folder, files: list, status: "uploading", speed: tagSpeed(),
+    by: ME && ME.email || "",
     requested: new Date().toISOString().replace(/\.\d+Z$/, "Z"), message: "" };
   $("#dropGo").disabled = true;
   const show = (i, extra = "") => { msg.innerHTML = `<div class="note info">Uploading ${i} of ${files.length} photos at full size. Keep this page open until the upload finishes (the photos are going up from this device); after that you can close it.${extra}

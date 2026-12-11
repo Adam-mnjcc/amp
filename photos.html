@@ -698,6 +698,21 @@ function spLink(r) {
   }
   return (DATA.site || "").replace(/\/$/, "") + "/_layouts/15/search.aspx/siteall?q=" + encodeURIComponent(`"${r.name}"`);
 }
+async function downloadPending(r) {
+  const [branch, path] = r.pd.split(/:(.*)/s);
+  if (!AMP || !AMP.repo) { toast("Open Photo Finder from AMP to download this photo."); return; }
+  toast("Downloading the full photo…");
+  try {
+    const res = await AMP.ghFetch(`/repos/${AMP.repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(branch)}`,
+      { accept: "application/vnd.github.raw+json" });
+    if (!res.ok) throw new Error("GitHub " + res.status);
+    const url = URL.createObjectURL(await res.blob()), a = document.createElement("a");
+    a.href = url; a.download = r.name || path.split("/").pop(); document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (e) {
+    toast("It may have just gone into SharePoint: refresh Photo Finder and try again. If not, message Adam.");
+  }
+}
 function openDetail(i) {
   if (i < 0 || i >= RESULTS.length) return;
   current = i; const r = RESULTS[i];
@@ -710,9 +725,15 @@ function openDetail(i) {
   $("dFacts").innerHTML = facts.filter(f => f[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
   $("dTags").innerHTML = [...(r.j || []), ...r.t].map(t => `<button>${esc(t)}</button>`).join("");
   $("dTags").querySelectorAll("button").forEach(b => b.onclick = () => { closeDetail(); $("q").value = b.textContent; run(); });
-  $("dOpen").href = spLink(r);
-  $("dNote").textContent = r.lib.url ? "Opens the original, full-size photo in SharePoint (sign in if asked)."
-    : "Opens a SharePoint search for this file name — the original will be the top result (sign in if asked).";
+  if (r.pd) {   // uploaded while SharePoint was signed out (Adam 2026-12-11): the original is on GitHub until it's filed
+    $("dOpen").href = "#"; $("dOpen").removeAttribute("target"); $("dOpen").textContent = "Download full photo ↓";
+    $("dOpen").onclick = e => { e.preventDefault(); downloadPending(r); };
+    $("dNote").textContent = "This photo goes into SharePoint when Adam next signs in. Until then, download the full-size original here.";
+  } else {
+    $("dOpen").href = spLink(r); $("dOpen").target = "_blank"; $("dOpen").textContent = "Open full photo in SharePoint ↗"; $("dOpen").onclick = null;
+    $("dNote").textContent = r.lib.url ? "Opens the original, full-size photo in SharePoint (sign in if asked)."
+      : "Opens a SharePoint search for this file name — the original will be the top result (sign in if asked).";
+  }
   $("dEvent").onclick = () => { closeDetail(); state.event = r.v || r.e; state.d = ""; state.u = ""; renderSubs(); $("q").value = ""; run(); };
   $("dCopy").onclick = () => copy(r.name);
   renderRating(r);
