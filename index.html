@@ -2185,6 +2185,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 const PATCH_NOTES = [
   { date: "2026-12-11", changes: [
     "**Add photos works even when SharePoint has signed Adam's Server out.** Your photos are tagged and in Photo Finder in a few minutes as usual, and go into SharePoint by themselves when Adam signs in (he gets an email). Until then, Photo Finder's button downloads the full-size photo instead.",
+    "**Empty files aren't listed as untagged.** The 34 “untagged” archive photos were empty files in SharePoint (the photos never finished uploading there), so there was nothing to tag. The check now leaves empty files out and says how many.",
     "**“Tag these” waits instead of failing.** Tagging photos that are already in SharePoint needs Adam's Server to be signed in to SharePoint. When it isn't, the request now says it's waiting and starts by itself once Adam signs in.",
     "**Two ways to add photos.** Add photos now explains both: upload on the page, or drag them into the SharePoint photo folder (linked there) and press “Look for photos that aren't in Photo Finder yet”.",
     "**The 9 am Yodeck check runs on time.** Adam's Server starts it now; GitHub's timer ran it late most days and skipped today.",
@@ -3654,7 +3655,8 @@ async function loadUntagged(jobs, progs = {}) {
   const u = UNTAGGED;
   if (!u) { $("#untagged").innerHTML = ""; return; }
   const when = new Date(u.scanned).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" });
-  $("#untagged").innerHTML = !u.folders.length ? `<p class="meta">Last checked ${when}: everything in SharePoint is in Photo Finder.</p>`
+  const emptyNote = u.empty_files ? ` (${u.empty_files} empty file${u.empty_files === 1 ? "" : "s"} left out: the photo never finished uploading to SharePoint)` : "";
+  $("#untagged").innerHTML = !u.folders.length ? `<p class="meta">Last checked ${when}: everything in SharePoint is in Photo Finder${emptyNote}.</p>`
     : `<p class="meta">Last checked ${when}: ${u.untagged} photos in ${u.folders.length} folders aren't in Photo Finder yet.</p>
       <div style="margin:4px 0 10px"><button class="btn primary" data-tagall ${busy.has("all") ? "disabled" : ""}>${busy.has("all") ? `Tagging all of them…${pctOf("all")}` : `Tag all ${u.untagged} photos`}</button>
       <span class="meta"> one go, every folder below; Claude tags them where they are</span></div>` +
