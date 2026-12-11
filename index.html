@@ -2746,10 +2746,12 @@ async function loadResults(force) {
     const p = perf[x.link] || {}, v = p.views != null ? p.views : x.views, likes = p.likes != null ? p.likes : x.reactions;
     const story = /STORY/.test(x.type), u = usual[x.network + "|" + (p.format || "")];
     const avg = u && u.length >= 3 ? Math.round(u.reduce((a, b) => a + b, 0) / u.length) : null;
-    const vs = avg && v != null ? (v >= avg ? `${Math.round(100 * (v - avg) / avg)}% more views than` : `${Math.round(100 * (avg - v) / avg)}% fewer views than`) + ` a usual ${NETNAME[x.network] || x.network} ${(p.format || "post").toLowerCase()} (${nf(avg)})` : "";
+    const fresh = !v && x.day >= addDays(today(), -1);   // Sprout's numbers arrive the morning after
+    const vs = avg && v ? (v >= avg ? `${Math.round(100 * (v - avg) / avg)}% more views than` : `${Math.round(100 * (avg - v) / avg)}% fewer views than`) + ` a usual ${NETNAME[x.network] || x.network} ${(p.format || "post").toLowerCase()} (${nf(avg)})` : "";
     const noCtr = p.ctr == null ? (x.network === "instagram" ? "Instagram doesn't report link clicks here" : "No link clicks reported") : "Link clicks for every 100 views";
     return `<div class="card pcard" data-ch="${esc(x.network)}"><div class="top"><span class="net" title="${esc(NETNAME[x.network] || x.network)}"></span>
-      <span class="what">${esc((x.name || x.text || "").slice(0, 120))}</span><span class="meta">${sentKind(x.type)} · ${esc(NETNAME[x.network] || x.network)} · ${clock(x.when)}</span></div>
+      <span class="what">${esc((x.name || x.text || p.text || `${sentKind(x.type)} with no words`).slice(0, 120))}</span><span class="meta">${sentKind(x.type)} · ${esc(NETNAME[x.network] || x.network)} · ${clock(x.when)}</span></div>
+      ${fresh ? `<p class="meta" style="margin:6px 0 0">Too new for numbers: Sprout sends them the morning after.</p>` : ""}
       <div class="pstats">${stat(nf(v), "Views")}${stat(nf(likes), "Likes")}${stat(nf(p.comments != null ? p.comments : x.comments), "Comments")}${stat(nf(p.shares != null ? p.shares : x.shares), "Shares")}
         ${stat(pc(p.ctr), "CTR", noCtr)}${story ? "" : stat(nf(p.saves != null ? p.saves : x.saves), "Saves")}${stat(pc(p.engagement_rate), "Engagement", "Likes, comments, shares and saves for every 100 views")}</div>
       <details><summary>See more</summary><div class="more-body">
@@ -2774,7 +2776,7 @@ async function loadResults(force) {
 const AN = { data: null, hist: null, timer: null };
 const nf = n => n == null ? "–" : Number(n).toLocaleString("en-CA");
 const pc = n => n == null ? "–" : `${Number(n).toFixed(Number(n) >= 10 ? 0 : 1)}%`;
-const money = n => n == null ? "–" : "$" + Number(n).toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = n => n == null ? "–" : n > 0 && n < 0.01 ? "under 1¢" : "$" + Number(n).toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const shortDay = d => new Date(d + "T12:00:00").toLocaleDateString("en-CA", { month: "short", day: "numeric" });
 const addDays = (d, n) => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + n); return x.toLocaleDateString("en-CA"); };
 // What the graph builder can draw. One colour per thing, the same everywhere on the page; kind "level" is a running
@@ -2804,7 +2806,7 @@ const axisNum = v => v >= 1e6 ? (v / 1e6).toFixed(v % 1e6 ? 1 : 0) + "M" : v >= 
    axis; series: [{name, c, dash, vals: [number|null], fmt}]. One axis, always from zero. opt.type "line" | "bars";
    opt.index: every line as a share of its own highest point, so things of very different size can be compared. */
 function anChart(box, labels, ticks, series, opt = {}) {
-  const W = 1000, H = opt.h || 300, L = 46, R = 14, T = 12, B = 26, n = labels.length, pw = W - L - R, ph = H - T - B;
+  const W = opt.w || 1000, H = opt.h || 300, L = 46, R = 14, T = 12, B = 26, n = labels.length, pw = W - L - R, ph = H - T - B;
   if (!n || !series.length || !series.some(s => s.vals.some(v => v != null))) { box.innerHTML = `<div class="empty" style="padding:24px 0">Nothing to draw for this choice yet.</div>`; return; }
   const peak = s => Math.max(0, ...s.vals.map(v => v || 0));
   const scaled = series.map(s => ({ ...s, show: opt.index ? s.vals.map(v => v == null ? null : peak(s) ? 100 * v / peak(s) : 0) : s.vals }));
@@ -2814,7 +2816,7 @@ function anChart(box, labels, ticks, series, opt = {}) {
   let g = "";
   for (let k = 0; k <= 4; k++) { const v = top * k / 4, y = Y(v);
     g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y}" y2="${y}"/><text x="${L - 6}" y="${y + 4}" text-anchor="end">${opt.index ? v + "%" : axisNum(v)}</text>`; }
-  const every = Math.max(1, Math.ceil(n / 8));
+  const every = Math.max(1, Math.ceil(n / (W < 600 ? 4 : 8)));
   for (let i = 0; i < n; i += every) g += `<text x="${X(i)}" y="${H - 6}" text-anchor="middle">${esc(ticks[i])}</text>`;
   if (bars) {
     const slot = step * .78, bw = Math.max(1, slot / scaled.length - (scaled.length > 1 ? 2 : 0));
@@ -2975,7 +2977,7 @@ async function loadAnalytics(quiet) {
   anChart($("#anHours"), hrs.map(x => `${new Date(x.h).toLocaleDateString("en-CA", { weekday: "short" })} ${clock(x.h.slice(11, 16))}`), hrs.map(x => clock(x.h.slice(11, 16)).replace(":00", "")),
     [{ name: "Page views", c: "#017580", vals: hrs.map(x => x.views) }], { type: "bars", h: 220, label: "Website page views by hour" });
   document.querySelectorAll("[data-annet]").forEach(el => { const n = so[el.dataset.annet], m = AN_MEASURES.find(x => x.id === el.dataset.annet + "_views");
-    anChart(el, n.days.map(d => shortDay(d.d)), n.days.map(d => shortDay(d.d)), [{ name: "Views", c: m ? m.c : "#017580", vals: n.days.map(d => d.views) }], { h: 360, label: (NETNAME[el.dataset.annet] || "") + " views by day" }); });
+    anChart(el, n.days.map(d => shortDay(d.d)), n.days.map(d => shortDay(d.d)), [{ name: "Views", c: m ? m.c : "#017580", vals: n.days.map(d => d.views) }], { w: 460, h: 220, label: (NETNAME[el.dataset.annet] || "") + " views by day" }); });
   const ld = li.days || [];
   anChart($("#anLinks"), ld.map(d => shortDay(d.d)), ld.map(d => shortDay(d.d)), [{ name: "Clicks", c: "#9c3795", vals: ld.map(d => d.clicks) }], { type: "bars", h: 220, label: "Short link clicks by day" });
   const adays = ad.days || [];
