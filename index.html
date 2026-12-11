@@ -2246,6 +2246,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-11", changes: [
+    "**Temperature sticker matches Fill a Bag.** It now uses the Fill a Bag graphic's teal, navy and white and the brand font, Rubik, instead of other blues and the phone's own font. The moon on milder nights is a clean crescent.",
     "**New page: Analytics.** Social, the website, short links and QR codes, and Meta ads in one place, refreshed every 30 minutes. Build your own graph (pick what to draw, the dates, by day, week or month), see what kinds of posts do well, and press a button to ask Claude what to do about it.",
     "**How posts did: numbers at a glance.** Each post is a card with views, likes, comments, shares, CTR, saves and engagement; “See more” opens reach, link clicks and how it compares with a usual post.",
     "**Dropping an event's folder in again only sends what's new.** Photos (and videos) a finished upload of the same event already sent are skipped, so adding the videos afterwards takes a minute, not the whole upload again.",
@@ -4714,23 +4715,39 @@ async function wxLoad() {
 }
 function wxDraw() {
   const c = document.getElementById("wxCanvas"), t = WX.data && wxTonight(WX.data); if (!t) return;
+  // Rubik, the brand font on the Fill a Bag graphic (Adam 2026-12-11): wait for it, or the canvas draws a fallback font
+  if (document.fonts && !wxDraw.tried && !document.fonts.check("600 170px Rubik")) {
+    if (!wxDraw.waiting) {
+      wxDraw.waiting = true;   // one try; if Rubik can't load, the sticker still draws in the phone's own font
+      Promise.all(["500 46px Rubik", "600 36px Rubik", "600 170px Rubik"].map(f => document.fonts.load(f)))
+        .catch(() => {}).finally(() => { wxDraw.tried = true; wxDraw(); });
+    }
+    return;
+  }
   const feels = Math.round(t[1]) !== Math.round(t[0]);
   const x = c.getContext("2d"), W = c.width, H = c.height;
   x.clearRect(0, 0, W, H);
-  const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#389fca"); g.addColorStop(1, "#236b87");   // The J's Fitness / Aquatics blues
-  x.fillStyle = g; x.beginPath(); x.roundRect(0, 0, W, H, 72); x.fill();
+  // the Fill a Bag graphic's colours (Adam 2026-12-11): its teal, navy and white
+  const TEAL = "#01a3b2", NAVY = "#003c58";
+  x.fillStyle = TEAL; x.beginPath(); x.roundRect(0, 0, W, H, 72); x.fill();
   // a snowflake at or below freezing, a moon above it
   const cx = 190, cy = H / 2;
   x.strokeStyle = "#fff"; x.lineWidth = 12; x.lineCap = "round";
   if (t[0] <= 0) for (let a = 0; a < 6; a++) {
     x.save(); x.translate(cx, cy); x.rotate(a * Math.PI / 3);
     x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -86); x.moveTo(0, -52); x.lineTo(-24, -76); x.moveTo(0, -52); x.lineTo(24, -76); x.stroke(); x.restore();
-  } else { x.beginPath(); x.arc(cx, cy, 60, 0.6 * Math.PI, 1.9 * Math.PI); x.arc(cx + 24, cy - 16, 54, 1.7 * Math.PI, 0.7 * Math.PI, true); x.stroke(); }
-  x.fillStyle = "#fff"; x.textAlign = "left"; x.textBaseline = "alphabetic";
-  const f = "system-ui, -apple-system, 'Segoe UI', Arial, sans-serif";
-  x.font = "700 36px " + f; x.fillText("TONIGHT'S LOW · TORONTO", 340, feels ? 108 : 126);
-  x.font = "800 170px " + f; x.fillText(wxDeg(t[0]) + "C", 330, feels ? 268 : 288);
-  if (feels) { x.font = "600 46px " + f; x.fillText("Feels like " + wxDeg(t[1]), 340, 330); }
+  } else {   // a crescent moon: a white disc with a teal one over it
+    x.fillStyle = "#fff"; x.beginPath(); x.arc(cx, cy, 70, 0, 2 * Math.PI); x.fill();
+    x.fillStyle = TEAL; x.beginPath(); x.arc(cx + 34, cy - 26, 62, 0, 2 * Math.PI); x.fill();
+  }
+  x.textAlign = "left"; x.textBaseline = "alphabetic";
+  const f = "Rubik, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif";
+  x.fillStyle = NAVY; x.font = "600 36px " + f; x.fillText("TONIGHT'S LOW · TORONTO", 340, feels ? 108 : 126);
+  x.fillStyle = "#fff"; x.font = "600 170px " + f;
+  if ("letterSpacing" in x) x.letterSpacing = "-6px";   // the graphic's headings are set a little tight
+  x.fillText(wxDeg(t[0]) + "C", 330, feels ? 268 : 288);
+  if ("letterSpacing" in x) x.letterSpacing = "0px";
+  if (feels) { x.fillStyle = NAVY; x.font = "500 46px " + f; x.fillText("Feels like " + wxDeg(t[1]), 340, 330); }
   document.getElementById("wxMeta").textContent = "";
 }
 function wxBlob() { return new Promise(r => document.getElementById("wxCanvas").toBlob(r, "image/png")); }
