@@ -397,6 +397,11 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   .sentrow .nums { color: var(--muted); white-space: nowrap; }
   .restop { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 0 0 14px; }
   .restop .card { margin: 0; padding: 12px 14px; } .restop b { font-size: 22px; display: block; }
+  /* Analytics (Beta): hidden from everyone but Adam and Ira for now (applyAccess) */
+  .beta { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    letter-spacing: .02em; text-transform: uppercase; vertical-align: middle; border: 1px solid var(--t-fitness); color: var(--t-fitness); background: transparent; line-height: 1.5; }
+  .no-analytics [data-sec="analytics"], .no-analytics [data-dsec="analytics"], .no-analytics [data-tab="analytics"],
+  .no-analytics [data-tab="results"] { display: none !important; }
   /* Analytics (Adam 2026-12-11): tiles, the graph builder and its charts */
   .an-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 0 0 14px; }
   .an-tile { margin: 0; padding: 12px 14px; display: flex; flex-direction: column; min-width: 0; } .an-tile.flat { background: var(--chip); border-radius: 10px; }
@@ -955,7 +960,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   </section>
 
   <section id="tab-analytics" class="hidden">
-    <div class="pagehead"><div class="eyebrow">Analytics</div><h2>How our marketing is doing</h2>
+    <div class="pagehead"><div class="eyebrow">Analytics <span class="beta">Beta</span></div><h2>How our marketing is doing</h2>
       <p>Every number AMP can reach, in one place: social, the website, short links and QR codes, and Meta ads. Adam's Server refreshes them every 30 minutes and this page re-reads them by itself.</p></div>
     <p class="meta" id="anMeta" aria-live="polite" style="margin:0 0 12px"></p>
     <div id="anDoc" style="max-width:1100px"></div>
@@ -1208,6 +1213,7 @@ async function openBlob(buf) { const u = new Uint8Array(buf); return crypto.subt
 async function unlock() {
   const meta = await loadSiteMeta();
   ME = await auth("/session");
+  applyAccess();
   KEY = await crypto.subtle.importKey("raw", b64(ME.key), { name: "AES-GCM" }, false, ["decrypt"]);
   delete ME.key;
   try { await openBlob(b64(meta.check).buffer); } catch (e) { KEY = null; throw new Error("AMP's files are being updated. Wait a minute and reload the page."); }
@@ -1414,10 +1420,12 @@ Object.assign(ICON, {
 });
 const NAV = [
   { id: "home", name: "Home", icon: "home", b: "teal", pages: [["home", "Home"]] },
-  { id: "social", name: "Social", icon: "social", b: "arts", pages: [["posts", "Posting Package"], ["stories", "Story Maker"], ["results", "How posts did"], ["meta", "Meta Ads"]] },
+  { id: "social", name: "Social", icon: "social", b: "arts", pages: [["posts", "Posting Package"], ["stories", "Story Maker"], ["meta", "Meta Ads"]] },
   { id: "photos", name: "Photos", icon: "photos", b: "inclusion", pages: [["photos", "Photo Finder"], ["addphotos", "Add photos"]] },
   { id: "web", name: "Website and links", short: "Website", icon: "web", b: "jewish", pages: [["events", "Events list"], ["announce", "Website announcement"], ["links", "Deep Link Finder"], ["short", "Short Link Maker"]] },
-  { id: "analytics", name: "Analytics", icon: "chart", b: "fitness", pages: [["analytics", "Analytics"]] },
+  // Analytics (Beta): only Adam and Ira see it for now (Adam 2026-12-11, after Ira: "stats without context is a scary
+  // sitch"). How posts did lives here too, so Social has no numbers. canSeeAnalytics() and applyAccess() below.
+  { id: "analytics", name: "Analytics", beta: true, icon: "chart", b: "fitness", pages: [["analytics", "Analytics"], ["results", "How posts did"]] },
   { id: "screens", name: "TV screens", icon: "yodeck", b: "families", pages: [["yodeck", "Yodeck"]] },
   { id: "info", name: "Info", icon: "info", b: "aquatics", pages: [["status", "Status"], ["notes", "What's new"], ["log", "Accountability log"], ["time", "How long things take"]] },
 ];
@@ -1425,11 +1433,12 @@ const ON_BAR = ["home", "social", "photos", "web"];   // the phone's bottom bar;
 const secOf = tab => NAV.find(s => s.pages.some(p => p[0] === tab));
 const scol = s => `--sc:var(--b-${s.b});--sci:var(--t-${s.b})`;
 const LAST_IN = {};   // the page last open in each section, so a section opens where you left it
-$("#mainNav").innerHTML = NAV.map(s => `<button type="button" data-sec="${s.id}" style="${scol(s)}">${svg(s.icon)}${s.short || s.name}</button>`).join("");
+const BETA = s => s.beta ? ' <span class="beta">Beta</span>' : "";
+$("#mainNav").innerHTML = NAV.map(s => `<button type="button" data-sec="${s.id}" style="${scol(s)}">${svg(s.icon)}${s.short || s.name}${BETA(s)}</button>`).join("");
 $("#bottomNav").innerHTML = NAV.filter(s => ON_BAR.includes(s.id)).map(s =>
   `<button type="button" data-sec="${s.id}" style="${scol(s)}"><span class="pill">${svg(s.icon)}</span>${s.short || s.name}</button>`).join("")
   + `<button type="button" id="navMore" style="--sc:var(--b-teal);--sci:var(--t-teal)" aria-haspopup="true" aria-expanded="false" aria-controls="navDrawer"><span class="pill">${svg("more")}</span>More</button>`;
-$("#navDrawer").innerHTML = NAV.map(s => `<div class="dsec" style="${scol(s)}"><div class="dname">${svg(s.icon)}${s.name}</div>
+$("#navDrawer").innerHTML = NAV.map(s => `<div class="dsec" data-dsec="${s.id}" style="${scol(s)}"><div class="dname">${svg(s.icon)}${s.name}${BETA(s)}</div>
   ${s.pages.map(p => `<button type="button" data-tab="${p[0]}">${p[1]}</button>`).join("")}</div>`).join("");
 // On a phone the row of tabs can be wider than the screen: it fades at the right edge while there is more to scroll to.
 function subMore() { const r = $("#subNav .subin"); $("#subNav").classList.toggle("more", r.scrollLeft + r.clientWidth < r.scrollWidth - 4); }
@@ -1467,8 +1476,15 @@ function renderNav(tab) {
 // Header height, for the More list and the Photo Finder frame (the header is taller when a section's row shows).
 function setHdr() { document.documentElement.style.setProperty("--hdr", document.querySelector("header").offsetHeight + "px"); }
 addEventListener("resize", setHdr);
+const ANALYTICS_TABS = ["analytics", "results"];
+function canSeeAnalytics() { return ["adams", "irah"].includes(((ME && ME.email) || "").split("@")[0].toLowerCase()); }
+function applyAccess() {
+  document.body.classList.toggle("no-analytics", !canSeeAnalytics());
+  if (ANALYTICS_TABS.includes(TAB) && !canSeeAnalytics()) showTab("home", "replace");
+}
 function showTab(name, hist = "push") {
   if (name === "chat") { openChat(true); return; }
+  if (ANALYTICS_TABS.includes(name) && ME && !canSeeAnalytics()) name = "home";
   if (!document.getElementById("tab-" + name)) name = "home";
   TAB = name;
   // Each page has its own address (…/amp/#/posts), so Back, bookmarks and shared links work like any website.
@@ -2318,6 +2334,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-11", changes: [
+    "**What went out is simpler.** On Posting Package and Story Maker it shows whether each post went out, without the numbers. How posts did is off the Social menu for now.",
     "**AMP is now a phone app.** Put it on your home screen and it opens full screen from its own icon: on an iPhone, Share → Add to Home Screen in Safari; on Android, “Install AMP” on the Home page. You sign in once more inside the app (tick “Trust this device”).",
     "**Notifications when your work is done, even with AMP closed.** Turn them on from Home inside the app, or under 👤. You hear about what you started: a post scheduled, stories ready, photos tagged. On Android you can also share photos from your gallery straight into Add photos.",
     "**Cancel a run started by mistake.** While Claude is working on Story Maker, the Posting Package or Ask Claude, a Cancel button stops it. If Adam's Server hasn't started it yet, it never runs; if it has, it stops within about 15 seconds. Anything already saved stays.",
@@ -2782,7 +2799,7 @@ async function sentCard(kind, day) {
     <span class="what">${esc(x.name || x.text || "")} <span class="meta">${esc(NETNAME[x.network] || x.network)}</span></span>
     ${x.went_out === false
       ? `<span class="badge ${isToday ? "wait" : "bad"}">${isToday ? "Not out yet" : "Didn't go out"}</span>`
-      : `<span class="badge ok">✓ Went out ${clock(x.when)}</span><span class="nums">${sentNums(x)}</span>${x.link ? `<a class="btn small quiet" href="${esc(x.link)}" target="_blank" rel="noopener">Open ↗</a>` : ""}`}</div>`;
+      : `<span class="badge ok">✓ Went out ${clock(x.when)}</span>${x.link ? `<a class="btn small quiet" href="${esc(x.link)}" target="_blank" rel="noopener">Open ↗</a>` : ""}`}</div>`;
   const waiting = rows.filter(x => !x.went_out).length;
   const head = !rows.length ? "" : waiting === 0 ? `All ${plural(rows.length, kind === "posts" ? "post" : "story")} went out.`
     : waiting === rows.length ? (isToday ? "None out yet." : "None went out.")
