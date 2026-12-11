@@ -389,7 +389,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   .restop { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 0 0 14px; }
   .restop .card { margin: 0; padding: 12px 14px; } .restop b { font-size: 22px; display: block; }
   /* Analytics (Adam 2026-12-11): tiles, the graph builder and its charts */
-  .an-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin: 0 0 14px; }
+  .an-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 0 0 14px; }
   .an-tile { margin: 0; padding: 12px 14px; display: flex; flex-direction: column; min-width: 0; } .an-tile.flat { background: var(--chip); border-radius: 10px; }
   .an-tile .lab { font-size: 13px; color: var(--muted); } .an-tile > b { font-size: 26px; font-weight: 600; line-height: 1.25; }
   .an-tiles .chg { font-size: 13px; color: var(--muted); display: block; margin-top: 2px; } .chg i { font-style: normal; } .chg i.up { color: var(--ok); } .chg i.down { color: var(--bad); }
@@ -2261,7 +2261,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 const PATCH_NOTES = [
   { date: "2026-12-11", changes: [
     "**Temperature sticker matches Fill a Bag.** It now uses the Fill a Bag graphic's teal, navy and white and the brand font, Rubik, instead of other blues and the phone's own font. The moon on milder nights is a clean crescent.",
-    "**New page: Analytics.** Social, the website, short links and QR codes, and Meta ads in one place, refreshed every 30 minutes. Build your own graph (pick what to draw, the dates, by day, week or month), see what kinds of posts do well, and press a button to ask Claude what to do about it.",
+    "**New page: Analytics.** Social, the website, short links and QR codes, and Meta ads in one place, refreshed every 30 minutes. Pick the dates once at the top; every headline number says how it compares with the days before, and “What stands out” says in plain words what the numbers mean. Build your own graph, see what kinds of posts do well, and press a button to ask Claude what to do about it.",
     "**How posts did: numbers at a glance.** Each post is a card with views, likes, comments, shares, CTR, saves and engagement; “See more” opens reach, link clicks and how it compares with a usual post.",
     "**Dropping an event's folder in again only sends what's new.** Photos (and videos) a finished upload of the same event already sent are skipped, so adding the videos afterwards takes a minute, not the whole upload again.",
     "**Add photos takes videos too.** Drop videos in with the photos (or a whole folder) and they go into the same SharePoint event folder, untouched, up to 2 GB each. Videos aren't tagged or shown in Photo Finder. **Until today videos were left out**, so videos from earlier uploads are not in SharePoint: keep the originals.",
