@@ -1087,6 +1087,15 @@ async function ghFetch(path, { method = "GET", body, accept } = {}) {
   }
   return r;
 }
+// One Add photos photo, sent as its base64 text and streamed on to GitHub by the sign-in service (big photos ran /gh out of memory).
+async function ghBlob(b64) {
+  const m = await loadSiteMeta();
+  const r = await fetch(m.auth + "/gh-blob?repo=" + encodeURIComponent(BACKEND.repo), { method: "POST", cache: "no-store", body: b64,
+    headers: { "Content-Type": "text/plain", Authorization: "Bearer " + (getToken() || "") } });
+  if (r.status === 401) { const j = await r.clone().json().catch(() => ({})); if (j.signedOut) signedOut(); }
+  if (!r.ok) throw new Error("GitHub " + r.status);
+  return (await r.json()).sha;
+}
 window.AMP = { ghFetch, ready: null, get repo() { return BACKEND && BACKEND.repo; } };   // Photo Finder (photos.html, same site) uses these
 let markReady; AMP.ready = new Promise(res => { markReady = res; });
 async function openBlob(buf) { const u = new Uint8Array(buf); return crypto.subtle.decrypt({ name: "AES-GCM", iv: u.slice(0, 12) }, KEY, u.slice(12)); }
@@ -2185,6 +2194,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 const PATCH_NOTES = [
   { date: "2026-12-11", changes: [
     "**Add photos works even when SharePoint has signed Adam's Server out.** Your photos are tagged and in Photo Finder in a few minutes as usual, and go into SharePoint by themselves when Adam signs in (he gets an email). Until then, Photo Finder's button downloads the full-size photo instead.",
+    "**Big photos upload.** Photos over about 22 MB could stop an upload part-way (5 of 171 in the British Invasion set). They now go up like the rest, and if an upload ever does stop, the page says which photo and why instead of looking stuck.",
     "**Empty files aren't listed as untagged.** The 34 “untagged” archive photos were empty files in SharePoint (the photos never finished uploading there), so there was nothing to tag. The check now leaves empty files out and says how many.",
     "**“Tag these” waits instead of failing.** Tagging photos that are already in SharePoint needs Adam's Server to be signed in to SharePoint. When it isn't, the request now says it's waiting and starts by itself once Adam signs in.",
     "**Two ways to add photos.** Add photos now explains both: upload on the page, or drag them into the SharePoint photo folder (linked there) and press “Look for photos that aren't in Photo Finder yet”.",
@@ -3591,12 +3601,12 @@ $("#dropForm").addEventListener("submit", async e => {
     // Each photo goes up as a git "blob" (6 at a time: enough to fill a connection without GitHub throttling or the
     // tab holding hundreds of MB); then one tree + one commit put them all on the branch together.
     const shas = new Array(files.length);
-    let next = 0, done = 0;
+    let next = 0, done = 0, stopped = false;   // once one photo fails, the others stop and the error stays on screen
     const sendOne = async i => {
       for (let tries = 0; ; tries++) {
         try {
-          const content = await fileB64(files[i]);
-          shas[i] = (await gh("/git/blobs", { method: "POST", body: { content, encoding: "base64" } })).sha;
+          if (stopped) return;
+          shas[i] = await ghBlob(await fileB64(files[i]));
           return;
         } catch (err) {   // a busy moment at GitHub: wait and try that one photo again
           if (tries >= 5 || !/403|409|422|429|5\d\d|Failed to fetch|NetworkError/i.test(err.message)) throw err;
@@ -3605,7 +3615,11 @@ $("#dropForm").addEventListener("submit", async e => {
       }
     };
     await Promise.all(Array.from({ length: Math.min(6, files.length) }, async () => {
-      while (next < files.length) { const i = next++; await sendOne(i); show(++done); }
+      while (next < files.length && !stopped) {
+        const i = next++;
+        try { await sendOne(i); } catch (err) { stopped = true; err.message = `${list[i].name}: ${err.message}`; throw err; }
+        if (!stopped) show(++done);
+      }
     }));
     msg.innerHTML = `<div class="note info">All ${files.length} photos sent. Saving them…<div class="prog"><i style="width:100%"></i></div></div>`;
     for (let tries = 0; ; tries++) {   // another upload may have saved in between: then build on top of it
