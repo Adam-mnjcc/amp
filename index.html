@@ -756,7 +756,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
 
   <section id="tab-addphotos" class="hidden">
     <div class="pagehead"><div class="eyebrow">Add photos</div><h2>Put new photos in Photo Finder</h2>
-      <p>Two ways to add photos from an event. Either way they end up in the SharePoint photo library at full size and in Photo Finder.</p></div>
+      <p>Two ways to add photos from an event. Either way they end up in the SharePoint photo library at full size and in Photo Finder. Videos from the event go into the same SharePoint folder, untouched; they aren't tagged or shown in Photo Finder.</p></div>
     <div class="netswitch viewsw" data-view="addphotos" role="group" aria-label="What to show" style="margin:0 0 14px"><button type="button" class="on" data-v="main">Add photos</button><button type="button" data-v="history">History</button></div>
     <div class="card pad" data-only="main" style="margin-bottom:14px">
       <ol style="margin:0;padding-left:20px;line-height:1.6">
@@ -767,15 +767,16 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
     <div id="spNote"></div>
     <form id="dropForm" class="card pad" data-only="main">
       <label id="dropZone" class="dropzone" tabindex="0">
-        <input type="file" id="dropFiles" multiple accept="image/*,.heic,.heif" hidden>
-        <b>Drop photos or whole folders here</b><span class="meta">or click to choose photos</span><span id="dropCount" class="meta"></span>
+        <input type="file" id="dropFiles" multiple accept="image/*,video/*,.heic,.heif,.mov,.mp4,.m4v,.avi,.wmv,.mkv,.webm,.mts,.m2ts,.3gp,.mpg,.mpeg" hidden>
+        <b>Drop photos, videos or whole folders here</b><span class="meta">or click to choose photos and videos</span><span id="dropCount" class="meta"></span>
       </label>
       <input type="file" id="dropDir" webkitdirectory multiple hidden>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
         <button type="button" class="btn" id="dropDirBtn">Choose a folder</button>
         <button type="button" class="btn quiet" id="dropClear" hidden>Clear</button>
-        <span class="meta">Subfolders keep their names in SharePoint. Videos inside are left out.</span>
+        <span class="meta">Subfolders keep their names in SharePoint. Videos go in with the photos (up to 2 GB each).</span>
       </div>
+      <div id="dropBig"></div>
       <div class="sched" style="align-items:flex-end;margin-top:12px">
         <label class="fl">Department<select name="dept" required>
           <option value="">Pick one…</option><option>Access and Inclusion</option><option>Aquatics</option><option>Arts &amp; Culture</option>
@@ -2194,6 +2195,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-11", changes: [
+    "**Add photos takes videos too.** Drop videos in with the photos (or a whole folder) and they go into the same SharePoint event folder, untouched, up to 2 GB each. Videos aren't tagged or shown in Photo Finder. **Until today videos were left out**, so videos from earlier uploads are not in SharePoint: keep the originals.",
     "**Add photos works even when SharePoint has signed Adam's Server out.** Your photos are tagged and in Photo Finder in a few minutes as usual, and go into SharePoint by themselves when Adam signs in (he gets an email). Until then, Photo Finder's button downloads the full-size photo instead.",
     "**Big photos upload.** Photos over about 22 MB could stop an upload part-way (5 of 171 in the British Invasion set). They now go up like the rest, and if an upload ever does stop, the page says which photo and why instead of looking stuck.",
     "**Empty files aren't listed as untagged.** The 34 “untagged” archive photos were empty files in SharePoint (the photos never finished uploading there), so there was nothing to tag. The check now leaves empty files out and says how many.",
@@ -3483,9 +3485,15 @@ document.addEventListener("click", async e => {
   } catch (err) { go.disabled = false; go.textContent = "Schedule post"; box.insertAdjacentHTML("afterbegin", `<div class="note bad" style="flex-basis:100%">Couldn't send that. Try again, or message Adam.</div>`); }
 });
 /* ---------- Add photos (Adam 2026-12-01): originals -> photo-drop branch, request -> data/photo-queue/, tagged on Adam's Server ---------- */
-const DROP_BRANCH = "photo-drop", DROP_MAX = 95 * 1024 * 1024;   // GitHub takes files up to 100 MB
-let DROP = [], dropTimer = null;
+// Videos too (Adam 2026-12-11): filed in the same SharePoint folder, never tagged. GitHub and the sign-in service take
+// about 100 MB a request, so anything over DROP_PART goes up in pieces and Adam's Server puts it back together.
+const DROP_BRANCH = "photo-drop", DROP_MAX = 95 * 1024 * 1024, DROP_PART = 20 * 1024 * 1024, VIDEO_MAX = 2 * 1024 * 1024 * 1024;
+const SP_PHOTOS = "https://mnjcc.sharepoint.com/sites/MarketingDepartment/Shared%20Documents/007%20-%20Photos%20and%20Videos";
+let DROP = [], DROP_BIG = [], dropTimer = null;
 const isPhoto = f => /^image\//.test(f.type) || /\.(heic|heif|jpe?g|png|tiff?|webp)$/i.test(f.name);
+const isVideo = f => /\.(mp4|mov|m4v|avi|wmv|mkv|webm|mts|m2ts|3gp|mpe?g)$/i.test(f.name);   // the same list as drop.py's VIDEO_EXT
+const dropWhat = list => { const v = list.filter(x => isVideo(x.file)).length, p = list.length - v;
+  return [p ? `${p} photo${p > 1 ? "s" : ""}` : "", v ? `${v} video${v > 1 ? "s" : ""}` : ""].filter(Boolean).join(" and "); };
 const mb = n => n >= 1e9 ? (n / 1e9).toFixed(1) + " GB" : Math.max(1, Math.round(n / 1e6)) + " MB";
 // DROP = [{file, rel}]: rel is where the photo sits inside what was dropped, e.g. "Photo Booth/IMG_1.jpg".
 // Whole folders (Adam 2026-12-01): one dropped folder becomes the event folder and its subfolders are kept;
@@ -3499,13 +3507,18 @@ function dropPick(entries) {
     if (!ev.value.trim()) ev.value = top.replace(/\s*[-–,]\s*\w{3,9}\.? \d{1,2}(st|nd|rd|th)?(,? \d{4})?\s*$/i, "").trim();
     all.forEach(x => { x.rel = x.rel.slice(top.length + 1); });
   }
-  const ok = all.filter(x => isPhoto(x.file) && x.file.size <= DROP_MAX);
+  const fits = x => isVideo(x.file) ? x.file.size <= VIDEO_MAX : x.file.size <= DROP_MAX;
+  const mine = all.filter(x => isVideo(x.file) || isPhoto(x.file)), ok = mine.filter(fits);
+  if (!entries.length && !DROP.length) DROP_BIG = [];
+  mine.filter(x => !fits(x)).forEach(x => { if (!DROP_BIG.some(b => b.rel === x.rel)) DROP_BIG.push({ rel: x.rel, size: x.file.size }); });
   const seen = new Set(DROP.map(x => x.rel + x.file.size));
   ok.forEach(x => { if (!seen.has(x.rel + x.file.size)) { DROP.push(x); seen.add(x.rel + x.file.size); } });
-  const left = all.length - ok.length, subs = new Set(DROP.filter(x => x.rel.includes("/")).map(x => x.rel.slice(0, x.rel.lastIndexOf("/"))));
-  $("#dropCount").textContent = DROP.length ? `${DROP.length} photo${DROP.length > 1 ? "s" : ""} ready (${mb(DROP.reduce((s, x) => s + x.file.size, 0))})`
-    + (subs.size ? ` in ${subs.size} subfolder${subs.size > 1 ? "s" : ""}` : "")
-    + (left ? ` · ${left} left out (videos and files over 95 MB can't go in)` : "") : "";
+  const left = all.length - mine.length, subs = new Set(DROP.filter(x => x.rel.includes("/")).map(x => x.rel.slice(0, x.rel.lastIndexOf("/"))));
+  $("#dropCount").textContent = (DROP.length ? `${dropWhat(DROP)} ready (${mb(DROP.reduce((s, x) => s + x.file.size, 0))})`
+    + (subs.size ? ` in ${subs.size} subfolder${subs.size > 1 ? "s" : ""}` : "") : "")
+    + (left ? `${DROP.length ? " · " : ""}${left} left out (not a photo or video)` : "");
+  $("#dropBig").innerHTML = DROP_BIG.length ? `<div class="note wait" style="margin-top:8px"><b>${DROP_BIG.length === 1 ? "This file is" : "These files are"} too big to send from here</b> (videos over 2 GB, photos over 95 MB). Drag ${DROP_BIG.length === 1 ? "it" : "them"} into the event's folder in SharePoint yourself: <a href="${SP_PHOTOS}" target="_blank" rel="noopener">open the photo folder in SharePoint ↗</a>
+    <ul style="margin:6px 0 0;padding-left:20px">${DROP_BIG.map(b => `<li>${esc(b.rel)} (${mb(b.size)})</li>`).join("")}</ul></div>` : "";
   $("#dropClear").hidden = !DROP.length;
   dropWhere();
 }
@@ -3539,7 +3552,7 @@ $("#dropZone").addEventListener("keydown", e => { if (e.key === "Enter" || e.key
 $("#dropFiles").addEventListener("change", e => { dropPick(asEntries(e.target.files)); e.target.value = ""; });
 $("#dropDirBtn").addEventListener("click", () => $("#dropDir").click());
 $("#dropDir").addEventListener("change", e => { dropPick(asEntries(e.target.files)); e.target.value = ""; });
-$("#dropClear").addEventListener("click", () => { DROP = []; dropPick([]); });
+$("#dropClear").addEventListener("click", () => { DROP = []; DROP_BIG = []; dropPick([]); });
 ["dragenter", "dragover"].forEach(t => $("#dropZone").addEventListener(t, e => { e.preventDefault(); $("#dropZone").classList.add("over"); }));
 ["dragleave", "drop"].forEach(t => $("#dropZone").addEventListener(t, e => { e.preventDefault(); $("#dropZone").classList.remove("over"); }));
 $("#dropZone").addEventListener("drop", async e => {
@@ -3551,7 +3564,7 @@ $("#dropZone").addEventListener("drop", async e => {
   dropPick(asEntries(e.dataTransfer.files));
 });
 $("#dropForm").addEventListener("input", dropWhere);
-async function fileB64(file) {
+async function fileB64(file) {   // a File, or one piece of a big one (file.slice)
   const u = new Uint8Array(await file.arrayBuffer());
   let bin = ""; for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
   return btoa(bin);
@@ -3574,7 +3587,7 @@ document.addEventListener("change", e => {
 $("#dropForm").addEventListener("submit", async e => {
   e.preventDefault();
   const f = e.target, msg = $("#dropMsg"), folder = dropFolder();
-  if (!DROP.length) { msg.innerHTML = `<div class="note bad">Drop in some photos first.</div>`; return; }
+  if (!DROP.length) { msg.innerHTML = `<div class="note bad">Drop in some photos or videos first.</div>`; return; }
   if (!folder) { msg.innerHTML = `<div class="note bad">Pick the department, and fill in the event name and date.</div>`; return; }
   if (!BACKEND) { msg.innerHTML = OFFLINE; return; }
   const picked = DROP.slice(), files = picked.map(x => x.file), ev = f.event.value.trim();
@@ -3585,14 +3598,20 @@ $("#dropForm").addEventListener("submit", async e => {
     let name = safe(x.rel), n = 2;
     while (used.has(name.toLowerCase())) name = safe(x.rel).replace(/(\.[^./]+)?$/, ` (${n++})$1`);
     used.add(name.toLowerCase());
-    return { name, path: `drop/${job}/${name}`, bytes: x.file.size };
+    const path = `drop/${job}/${name}`, cut = Math.ceil(x.file.size / DROP_PART);   // a big file goes up in pieces
+    return { name, path, bytes: x.file.size,
+      ...(cut > 1 ? { parts: Array.from({ length: cut }, (_, k) => `${path}.part${String(k + 1).padStart(3, "0")}`) } : {}) };
   });
+  // every piece to send: [{i: which file, blob, path}]
+  const sends = list.flatMap((f, i) => f.parts ? f.parts.map((path, k) => ({ i, path, blob: files[i].slice(k * DROP_PART, (k + 1) * DROP_PART) }))
+    : [{ i, path: f.path, blob: files[i] }]);
+  const what = dropWhat(picked), allBytes = files.reduce((s, x) => s + x.size, 0) || 1;
   const req = { job, event: ev, department: f.dept.value, date: f.date.value, folder, files: list, status: "uploading", speed: tagSpeed(),
     by: ME && ME.email || "",
     requested: new Date().toISOString().replace(/\.\d+Z$/, "Z"), message: "" };
   $("#dropGo").disabled = true;
-  const show = (i, extra = "") => { msg.innerHTML = `<div class="note info">Uploading ${i} of ${files.length} photos at full size. Keep this page open until the upload finishes (the photos are going up from this device); after that you can close it.${extra}
-    <div class="prog" role="progressbar" aria-valuenow="${i}" aria-valuemax="${files.length}"><i style="width:${Math.max(3, 100 * i / files.length)}%"></i></div></div>`; };
+  const show = (i, bytes = 0) => { msg.innerHTML = `<div class="note info">Uploading ${what} at full size: ${i} of ${files.length} done${bytes ? ` (${mb(bytes)} of ${mb(allBytes)})` : ""}. Keep this page open until the upload finishes (they're going up from this device); after that you can close it.
+    <div class="prog" role="progressbar" aria-valuenow="${i}" aria-valuemax="${files.length}"><i style="width:${Math.max(3, 100 * bytes / allBytes)}%"></i></div></div>`; };
   try {
     show(0);
     await dropBranch();
@@ -3601,13 +3620,13 @@ $("#dropForm").addEventListener("submit", async e => {
     // Adam 2026-12-01: send several photos at once, then save them all in one go at the end.
     // Each photo goes up as a git "blob" (6 at a time: enough to fill a connection without GitHub throttling or the
     // tab holding hundreds of MB); then one tree + one commit put them all on the branch together.
-    const shas = new Array(files.length);
-    let next = 0, done = 0, stopped = false;   // once one photo fails, the others stop and the error stays on screen
+    const shas = new Array(sends.length), leftOf = list.map(f => (f.parts || [1]).length);
+    let next = 0, done = 0, sent = 0, stopped = false;   // once one photo fails, the others stop and the error stays on screen
     const sendOne = async i => {
       for (let tries = 0; ; tries++) {
         try {
           if (stopped) return;
-          shas[i] = await ghBlob(await fileB64(files[i]));
+          shas[i] = await ghBlob(await fileB64(sends[i].blob));
           return;
         } catch (err) {   // a busy moment at GitHub: wait and try that one photo again
           if (tries >= 5 || !/403|409|422|429|5\d\d|Failed to fetch|NetworkError/i.test(err.message)) throw err;
@@ -3615,20 +3634,22 @@ $("#dropForm").addEventListener("submit", async e => {
         }
       }
     };
-    await Promise.all(Array.from({ length: Math.min(6, files.length) }, async () => {
-      while (next < files.length && !stopped) {
+    await Promise.all(Array.from({ length: Math.min(6, sends.length) }, async () => {
+      while (next < sends.length && !stopped) {
         const i = next++;
-        try { await sendOne(i); } catch (err) { stopped = true; err.message = `${list[i].name}: ${err.message}`; throw err; }
-        if (!stopped) show(++done);
+        try { await sendOne(i); } catch (err) { stopped = true; err.message = `${list[sends[i].i].name}: ${err.message}`; throw err; }
+        sent += sends[i].blob.size;
+        if (!--leftOf[sends[i].i]) done++;
+        if (!stopped) show(done, sent);
       }
     }));
-    msg.innerHTML = `<div class="note info">All ${files.length} photos sent. Saving them…<div class="prog"><i style="width:100%"></i></div></div>`;
+    msg.innerHTML = `<div class="note info">All of them sent (${what}). Saving them…<div class="prog"><i style="width:100%"></i></div></div>`;
     for (let tries = 0; ; tries++) {   // another upload may have saved in between: then build on top of it
       try {
         const head = await gh(`/git/ref/heads/${DROP_BRANCH}`);
         const base = await gh(`/git/commits/${head.object.sha}`);
         const tree = await gh("/git/trees", { method: "POST", body: { base_tree: base.tree.sha,
-          tree: list.map((f, i) => ({ path: f.path, mode: "100644", type: "blob", sha: shas[i] })) } });
+          tree: sends.map((p, i) => ({ path: p.path, mode: "100644", type: "blob", sha: shas[i] })) } });
         const commit = await gh("/git/commits", { method: "POST", body: { message: `Add photos: ${files.length} for ${ev}`,
           tree: tree.sha, parents: [head.object.sha] } });
         await gh(`/git/refs/heads/${DROP_BRANCH}`, { method: "PATCH", body: { sha: commit.sha } });
@@ -3638,11 +3659,11 @@ $("#dropForm").addEventListener("submit", async e => {
     req.status = "queued";
     await putQueue(qp, req, `Add photos: ${files.length} for ${ev} (queued)`);
     DROP = []; f.reset(); dropPick([]);
-    msg.innerHTML = `<div class="note good">✓ All ${files.length} photos uploaded. Adam's Server checks every 10 seconds, picks them up, puts them in SharePoint and tags them. You can close this page; it says below when they're in Photo Finder.</div>`;
+    msg.innerHTML = `<div class="note good">✓ Uploaded: ${what}. Adam's Server checks every 10 seconds, picks them up, puts them in SharePoint and tags the photos${/video/.test(what) ? " (videos are only filed in SharePoint, not tagged)" : ""}. You can close this page; it says below when they're in Photo Finder.</div>`;
     notifyAsk();
     loadDropJobs();
   } catch (err) {
-    msg.innerHTML = `<div class="note bad">The upload stopped (${esc(err.message)}). Your photos are still picked: check your internet and press Add photos again. If it keeps happening, message Adam.</div>`;
+    msg.innerHTML = `<div class="note bad">The upload stopped (${esc(err.message)}). Your files are still picked: check your internet and press Add photos again. If it keeps happening, message Adam.</div>`;
     if (req.status === "uploading") { req.status = "failed"; req.message = "The upload didn't finish, so nothing was added. Send them again."; putQueue(qp, req, `Add photos: upload for ${ev} stopped`).catch(() => {}); }
   }
   $("#dropGo").disabled = false;
@@ -3750,7 +3771,7 @@ async function loadDropJobs() {
   loadUntagged(all.slice(0, 8), progs);
   $("#dropJobs").innerHTML = !jobs.length ? (hist ? `<div class="empty">Nothing has been added yet.</div>` : "") : (hist ? `<h3>History</h3>` : "") + jobs.map(j => {
     const [k, t] = j.kind === "scan" ? [(label[j.status] || ["info"])[0], j.status === "done" ? "Checked" : (label[j.status] || [0, j.status])[1]] : label[j.status] || ["info", j.status];
-    const what = j.kind === "scan" ? "Looking through SharePoint" : [fmtDay(j.date), `${j.files.length} photos`, j.kind === "existing" ? "already in SharePoint" : "", j.speed === "slow" ? "slow tag" : ""].filter(Boolean).join(" · ");
+    const what = j.kind === "scan" ? "Looking through SharePoint" : [fmtDay(j.date), j.videos ? `${j.files.length - j.videos} photos and ${j.videos} video${j.videos > 1 ? "s" : ""}` : `${j.files.length} photos`, j.kind === "existing" ? "already in SharePoint" : "", j.speed === "slow" ? "slow tag" : ""].filter(Boolean).join(" · ");
     return `<div class="card" style="padding:12px 16px;margin:8px 0"><b>${esc(j.kind === "scan" ? "SharePoint check" : j.event)}</b> · ${what}
       ${/queued|working/.test(j.status) ? photoBar(j, progs[j.job]) : `<div class="note ${k}" style="margin-top:6px"><b>${t}.</b> ${esc(j.message || "")}`}
       ${j.status === "done" ? `<div style="margin-top:6px"><button class="btn" data-findphotos="${esc(j.event)}">Find them in Photo Finder →</button></div>` : ""}</div></div>`;
