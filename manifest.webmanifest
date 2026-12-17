@@ -1,0 +1,28 @@
+{
+  "name": "AMP · MNjcc Marketing",
+  "short_name": "AMP",
+  "description": "The MNjcc marketing team's tools: posts, stories, photos and links.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f6f8f9",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Posting Package", "url": "./#/posts" },
+    { "name": "Story Maker", "url": "./#/stories" },
+    { "name": "Add photos", "url": "./#/addphotos" }
+  ],
+  "share_target": {
+    "action": "./share",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": { "files": [{ "name": "media", "accept": ["image/*", "video/*"] }] }
+  }
+}
