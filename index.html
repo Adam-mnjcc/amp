@@ -2431,6 +2431,9 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
+  { date: "2026-12-18", changes: [
+    "**Do Not Use photos are deleted from SharePoint.** For legal reasons, a photo marked Do Not Use in Photo Finder goes to SharePoint's recycle bin 24 hours after it's marked, and leaves Photo Finder. Marked one by mistake? Press Remove Do Not Use within the 24 hours and it stays. The photos already marked have been deleted.",
+  ] },
   { date: "2026-12-17", changes: [
     "**Photo Finder's pictures come straight from SharePoint.** AMP no longer keeps its own copies of photos, folder names or file names, and people's names are taken out of event names. Be signed in to Microsoft in the same browser to see the pictures; if one says \"Preview in SharePoint\", open SharePoint once, sign in and come back.",
     "**Add photos scrambles your photos before they leave your device** and they're deleted from the drop box as soon as they're in SharePoint.",

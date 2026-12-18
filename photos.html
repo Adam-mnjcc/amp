@@ -319,7 +319,7 @@ if (window.top === window) location.replace("./" + location.hash); else document
       <div class="note" id="dNote"></div>
       <div class="review hidden" id="review">
         <b>Same event, taken around the same time</b>
-        <span class="note">Tap any photo that shows the same person to mark it Do Not Use too. Tap again to undo.</span>
+        <span class="note">Tap any photo that shows the same person to mark it Do Not Use too. Marked photos are deleted from SharePoint after 24 hours. Tap again to undo.</span>
         <div class="rgrid" id="rGrid"></div>
       </div>
     </div>
@@ -755,12 +755,19 @@ function renderRating(r) {
   $("dCheck").textContent = r.cn ? "⚠ Check before posting: " + r.cn : ""; $("dCheck").classList.toggle("hidden", !r.cn);
   const dnu = isDnu(r);
   $("dDnu").classList.toggle("hidden", !dnu);
+  // Do Not Use photos are deleted from SharePoint 24 hours after the mark (Adam 2026-12-17; photos/tools/dnu_delete.py)
+  if (dnu) {
+    const left = Math.max(0, Date.parse(EDITS[r.i].t || 0) + 864e5 - Date.now()), h = Math.ceil(left / 36e5);
+    $("dDnu").textContent = "⚠ Do Not Use: not cleared for social media or public use. " + (left > 0
+      ? `It will be deleted from SharePoint in about ${h} hour${h === 1 ? "" : "s"}. Press Remove Do Not Use before then to keep it.`
+      : "It is being deleted from SharePoint (it stays in SharePoint's recycle bin for 93 days).");
+  }
   $("dDnuBtn").textContent = dnu ? "Remove Do Not Use" : "Mark Do Not Use";
   $("dDnuBtn").classList.toggle("hidden", !edit);
   $("dDnuBtn").onclick = async () => {
     const on = !isDnu(r); $("dDnuBtn").disabled = true;
     if (await saveEdits({ [r.i]: { x: on } })) {
-      toast(on ? "Marked Do Not Use for everyone" : "Do Not Use removed"); renderRating(r); refreshCard(r);
+      toast(on ? "Marked Do Not Use. It will be deleted from SharePoint in 24 hours unless the mark is removed." : "Do Not Use removed. The photo stays."); renderRating(r); refreshCard(r);
       if (on) showReview(r); else $("review").classList.add("hidden");
     }
     $("dDnuBtn").disabled = false;
