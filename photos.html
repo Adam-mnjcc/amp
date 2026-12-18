@@ -109,6 +109,10 @@ if (window.top === window) location.replace("./" + location.hash); else document
   .card.dnu .thumb img { opacity: .5; }
   .thumb.nopv img { display: none; }
   .thumb.nopv::after { content: "Preview in SharePoint"; font-size: 12px; color: var(--muted, #666); }
+  .thumb img:not([src]), .thumb img.wait { visibility: hidden; }
+  .spsign { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 0 0 14px; padding: 10px 14px;
+    border: 1px solid var(--accent); border-radius: var(--r-lg); background: var(--accent-soft); font-size: 14px; }
+  .spsign a { font-weight: 600; }
   .warnmark { color: var(--warn); }
   .empty { text-align: center; color: var(--muted); padding: 60px 16px; }
   .tips { color: var(--muted); font-size: 13px; }
@@ -284,6 +288,8 @@ if (window.top === window) location.replace("./" + location.hash); else document
   </header>
   <main>
     <div class="summary"><span id="count"></span><span class="tips" id="tips"></span></div>
+    <div class="spsign hidden" id="spSign"><span>Photo previews come from SharePoint and need you signed in there.</span>
+      <a id="spSignLink" target="_blank" rel="noopener">Sign in to SharePoint ↗</a><span class="note">Then come back here: the previews load by themselves.</span></div>
     <div class="grid" id="grid"></div>
     <button class="ghost more hidden" id="more">Show more</button>
     <div class="empty hidden" id="empty">No photos match. Try fewer words or clear a filter.</div>
@@ -667,6 +673,7 @@ function card(r) {
 // Microsoft sign-in, by the photo's SharePoint id (no folder or file names). Not signed in, or no access: no preview,
 // and "Open full photo in SharePoint" still works.
 const SP_HOST = "https://mnjcc.sharepoint.com/sites/MarketingDepartment";
+$("spSignLink").href = SP_HOST;
 function spThumb(r, big) {
   const ids = DATA.spIds || {};
   if (!r || !r.sg || !ids.site) return "";
@@ -677,10 +684,39 @@ function loadThumb(id, big) {
   const r = BYID.get(id), u = spThumb(r, big);
   return u ? Promise.resolve(u) : Promise.reject(new Error("no preview"));
 }
+// A preview that fails (SharePoint sign-in lapsed, or a slow moment) used to stay a broken picture until the teammate
+// loaded it by hand (Adam 2026-12-18). Now each one is tried again a few times by itself; when they keep failing, a
+// "Sign in to SharePoint" line shows, and every failed preview is tried again when the teammate comes back to AMP.
+const FAILED = new Set();
+let okCount = 0;
+function setThumb(img, u, tries = 0) {
+  img.classList.add("wait");
+  img.onload = () => { img.classList.remove("wait"); img.closest(".thumb")?.classList.remove("nopv"); FAILED.delete(img); okCount++; spSignShow(); };
+  img.onerror = () => {
+    if (tries < 3) { setTimeout(() => setThumb(img, u, tries + 1), [1500, 4000, 10000][tries]); return; }
+    img.classList.remove("wait"); img.removeAttribute("src");
+    img.closest(".thumb")?.classList.add("nopv"); FAILED.add(img); spSignShow();
+  };
+  img.src = tries ? u + (u.includes("?") ? "&" : "?") + "try=" + tries + "." + Date.now() : u;
+}
+function spSignShow() {
+  for (const img of [...FAILED]) if (!img.isConnected) FAILED.delete(img);
+  // Most previews failing and few loading means the browser isn't signed in to SharePoint
+  $("spSign").classList.toggle("hidden", FAILED.size < 3 || okCount > FAILED.size * 2);
+}
+function retryFailed() {
+  for (const img of [...FAILED]) {
+    FAILED.delete(img); if (!img.isConnected) continue;
+    const u = spThumb(BYID.get(img.dataset.id)); if (u) setThumb(img, u, 3);
+  }
+  spSignShow();
+}
+window.addEventListener("focus", () => { if (FAILED.size) retryFailed(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && FAILED.size) retryFailed(); });
 const thumbObserver = new IntersectionObserver(es => {
   for (const e of es) if (e.isIntersecting) {
     thumbObserver.unobserve(e.target);
-    loadThumb(e.target.dataset.id).then(u => { e.target.src = u; }).catch(() => { e.target.closest(".thumb")?.classList.add("nopv"); });
+    loadThumb(e.target.dataset.id).then(u => setThumb(e.target, u)).catch(() => { e.target.closest(".thumb")?.classList.add("nopv"); });
   }
 }, { rootMargin: "400px" });
 
