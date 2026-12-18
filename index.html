@@ -298,6 +298,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   .badge.ok { background: var(--ok-soft); color: var(--ok); }
   .badge.wait { background: var(--warn-soft); color: var(--warn); }
   .badge.off { background: var(--chip); color: var(--muted); }
+  .badge.none { background: var(--chip); color: var(--muted); }
   .badge.info { background: var(--accent-soft); color: var(--accent); }
   .badge.bad { background: var(--bad-soft); color: var(--bad); }
   /* Status page (Adam 2026-12-09): one card per automation, a coloured edge and dot for green, yellow, red */
@@ -1742,6 +1743,8 @@ $("#sList").addEventListener("click", e => {
 let cat = "", sel = null, open = new Set();
 function windowOf(s) {
   const t = today();
+  // No Available Online dates in Salesforce (2026-12-18: The Great Comedians, Cookies for JCares): we can't tell if it's open.
+  if (!s.f && !s.t) return { k: "none", text: "No sign-up dates" };
   if (s.f && t < s.f) return { k: "wait", text: "Opens " + fmtDate(s.f) };
   if (s.t && t > s.t) return { k: "off", text: "Closed " + fmtDate(s.t) };
   return { k: "ok", text: "Open now" };
@@ -1853,7 +1856,7 @@ function render() {
     || `<div class="empty">Nothing matches. Try one or two words from the name, or the program may be newer than the report.</div>`;
 }
 // The sessions people can still sign up for or will soon: a Course link only adds something when there are two or more.
-const streams = c => c.s.filter(s => windowOf(s).k !== "off");
+const streams = c => c.s.filter(s => !["off", "none"].includes(windowOf(s).k));
 function resolve(k) {
   if (k[0] === "p") { const p = LINKS.programs[+k.slice(1)]; return { k, level: "Program", name: p.n, q: p.q, ctx: p.cat }; }
   const [ci, si, oi] = k.split("|"), c = LINKS.courses[+ci], p = LINKS.programs[c.p];
@@ -1885,7 +1888,8 @@ function renderPanel() {
     ${sel.opens ? `<div class="meta">${sel.opens.length ? `Opens ${sel.opens.length} session${sel.opens.length === 1 ? "" : "s"}:<ul class="opens">${sel.opens.map(s => `<li>${esc(s.n)}</li>`).join("")}</ul>` : "No session of this course is open or coming up."}</div>` : ""}
     <div class="url"><input readonly value="${esc(url)}" aria-label="Registration link">${copyBtn(url)}
       <a class="btn small quiet" href="${esc(url)}" target="_blank" rel="noopener">Open ↗</a></div>
-    ${allWait ? `<div class="note wait">${waits[0].k === "wait" ? `Registration o${waits[0].text.slice(1)}. Until then this link lands on the portal's general browse page.` : `${waits[0].text}. This link no longer opens the session.`}</div>` : ""}
+    ${allWait && waits[0].k === "none" ? `<div class="note wait">Salesforce has no sign-up dates for this session, so it may be over or not open yet. Press Open ↗ to check the link works before you use it.</div>` : ""}
+    ${allWait && waits[0].k !== "none" ? `<div class="note wait">${waits[0].k === "wait" ? `Registration o${waits[0].text.slice(1)}. Until then this link lands on the portal's general browse page.` : `${waits[0].text}. This link no longer opens the session.`}</div>` : ""}
     <div id="deepShort"></div>
     <details class="sfref"><summary>Salesforce record (for reference)</summary>
       <p class="meta">Opens this ${sel.level.toLowerCase()} in Salesforce, for checking details. Staff sign-in only: never use it in marketing.</p>
@@ -2432,7 +2436,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-18", changes: [
-    "**Deep Link Finder now has all three Winter Lishma courses** (Jewish Wisdom, Jewish Chant Intensive, Second Temple Period), plus Kesher's new Hebrew programs, Cookies for JCares and Basketball 5-7, which Salesforce's report had left out.",
+    "**Deep Link Finder now has all three Winter Lishma courses** (Jewish Wisdom, Jewish Chant Intensive, Second Temple Period), plus Kesher's new Hebrew programs, Cookies for JCares and Basketball 5-7, which Salesforce's report had left out. A session with no sign-up dates in Salesforce now says so instead of \"Open now\": check its link before using it.",
     "**Do Not Use photos are deleted from SharePoint.** For legal reasons, a photo marked Do Not Use in Photo Finder goes to SharePoint's recycle bin 24 hours after it's marked, and leaves Photo Finder. Marked one by mistake? Press Remove Do Not Use within the 24 hours and it stays. The photos already marked have been deleted.",
   ] },
   { date: "2026-12-17", changes: [
