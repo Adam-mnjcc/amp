@@ -360,6 +360,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   .wider { border-top: 1px solid var(--line); padding: 8px 14px; font-size: 14px; color: var(--muted); background: var(--bg);
     border-radius: 0 0 var(--r) var(--r); display: flex; flex-wrap: wrap; gap: 2px 14px; }
   .wider span { white-space: nowrap; }
+  .wider .copyall { margin-left: auto; }
   .guide { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin: 0 0 10px; padding: 9px 12px; border-radius: var(--r);
     background: var(--accent-soft); font-size: 14px; }
   .guide b { font-weight: 500; }
@@ -1823,6 +1824,22 @@ function search() {
   res.loose = true;
   return res;
 }
+/* Whole-program card (Adam 2026-12-18, "one link that shows all the variations" for Kesher): when every word typed is in a
+   program's name and two or more of its courses are showing, a card on top offers that program's link as the main button.
+   Kesher's programs are each their own course, so only the Program link opens them all. */
+function programCards(res) {
+  const words = tokens($("#q").value).filter(w => !SMALL.has(w));
+  if (!words.length || res.loose) return "";
+  const shown = {};
+  res.forEach(({ c }) => { shown[c.p] = (shown[c.p] || 0) + 1; });
+  return Object.keys(shown).filter(pi => {
+    const name = tokens(LINKS.programs[pi].n);
+    return shown[pi] >= 2 && words.every(w => name.some(t => t.startsWith(w)));
+  }).map(pi => {
+    const p = LINKS.programs[pi];
+    return `<div class="card course"><div class="row"><div class="t"><b>${esc(p.n)}: every program in one link</b><span>${esc(p.cat)} · Program</span><span class="hint">The Program link opens one page listing every ${esc(p.n)} course people can sign up for now, so they pick theirs. Use it when your piece covers all of them; for just one, use its own link below.</span></div>${pickBtn("p" + pi, "Program link", "btn small primary")}</div></div>`;
+  }).join("");
+}
 const key = (c, si, oi) => [c.i, si ?? "", oi ?? ""].join("|");
 // The looks say how often each link is the right one (Adam 2026-12-10, docs/site-design.md): solid = the one to use
 // (Course when the course has two or more sessions still open or coming up, otherwise Session), small outlined = the
@@ -1831,7 +1848,7 @@ const pickBtn = (k, label, kind = "btn small") => `<button class="${kind}${sel &
 function render() {
   const res = search(), max = 40;
   $("#meta").textContent = (res.loose ? `Nothing has every word you typed, so here ${res.length === 1 ? "is the closest match" : `are the ${res.length} closest matches`}` : `${res.length} of ${LINKS.courses.length} courses`) + ` · from the Salesforce report of ${fmtDate(LINKS.report_date)}`;
-  $("#results").innerHTML = res.slice(0, max).map(({ c, hit }) => {
+  $("#results").innerHTML = programCards(res) + res.slice(0, max).map(({ c, hit }) => {
     const p = LINKS.programs[c.p];
     const multi = streams(c).length > 1;
     const sessions = c.s.map((s, si) => {
@@ -1851,9 +1868,18 @@ function render() {
       : `<div class="row"><div class="t"><b>${esc(c.n)}</b><span>${esc(p.cat)} · ${esc(p.n)}</span></div></div>`;
     return `<div class="card course">${head}${sessions}
       <div class="wider"><span>Need something wider?</span>${multi ? "" : `<span>${pickBtn(key(c), "Course link", "more")} every session of this course</span>`}
-        <span>${pickBtn("p" + c.p, "Program link", "more")} the whole program page</span></div></div>`;
+        <span>${pickBtn("p" + c.p, "Program link", "more")} the whole program page</span>
+        <span class="copyall">${copyBtn(allLinks(c), "Copy all links")}</span></div></div>`;
   }).join("") + (res.length > max ? `<div class="meta">Showing the first ${max}. Type more to narrow it down.</div>` : "")
     || `<div class="empty">Nothing matches. Try one or two words from the name, or the program may be newer than the report.</div>`;
+}
+/* "Copy all links" (Adam 2026-12-18): every link worth using for one course, named, ready to paste: the Course link, each
+   session still open or coming up, and the Program link. No Class links (never in promotion) and no closed sessions. */
+function allLinks(c) {
+  const p = LINKS.programs[c.p], open = c.s.filter(s => windowOf(s).k !== "off");
+  return [c.n, `All sessions (Course link): ${LINKS.portal + c.q}`,
+    ...open.map(s => `${s.n}: ${LINKS.portal + s.q}`),
+    `Whole ${p.n} program (Program link): ${LINKS.portal + p.q}`].join("\n");
 }
 // The sessions people can still sign up for or will soon: a Course link only adds something when there are two or more.
 const streams = c => c.s.filter(s => !["off", "none"].includes(windowOf(s).k));
@@ -2436,6 +2462,8 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-18", changes: [
+    "**Deep Link Finder: one link for a whole program.** Search a program's name (Kesher, say) and a card on top gives its Program link, which opens every course in it on one page.",
+    "**Deep Link Finder has a Copy all links button** on every card: the Course link, each session still open or coming up and the Program link, each with its name, ready to paste.",
     "**Deep Link Finder now has all three Winter Lishma courses** (Jewish Wisdom, Jewish Chant Intensive, Second Temple Period), plus Kesher's new Hebrew programs, Cookies for JCares and Basketball 5-7, which Salesforce's report had left out. A session with no sign-up dates in Salesforce now says so instead of \"Open now\": check its link before using it.",
     "**Do Not Use photos are deleted from SharePoint.** For legal reasons, a photo marked Do Not Use in Photo Finder goes to SharePoint's recycle bin 24 hours after it's marked, and leaves Photo Finder. Marked one by mistake? Press Remove Do Not Use within the 24 hours and it stays. The photos already marked have been deleted.",
   ] },
