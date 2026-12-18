@@ -1,5 +1,5 @@
 // AMP's service worker (docs/phone-app.md). It does three small things and nothing else:
-//   1. shows notifications: the page's own "it's done" ones, and the ones Adam's Server sends when AMP is closed
+//   1. shows notifications: the page's own "it's done" ones, and the ones the Marketing Server sends when AMP is closed
 //      (push, through the sign-in service: tools/amp_push.py, /push/* in auth/worker.js);
 //   2. opens AMP at the right page when a notification is tapped;
 //   3. on Android, takes photos and videos shared from the phone's gallery (Share → AMP) and hands them to Add photos.

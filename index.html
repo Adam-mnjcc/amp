@@ -827,7 +827,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
         <label class="fl">Shape<select name="orientation"><option value="horizontal">Horizontal (1920×1080): lobby 1–3 + fitness programs</option><option value="vertical">Vertical (1080×1920): vertical lobby + fitness</option></select></label>
         <button class="btn primary">Put it on the screens</button>
       </form>
-      <p class="meta" style="margin:8px 0 0">A graphic shows for 12 seconds and comes down after the event start date. Videos (MP4 or MOV, up to 50 MB) play their own length: one about 12 seconds long takes turns like a graphic, so it's never on two lobby screens at once; a longer one plays on all three lobby screens together, in the same spot. It runs on Adam's Server within a couple of minutes.</p>
+      <p class="meta" style="margin:8px 0 0">A graphic shows for 12 seconds and comes down after the event start date. Videos (MP4 or MOV, up to 50 MB) play their own length: one about 12 seconds long takes turns like a graphic, so it's never on two lobby screens at once; a longer one plays on all three lobby screens together, in the same spot. It runs on the Marketing Server within a couple of minutes.</p>
     </div>
     <div id="yodeckDoc" data-only="main"></div>
   </section>
@@ -850,8 +850,8 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
     <div class="netswitch viewsw" data-view="addphotos" role="group" aria-label="What to show" style="margin:0 0 14px"><button type="button" class="on" data-v="main">Add photos</button><button type="button" data-v="history">History</button></div>
     <div class="card pad" data-only="main" style="margin-bottom:14px">
       <ol style="margin:0;padding-left:20px;line-height:1.6">
-        <li><b>Upload here (usual way).</b> Use the form below. Claude tags them and they're in Photo Finder in a few minutes. If SharePoint has signed Adam's Server out, they're still tagged straight away and go into SharePoint by themselves when Adam signs in (he gets an email).</li>
-        <li><b>Or drag them into SharePoint yourself.</b> <a href="https://mnjcc.sharepoint.com/sites/MarketingDepartment/Shared%20Documents/007%20-%20Photos%20and%20Videos" target="_blank" rel="noopener">Open the photo folder in SharePoint ↗</a>, go to year › department, make a folder named "Event - Mon D" and drag the photos in. Then press “Look for photos that aren't in Photo Finder yet” further down so Claude tags them (this part waits if Adam's Server is signed out of SharePoint).</li>
+        <li><b>Upload here (usual way).</b> Use the form below. Claude tags them and they're in Photo Finder in a few minutes. If SharePoint has signed the Marketing Server out, they're still tagged straight away and go into SharePoint by themselves when Adam signs in (he gets an email).</li>
+        <li><b>Or drag them into SharePoint yourself.</b> <a href="https://mnjcc.sharepoint.com/sites/MarketingDepartment/Shared%20Documents/007%20-%20Photos%20and%20Videos" target="_blank" rel="noopener">Open the photo folder in SharePoint ↗</a>, go to year › department, make a folder named "Event - Mon D" and drag the photos in. Then press “Look for photos that aren't in Photo Finder yet” further down so Claude tags them (this part waits if the Marketing Server is signed out of SharePoint).</li>
       </ol>
     </div>
     <div id="spNote"></div>
@@ -877,7 +877,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
       </div>
       <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" class="slowtag">
         <span><b>Slow tag</b> <span class="meta">one helper at a time instead of 12: uses Claude more slowly, takes longer</span></span></label>
-      <p class="meta" id="dropWhere" style="margin:8px 0 0">They go in SharePoint under 07 - Photos and Videos › year › department › event. Tagging runs on Adam's Server, which checks for new uploads every 10 seconds. Stay on this page only while the photos upload; after that you can close it and follow it from any device.</p>
+      <p class="meta" id="dropWhere" style="margin:8px 0 0">They go in SharePoint under 07 - Photos and Videos › year › department › event. Tagging runs on the Marketing Server, which checks for new uploads every 10 seconds. Stay on this page only while the photos upload; after that you can close it and follow it from any device.</p>
       <div id="dropMsg"></div>
     </form>
     <div class="card pad" data-only="main">
@@ -956,14 +956,14 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
 
   <section id="tab-results" class="hidden">
     <div class="pagehead"><div class="eyebrow">How posts did</div><h2>What went out and how many people saw it</h2>
-      <p>Every post and story that went out in the last two weeks, straight from Sprout. Each one shows its views, likes, comments, shares and CTR at a glance; press “See more” for the rest. Adam's Server checks Sprout every 30 minutes, and the numbers are refreshed each morning.</p></div>
+      <p>Every post and story that went out in the last two weeks, straight from Sprout. Each one shows its views, likes, comments, shares and CTR at a glance; press “See more” for the rest. The Marketing Server checks Sprout every 30 minutes, and the numbers are refreshed each morning.</p></div>
     <p class="meta" id="resMeta" aria-live="polite" style="margin:0 0 12px"></p>
     <div id="resDoc" style="max-width:1000px"></div>
   </section>
 
   <section id="tab-analytics" class="hidden">
     <div class="pagehead"><div class="eyebrow">Analytics <span class="beta">Beta</span></div><h2>How our marketing is doing</h2>
-      <p>Every number AMP can reach, in one place: social, the website, short links and QR codes, and Meta ads. Adam's Server refreshes them every 30 minutes and this page re-reads them by itself.</p></div>
+      <p>Every number AMP can reach, in one place: social, the website, short links and QR codes, and Meta ads. The Marketing Server refreshes them every 30 minutes and this page re-reads them by itself.</p></div>
     <p class="meta" id="anMeta" aria-live="polite" style="margin:0 0 12px"></p>
     <div id="anDoc" style="max-width:1100px"></div>
   </section>
@@ -1210,7 +1210,7 @@ async function ghBlob(b64) {
   return (await r.json()).sha;
 }
 // Add photos' private drop box (Adam 2026-12-17): each file, or piece of a big one, is encrypted here with the data key
-// before it leaves the device, and waits in the sign-in service's R2 bucket until Adam's Server files it (minutes).
+// before it leaves the device, and waits in the sign-in service's R2 bucket until the Marketing Server files it (minutes).
 async function dropPut(key, blob) {
   const m = await loadSiteMeta(), iv = crypto.getRandomValues(new Uint8Array(12));
   const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, KEY, await blob.arrayBuffer()));
@@ -2063,7 +2063,7 @@ document.addEventListener("click", async e => {
 
 /* ---------- Pages keep themselves up to date (Adam 2026-12-14: "everytime I run something like prep stories it requires me
    to manually refresh the page"). Every 20 seconds while AMP is on screen (the website and the installed app alike), the page
-   asks GitHub for the newest change. When a change touches what the open page shows (Claude in chat, Adam's Server, another
+   asks GitHub for the newest change. When a change touches what the open page shows (Claude in chat, the Marketing Server, another
    teammate), that page refreshes itself; other pages reload when they're next opened. Not while someone is typing:
    refreshOpenPage() then offers "Show the changes" instead. ---------- */
 const PAGE_PATHS = { posts: ["posts/packages/"], stories: ["stories/daily/", "stories/docs/not-needed.md"], yodeck: ["data/yodeck"],
@@ -2160,7 +2160,7 @@ const usedToday = () => +(store.get(usedKey()) || 0);
 const LIMIT_TEXT = `You've reached today's limit of ${DAILY_LIMIT} requests to Claude on this device. It resets tomorrow. If you need more today, message Adam.`;
 
 // There is no live signal from Claude while it works, so the bar is an estimate from the usual time for each job.
-const STAGES = [[0, "Starting on Adam's Server"], [12, "Reading Asana and today's files"], [40, "Doing the work"], [80, "Checking and saving"]];
+const STAGES = [[0, "Starting on the Marketing Server"], [12, "Reading Asana and today's files"], [40, "Doing the work"], [80, "Checking and saving"]];
 function jobProgress() {
   const secs = (Date.now() - pending.start) / 1000, usual = JOBS[pending.job].usual;
   const pct = Math.min(96, 100 * (1 - Math.exp(-2.3 * secs / usual)));
@@ -2185,7 +2185,7 @@ function renderJobs() {
         You can close AMP or switch devices: it shows under “⏳ running” at the top on every device, and you get a notification when it’s done.
         <div class="prog" role="progressbar" aria-label="Estimated progress"><i data-jobbar style="width:${g.pct}%"></i></div>
         <div class="progline"><span data-jobstage>${g.stage}</span><span data-jobleft>${g.left}</span></div>
-        ${pending.late ? `<div class="meta" style="margin-top:6px"><b>Adam's Server hasn't picked this up yet</b>, so it may be off, asleep or offline. It starts by itself as soon as the computer checks again; you don't need to press anything. If it's still waiting in 10 minutes, message Adam.</div>` : ""}
+        ${pending.late ? `<div class="meta" style="margin-top:6px"><b>the Marketing Server hasn't picked this up yet</b>, so it may be off, asleep or offline. It starts by itself as soon as the computer checks again; you don't need to press anything. If it's still waiting in 10 minutes, message Adam.</div>` : ""}
         <button class="btn small danger" data-canceljob style="margin-top:8px">Cancel</button>
         <span class="meta"> Started by mistake? This stops it.</span></div>`
       : res ? `<div class="note ${res.ok ? "good" : "bad"}"><span style="white-space:pre-line">${esc(res.text)}</span>${res.ok && res.next ? `<div style="margin-top:8px">${res.next}</div>` : ""}</div>` : "";
@@ -2196,7 +2196,7 @@ function renderJobs() {
   if (pb) pb.textContent = DAYS.posts.hasToday ? "Check again for newly approved posts" : "Prepare today's package";
 }
 // Cancel (Adam 2026-12-11: "a way in story maker to cancel runs started by mistake"). Marks the request cancelled;
-// Adam's Server never starts it, or stops Claude within about 15 seconds if it already has (tools/amp_jobs.py).
+// The Marketing Server never starts it, or stops Claude within about 15 seconds if it already has (tools/amp_jobs.py).
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-canceljob]"); if (!b || !pending) return;
   if (!confirm("Cancel this? If Claude has already started, it stops where it is, and anything it saved before then stays.")) return;
@@ -2242,7 +2242,7 @@ async function watchJob() {
       if (asChat || (j.date === pending.date && Date.parse(j.finished) > pending.start - 60000)) {
         finishJob(!!j.ok, j.summary || (j.ok ? "Done." : "That didn't work. Message Adam.")); break; }
     } catch (e) { /* not written yet */ }
-    if (pending.queue) {   // still waiting for Adam's Server after a minute? Say so plainly.
+    if (pending.queue) {   // still waiting for the Marketing Server after a minute? Say so plainly.
       const q = await readJSON(`data/job-queue/${pending.queue}.json`).catch(() => null);
       const late = !!q && q.status === "queued" && Date.now() - pending.start > 60000;
       if (late !== !!pending.late) { pending.late = late; renderJobs(); }
@@ -2261,8 +2261,8 @@ async function ask(job, extra = {}) {
   pending = { job, date: today(), start: Date.now(), id: extra.id || "" };
   session.set("amp.job", JSON.stringify(pending));
   renderJobs();
-  // Adam 2026-12-03: these jobs run on Adam's Server now, not in the cloud. The request is a small file in
-  // data/job-queue/; Adam's Server sees it within about 10 seconds and starts Claude there (tools/amp_jobs.py).
+  // Adam 2026-12-03: these jobs run on the Marketing Server now, not in the cloud. The request is a small file in
+  // data/job-queue/; the Marketing Server sees it within about 10 seconds and starts Claude there (tools/amp_jobs.py).
   const realJob = j.via || job, rnd = Array.from(crypto.getRandomValues(new Uint8Array(6)), x => (x % 36).toString(36)).join("");
   const qid = realJob === "chat" ? "chat-" + extra.id : realJob + "-" + rnd;
   pending.queue = qid; session.set("amp.job", JSON.stringify(pending));
@@ -2465,6 +2465,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-18", changes: [
+    "**\"Adam's Server\" is now called the Marketing Server** everywhere in AMP. It's the same always-on computer that does AMP's work (since this week, a secure cloud server).",
     "**A post moves to Posted / scheduled by itself** as soon as Schedule post finishes, without reloading the page.",
     "**Fridays: posts can go out right up to sunset** (was an hour before, and never after 5 pm in winter). When time runs short on a Friday, Schedule post puts posts 30 minutes apart instead of an hour. Nothing ever goes out after sunset.",
     "**Photo Finder's pictures load by themselves again.** A preview that doesn't load first time is tried again on its own. If SharePoint has signed you out, a line on top says so: press Sign in to SharePoint, then come back and the pictures fill in.",
@@ -2490,14 +2491,14 @@ const PATCH_NOTES = [
   ] },
   { date: "2026-12-15", changes: [
     "**Temperature sticker: Save to my photos works on phones again.** On Android it saves straight to the phone (Gallery, Downloads); on an iPhone it opens the share sheet, where Save Image is.",
-    "**Status page watches Instagram and Facebook.** If they sign Adam's Server out, a card says so, so big posts that go out directly don't quietly fail.",
+    "**Status page watches Instagram and Facebook.** If they sign the Marketing Server out, a card says so, so big posts that go out directly don't quietly fail.",
     "**Posting Package has three sections.** Ready to schedule, Posted / scheduled, then Not ready. A post moves to Posted / scheduled as soon as it's scheduled in Sprout, posted directly or marked as posted.",
     "**AMP notices when something is checked off in Asana.** If a post or story is checked off in Asana directly, AMP sees it within about 5 minutes. Story Maker and Posting Package show who checked it off and when. When every story for a day is checked off, the day counts as posted, and recurring stories move to their next day by themselves. Reopen a task in Asana and AMP undoes it.",
   ] },
   { date: "2026-12-14", changes: [
     "**A clearer Events list.** One “What needs you” box at the top lists exactly what to do (drafts to publish, links to fix), and each name jumps to its event. Busy days and links waiting on Traction Rec are under “Good to know”. Events still waiting for approval in Asana are at the bottom, with nothing to do. A draft without its own registration link says “Not ready” and has no Publish button until the link is in. The page also updates by itself, in the browser and the installed app.",
     "**One notification per phone.** On a phone, notifications now go only to the AMP app on your home screen, not to the browser too, so you don't get each one twice.",
-    "**Pages update by themselves.** When Claude, Adam's Server or a teammate changes what you're looking at (stories ready to post, a new package, the Yodeck list), the page shows it within about 20 seconds. No refresh needed, in the browser or the installed app. If you're typing, it asks first. It only checks while AMP is on screen, so it doesn't use battery in the background.",
+    "**Pages update by themselves.** When Claude, the Marketing Server or a teammate changes what you're looking at (stories ready to post, a new package, the Yodeck list), the page shows it within about 20 seconds. No refresh needed, in the browser or the installed app. If you're typing, it asks first. It only checks while AMP is on screen, so it doesn't use battery in the background.",
     "**Paste Lauren's feedback straight into Story Maker.** Under the message for Lauren there's a box for her reply. Paste it and press Send: Claude saves her wording as approved, updates the stories and learns her style for next time.",
     "**A new app icon.** AMP's icon now says AMP, so it isn't mixed up with ARC on your phone. If you installed AMP, the new icon shows after your phone updates it (removing and adding it again makes it show straight away).",
     "**The morning Yodeck check now puts up what it finds.** Approved graphics that aren't on the screens go up by themselves, each until its event. No one needs to press Put it up.",
@@ -2506,19 +2507,19 @@ const PATCH_NOTES = [
     "**What went out is simpler.** On Posting Package and Story Maker it shows whether each post went out, without the numbers. How posts did is off the Social menu for now.",
     "**AMP is now a phone app.** Put it on your home screen and it opens full screen from its own icon: on an iPhone, Share → Add to Home Screen in Safari; on Android, “Install AMP” on the Home page. You sign in once more inside the app (tick “Trust this device”).",
     "**Notifications when your work is done, even with AMP closed.** Turn them on from Home inside the app, or under 👤. You hear about what you started: a post scheduled, stories ready, photos tagged. On Android you can also share photos from your gallery straight into Add photos.",
-    "**Cancel a run started by mistake.** While Claude is working on Story Maker, the Posting Package or Ask Claude, a Cancel button stops it. If Adam's Server hasn't started it yet, it never runs; if it has, it stops within about 15 seconds. Anything already saved stays.",
+    "**Cancel a run started by mistake.** While Claude is working on Story Maker, the Posting Package or Ask Claude, a Cancel button stops it. If the Marketing Server hasn't started it yet, it never runs; if it has, it stops within about 15 seconds. Anything already saved stays.",
     "**What went out sees posts made outside Sprout.** A post put up in the Instagram app, or by AMP directly, now shows “Went out” as soon as the package records it, instead of “Not out yet” until Sprout catches up.",
     "**Temperature sticker matches Fill a Bag.** It now uses the Fill a Bag graphic's teal, navy and white and the brand font, Rubik, instead of other blues and the phone's own font. The moon on milder nights is a clean crescent, and the icon and words now sit dead centre whatever the temperature.",
     "**New page: Analytics.** Social, the website, short links and QR codes, and Meta ads in one place, refreshed every 30 minutes. Pick the dates once at the top; every headline number says how it compares with the days before, and “What stands out” says in plain words what the numbers mean. Build your own graph, see what kinds of posts do well, and press a button to ask Claude what to do about it.",
     "**How posts did: numbers at a glance.** Each post is a card with views, likes, comments, shares, CTR, saves and engagement; “See more” opens reach, link clicks and how it compares with a usual post.",
     "**Dropping an event's folder in again only sends what's new.** Photos (and videos) a finished upload of the same event already sent are skipped, so adding the videos afterwards takes a minute, not the whole upload again.",
     "**Add photos takes videos too.** Drop videos in with the photos (or a whole folder) and they go into the same SharePoint event folder, untouched, up to 2 GB each. Videos aren't tagged or shown in Photo Finder. **Until today videos were left out**, so videos from earlier uploads are not in SharePoint: keep the originals.",
-    "**Add photos works even when SharePoint has signed Adam's Server out.** Your photos are tagged and in Photo Finder in a few minutes as usual, and go into SharePoint by themselves when Adam signs in (he gets an email). Until then, Photo Finder's button downloads the full-size photo instead.",
+    "**Add photos works even when SharePoint has signed the Marketing Server out.** Your photos are tagged and in Photo Finder in a few minutes as usual, and go into SharePoint by themselves when Adam signs in (he gets an email). Until then, Photo Finder's button downloads the full-size photo instead.",
     "**Big photos upload.** Photos over about 22 MB could stop an upload part-way (5 of 171 in the British Invasion set). They now go up like the rest, and if an upload ever does stop, the page says which photo and why instead of looking stuck.",
     "**Empty files aren't listed as untagged.** The 34 “untagged” archive photos were empty files in SharePoint (the photos never finished uploading there), so there was nothing to tag. The check now leaves empty files out and says how many.",
-    "**“Tag these” waits instead of failing.** Tagging photos that are already in SharePoint needs Adam's Server to be signed in to SharePoint. When it isn't, the request now says it's waiting and starts by itself once Adam signs in.",
+    "**“Tag these” waits instead of failing.** Tagging photos that are already in SharePoint needs the Marketing Server to be signed in to SharePoint. When it isn't, the request now says it's waiting and starts by itself once Adam signs in.",
     "**Two ways to add photos.** Add photos now explains both: upload on the page, or drag them into the SharePoint photo folder (linked there) and press “Look for photos that aren't in Photo Finder yet”.",
-    "**The 9 am Yodeck check runs on time.** Adam's Server starts it now; GitHub's timer ran it late most days and skipped today.",
+    "**The 9 am Yodeck check runs on time.** the Marketing Server starts it now; GitHub's timer ran it late most days and skipped today.",
     "**Yodeck clears out expired graphics first.** Every time a graphic goes up, anything that has expired comes off all six screens first, and the message says what was taken off.",
     "**Morning checks are spread out.** New events are checked at 8:30 am and missing Yodecks at 9:05 am, so they don't run at the same time.",
     "**Status page: SharePoint signing out is no longer an issue.** Microsoft asks Adam to sign in again about twice a day; since uploads keep working, the card stays green.",
@@ -2529,9 +2530,9 @@ const PATCH_NOTES = [
     "**Mark today's posts as posted only checks off posts that went out.** A post that isn't ready, or hasn't been scheduled or posted yet, stays open in Asana, and the reply says which ones.",
     "**The sign-off box takes a full name.** Type “Adam” or “Adam Shapiro”: both work, and the accountability log counts them as the same person. Press Enter to say OK.",
     "**New page: How posts did** (under Social). Every post and story from the last two weeks, straight from Sprout, with its views, likes, comments, shares and saves, and the average views for a post and a story.",
-    "**Posting Package and Story Maker show what went out.** A card at the top lists each of the day's posts and stories with “✓ Went out” and the time, or “Not out yet”. Adam's Server checks Sprout every 30 minutes, using Sprout's official connection, so nobody needs to be signed in.",
+    "**Posting Package and Story Maker show what went out.** A card at the top lists each of the day's posts and stories with “✓ Went out” and the time, or “Not out yet”. The Marketing Server checks Sprout every 30 minutes, using Sprout's official connection, so nobody needs to be signed in.",
     "**Deep Link Finder says which link to use and what each one is.** Course link is for a program with more than one session to choose from (in person and virtual, several ages or levels) and is the teal button on those cards. Session link is for one event or a series with one kind of sign-up. Class links (one lecture or date) are for information only, never for promotion.",
-    "**Add photos stays signed in to SharePoint.** It used to say SharePoint had signed Adam's Server out about 2 hours after every sign-in. Adam's Server now renews it by itself, so the warning should only come back when Microsoft really asks Adam to sign in again.",
+    "**Add photos stays signed in to SharePoint.** It used to say SharePoint had signed the Marketing Server out about 2 hours after every sign-in. The Marketing Server now renews it by itself, so the warning should only come back when Microsoft really asks Adam to sign in again.",
     "**Story Maker: a temperature sticker.** Instagram's own temperature sticker isn't showing for us, so Story Maker now makes one for the Fill a Bag story (it only appears on days Fill a Bag is in the set): a blue badge with Toronto's low tonight and what it feels like, from the forecast. Press **Copy sticker** on your phone and paste it into the story (or **Save to my photos**). It's a picture, so make it on the day you post.",
   ] },
   { date: "2026-12-09", changes: [
@@ -2545,17 +2546,17 @@ const PATCH_NOTES = [
     "**Links to other sites are no longer mixed in with buttons.** Open Sprout, Instagram, Yodeck, Ads Manager and mnjcc.org now sit on a **Shortcuts** line under each page's description, underlined, so every box you see is a button that does something here.",
     "**Main buttons take their section's colour**: purple on Social pages, green on Photos, blue on Website, orange on TV screens.",
     "**Every page has its own web address**, so the browser's Back button works and you can bookmark or share a page (for example …/amp/#/stories).",
-    "**New: Status page.** Every automation AMP runs with a green, yellow or red light, checked live: Adam's Server, Schedule post, Yodeck, the Events list, announcements, Add photos, Canva, Asana and the sign-in emails. Anything red also shows on the Home page.",
+    "**New: Status page.** Every automation AMP runs with a green, yellow or red light, checked live: The Marketing Server, Schedule post, Yodeck, the Events list, announcements, Add photos, Canva, Asana and the sign-in emails. Anything red also shows on the Home page.",
     "**Events list: changes go live by themselves.** New approved events and any tick or 1st/2nd/3rd change go on mnjcc.org straight away, no Publish needed. The 1st/2nd/3rd order now works on the calendar.",
     "**New: Events list.** A page with every event on the mnjcc.org calendar and the pages each one shows on. Every weekday at 9 am AMP puts new events whose social copy and graphic are approved in Asana straight onto the website calendar. Tick the pages each event shows on, and pick 1st, 2nd or 3rd when two events fall on the same day. \"Check for new events\" and \"Refresh list\" do it now.",
-    "**Yodeck graphics from Canva no longer get stuck on sharing.** When Canva refuses a designer's link, AMP now opens the link itself and tries again, so nobody has to open it first. If Canva ever signs Adam's Server out, a note on the Yodeck page says so.",
+    "**Yodeck graphics from Canva no longer get stuck on sharing.** When Canva refuses a designer's link, AMP now opens the link itself and tries again, so nobody has to open it first. If Canva ever signs the Marketing Server out, a note on the Yodeck page says so.",
     "**Yodeck lists update by themselves.** After a graphic goes up, the list of what's on the screens refreshes and the graphic leaves \"Approved but not on the screens\" without anyone pressing Refresh. The page also warns if the three lobby screens ever stop playing loops of the same length.",
     "**Missing Yodecks: approved in a comment counts.** If the Yodeck is approved in a comment on its Graphics Request but the other graphics aren't done yet, \"Look for missing Yodecks\" now finds it too. Its note says who approved it.",
   ] },
   { date: "2026-12-08", changes: [
     "**Add photos says when it's paused.** If SharePoint has signed AMP out, a note on Add photos says so before you start. Photo Finder still works.",
     "**Forgot your password?** On the sign-in page, press **Forgot your password?**, type your work email, enter the code AMP emails you and choose a new password. You no longer need to ask Adam.",
-    "**Schedule post waits for Sprout instead of failing.** If Sprout has signed Adam's Server out, a banner says so on Posting Package. You can still press Schedule post: the post waits and is scheduled by itself today, as soon as Adam signs in again. No need to press it twice.",
+    "**Schedule post waits for Sprout instead of failing.** If Sprout has signed the Marketing Server out, a banner says so on Posting Package. You can still press Schedule post: the post waits and is scheduled by itself today, as soon as Adam signs in again. No need to press it twice.",
     "**Stories with no link have no button text.** The button text goes on the link sticker, so a story with nothing to link to (a drop-in, an info story) now has just its copy, in the message for Lauren and when it's posted.",
     "**Changes show up by themselves.** When Claude finishes (Ask Claude, a story draft or review, any button), the page you're on updates in place: no need to refresh. If you're in the middle of typing, it waits and offers **Show the changes** instead.",
     "**Story Maker: edit the message for Lauren.** Press **Edit** next to Copy all to change any story's words or button text, then **Save my edits**. To have Claude check them first, press **Save and ask Claude to review**: it fixes clear mistakes, shows what it changed and suggests the rest.",
@@ -2581,7 +2582,7 @@ const PATCH_NOTES = [
   ] },
   { date: "2026-12-03", changes: [
     "**Posting Package: mark a post Ready or Not ready yourself, and leave feedback.** Under each post, say why and press the button: the post moves straight away, can't be scheduled while it's not ready, and Claude keeps your call. Feedback is a note Claude acts on when it checks the package again.",
-    "**AMP's work moved to Adam's Server.** Everything that used to run on Adam's computer (Claude's work, Schedule post, Yodeck, photo tagging) now runs on a computer that is always on. The waiting messages now say \"Adam's Server\". Nothing changes in how you use AMP.",
+    "**AMP's work moved to the Marketing Server.** Everything that used to run on Adam's computer (Claude's work, Schedule post, Yodeck, photo tagging) now runs on a computer that is always on. The waiting messages now say \"The Marketing Server\". Nothing changes in how you use AMP.",
     "**Faster.** Adam's computer now notices a request within about 10 seconds instead of up to 2 minutes (the waiting messages now say so), and Yodeck graphics waiting to go up are done together in one go. Refreshing the Yodeck list, removing expired graphics and putting up a file you added now take about a minute. Claude's own work (the posting package, stories, Mark as posted, Ask Claude, Meta ad plans) now runs on Adam's computer too, and reads Asana much faster; if his computer is off, the page says it's waiting and starts by itself when it's back.",
     "**New: How long things take** in the menu. It shows the usual wait for every task, from the real runs, and an estimate by amount (for example, how long 100 photos take to tag). It updates by itself.",
     "**Schedule post is quicker.** Alt text and tags are now written when the package is prepared, so a post is scheduled in a minute or two after you press the button. Packages prepared before today still take a few minutes. A post that gets stuck in Sprout no longer holds up the ones behind it.",
@@ -2660,7 +2661,7 @@ $("#chatForm").addEventListener("submit", async e => {
   say("me", text);
   $("#chatText").value = "";
   // The quick way first (Adam 2026-12-03): the sign-in service asks Claude directly and answers in a few seconds
-  // when no look-up or change is needed. Otherwise (or on any trouble) it goes to Claude on Adam's Server (data/job-queue).
+  // when no look-up or change is needed. Otherwise (or on any trouble) it goes to Claude on the Marketing Server (data/job-queue).
   if (usedToday() < DAILY_LIMIT) {
     $("#chatSend").disabled = true;
     $("#chatJob").innerHTML = `<div class="note info">Claude is reading your message…<div class="prog auto"><i></i></div></div>`;
@@ -2960,7 +2961,7 @@ const logPerson = e => { const n = (e.name || "").trim(); return closestName(n.s
 const dur = s => s < 90 ? `${Math.round(s)} seconds` : s < 3570 ? `${Math.round(s / 60)} minutes`
   : `${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min`;
 const plural = (n, w) => `${n} ${w === "story" && n !== 1 ? "stories" : w + (n === 1 ? "" : "s")}`;
-/* What went out, from Sprout's official API (Adam 2026-12-10). Adam's Server writes data/sprout-sent.json every 30
+/* What went out, from Sprout's official API (Adam 2026-12-10). The Marketing Server writes data/sprout-sent.json every 30
    minutes (tools/sprout_official.py check): each planned post and story of the last 14 days, whether Sprout saw it
    go out, when, and its numbers; plus anything else that went out. */
 const SENT = { data: null, at: 0 };
@@ -2996,7 +2997,7 @@ async function sentCard(kind, day) {
     : waiting === rows.length ? (isToday ? "None out yet." : "None went out.")
     : isToday ? `${waiting} of ${rows.length} not out yet.` : `${waiting} of ${rows.length} didn't go out.`;
   const html = `<div class="card sent" id="sentCard"><h3>What went out (from Sprout)</h3>
-    <p class="meta" style="margin:0 0 6px">${head} Checked ${data.updated ? clock(data.updated.slice(11, 16)) + (data.updated.slice(0, 10) === today() ? "" : ", " + dayLabel(data.updated.slice(0, 10))) : ""}; Adam's Server looks again every 30 minutes.</p>
+    <p class="meta" style="margin:0 0 6px">${head} Checked ${data.updated ? clock(data.updated.slice(11, 16)) + (data.updated.slice(0, 10) === today() ? "" : ", " + dayLabel(data.updated.slice(0, 10))) : ""}; the Marketing Server looks again every 30 minutes.</p>
     ${rows.map(row).join("")}
     ${extra.length ? `<p class="meta" style="margin:10px 0 0">Also went out that day:</p>${extra.map(row).join("")}` : ""}</div>`;
   const old = box.querySelector("#sentCard");
@@ -3007,7 +3008,7 @@ async function loadResults(force) {
   if (!BACKEND) { box.innerHTML = OFFLINE; return; }
   if (!box.innerHTML) box.innerHTML = `<div class="empty">Loading…</div>`;
   const data = await sentData(force);
-  if (!data || !data.days) { box.innerHTML = `<div class="empty">Nothing yet. Adam's Server fills this in from Sprout every 30 minutes.</div>`; return; }
+  if (!data || !data.days) { box.innerHTML = `<div class="empty">Nothing yet. The Marketing Server fills this in from Sprout every 30 minutes.</div>`; return; }
   $("#resMeta").textContent = data.updated ? `Checked ${clock(data.updated.slice(11, 16))}, ${dayLabel(data.updated.slice(0, 10))}. Views are Sprout's impressions: how many times it was seen.` : "";
   const all = [];
   for (const [day, rep] of Object.entries(data.days))
@@ -3057,7 +3058,7 @@ async function loadResults(force) {
 }
 /* ---------- Analytics (Adam 2026-12-11): every number AMP can reach, a graph builder, and the live website card.
    Numbers: data/analytics.json (last 30 days) and data/analytics-history.json (one line per day, kept for good),
-   both written every 30 minutes by tools/analytics.py on Adam's Server. docs/analytics.md ---------- */
+   both written every 30 minutes by tools/analytics.py on the Marketing Server. docs/analytics.md ---------- */
 const AN = { data: null, hist: null, timer: null, sort: {} };
 const nf = n => n == null ? "–" : Number(n).toLocaleString("en-CA");
 const pc = n => n == null ? "–" : `${Number(n).toFixed(Number(n) >= 10 ? 0 : 1)}%`;
@@ -3323,7 +3324,7 @@ async function loadAnalytics(quiet) {
   if (!BACKEND) { box.innerHTML = OFFLINE; return; }
   if (!box.innerHTML) box.innerHTML = `<div class="empty">Loading…</div>`;
   const [a, h] = await Promise.all([readJSON("data/analytics.json"), readJSON("data/analytics-history.json")]);
-  if (!a) { if (!quiet || !AN.data) box.innerHTML = `<div class="empty">No numbers yet. Adam's Server fills this in every 30 minutes.</div>`; return; }
+  if (!a) { if (!quiet || !AN.data) box.innerHTML = `<div class="empty">No numbers yet. The Marketing Server fills this in every 30 minutes.</div>`; return; }
   if (quiet && AN.data && AN.data.updated === a.updated) return;   // nothing new: leave the page (and any open box of numbers) alone
   AN.data = a; AN.hist = h || { days: {} };
   // A network's newest days read 0 views until its numbers arrive (Facebook: about two days). 0 there means "not in yet".
@@ -3343,7 +3344,7 @@ function anRender() {
   const stale = Object.entries(a.sources || {}).filter(([, s]) => !s.ok).map(([k]) => ({ social: "social", posts: "post numbers", links: "short links", website: "website", ads: "Meta ads" }[k] || k));
   const age = (Date.now() - new Date(a.updated).getTime()) / 60000;
   $("#anMeta").innerHTML = `Updated ${clock(a.updated.slice(11, 16))}, ${esc(dayLabel(a.updated.slice(0, 10)))}.`
-    + (age > 120 ? ` <b>That is ${age > 2880 ? Math.round(age / 1440) + " days" : Math.round(age / 60) + " hours"} ago: Adam's Server hasn't refreshed these.</b> The Status page says why.` : "")
+    + (age > 120 ? ` <b>That is ${age > 2880 ? Math.round(age / 1440) + " days" : Math.round(age / 60) + " hours"} ago: The Marketing Server hasn't refreshed these.</b> The Status page says why.` : "")
     + (stale.length ? ` Not answering at the last check, so these are older: ${stale.join(", ")}.` : "");
   // The one date choice for the whole page
   const opts = [["7", "7 days"], ["30", "30 days"], ["90", "90 days"], ["365", "12 months"], ["all", "Everything"], ["custom", "Pick dates"]];
@@ -3414,7 +3415,7 @@ async function loadTimings() {
   const t = await readJSON("data/timings.json");
   const tasks = (t && t.tasks) || [];
   if (!tasks.length) { box.innerHTML = `<div class="empty">Nothing has been timed yet. This fills in as tasks are run.</div>`; return; }
-  $("#timeMeta").textContent = `Each task's usual time is the middle of its last ${t.recent || 12} runs, so it keeps up as AMP gets faster. Adam's Server checks for new requests every 10 seconds.`;
+  $("#timeMeta").textContent = `Each task's usual time is the middle of its last ${t.recent || 12} runs, so it keeps up as AMP gets faster. The Marketing Server checks for new requests every 10 seconds.`;
   const top = Math.max(...tasks.map(x => x.usual));
   const row = x => {
     const few = x.counted < 3 ? ` <span class="meta">(only ${plural(x.counted, "run")} so far, so this is rough)</span>` : "";
@@ -3537,7 +3538,7 @@ $("#annPush").addEventListener("click", async () => {
 });
 /* ---------- Events list: the website calendar (Adam 2026-12-09, docs/website-events.md) ----------
    The list comes live from Webflow through the sign-in service (/events/list); ticks, same-day order and Publish go
-   the same way and change only that one event. "Check for new events" asks Adam's Server to read Asana and add new
+   the same way and change only that one event. "Check for new events" asks the Marketing Server to read Asana and add new
    approved events as drafts (data/events-queue/, tools/worker-prompt.md "Events"); it does that by itself every
    weekday at 9 am too. */
 const EV_PAGES = [["home", "Home calendar"], ["al-green-theatre", "Al Green Theatre"], ["adult-daytime", "Adult Daytime"],
@@ -3766,7 +3767,7 @@ async function showEventJobs() {
 
 /* ---------- Status (Adam 2026-12-09: "live status of all automations ... green for working, yellow for minor issues,
    red for critical issue. Critical notices should be displayed on the home page.") ----------
-   One call to the sign-in service (/status): Adam's Server's heartbeat (tools/amp_status.py, every 5 minutes), the last
+   One call to the sign-in service (/status): The Marketing Server's heartbeat (tools/amp_status.py, every 5 minutes), the last
    code email, the announcement timer and Webflow. Each automation below turns those into ok / warn / bad with one plain
    line, and for Adam the fix. Red = something people rely on has stopped and won't fix itself. */
 let STATUS = null, stTimer;
@@ -3782,8 +3783,8 @@ function statusItems(st) {
   // a queue: waiting too long while the server is up = red; running too long = yellow; failures today = yellow
   const queueSays = (k, label) => {
     const x = q[k] || {};
-    if (!serverUp && x.queued) return ["bad", `${x.queued} request${x.queued > 1 ? "s" : ""} waiting for Adam's Server, which is off. They run by themselves once it's back.`];
-    if (x.oldest_queued_min > 10) return ["bad", `A request has waited ${x.oldest_queued_min} minutes and Adam's Server hasn't started it.`];
+    if (!serverUp && x.queued) return ["bad", `${x.queued} request${x.queued > 1 ? "s" : ""} waiting for the Marketing Server, which is off. They run by themselves once it's back.`];
+    if (x.oldest_queued_min > 10) return ["bad", `A request has waited ${x.oldest_queued_min} minutes and the Marketing Server hasn't started it.`];
     if (x.oldest_working_min > 60) return ["warn", `A request has been running for ${x.oldest_working_min} minutes. It may be stuck.`];
     if (fails(k)) return ["warn", `${fails(k)} ${label} didn't work in the last day${lastFail(k) && lastFail(k).message ? `. Last one: ${lastFail(k).message}` : "."}`];
     return null;
@@ -3792,14 +3793,14 @@ function statusItems(st) {
   const items = [];
   const add = (name, what, k, line, fix) => items.push({ name, what, k, line, fix });
   // 1. the server itself
-  if (!b.received) add("Adam's Server", "Runs everything that needs a computer.", "bad", "Adam's Server has never checked in with the Status page.", "Check that the amp-watcher service is running on the server.");
-  else if (beatAge > 30) add("Adam's Server", "Runs everything that needs a computer.", "bad", `Adam's Server last checked in ${ago(beatAge)}. Nothing that needs it will run: Schedule post, Yodeck, Events list checks, Add photos, the Prepare buttons and Ask Claude look-ups.`, "Check the server is on and online, then: systemctl --user status amp-watcher");
-  else if (beatAge > 10) add("Adam's Server", "Runs everything that needs a computer.", "warn", `Last checked in ${ago(beatAge)} (usually every 5 minutes).`, "systemctl --user status amp-watcher");
-  else add("Adam's Server", "Runs everything that needs a computer.", "ok", `On and checking in. Last heard from ${ago(beatAge)}.${b.disk_free_gb != null ? ` ${b.disk_free_gb} GB free.` : ""}`);
-  if (b.disk_free_gb != null && b.disk_free_gb < 5) items[items.length - 1] = { ...items[items.length - 1], k: b.disk_free_gb < 1 ? "bad" : "warn", line: `Only ${b.disk_free_gb} GB of disk space left on Adam's Server.`, fix: "Free up space on the server." };
+  if (!b.received) add("Marketing Server", "Runs everything that needs a computer.", "bad", "The Marketing Server has never checked in with the Status page.", "Check that the amp-watcher service is running on the server.");
+  else if (beatAge > 30) add("Marketing Server", "Runs everything that needs a computer.", "bad", `The Marketing Server last checked in ${ago(beatAge)}. Nothing that needs it will run: Schedule post, Yodeck, Events list checks, Add photos, the Prepare buttons and Ask Claude look-ups.`, "Check the server is on and online, then: systemctl --user status amp-watcher");
+  else if (beatAge > 10) add("Marketing Server", "Runs everything that needs a computer.", "warn", `Last checked in ${ago(beatAge)} (usually every 5 minutes).`, "systemctl --user status amp-watcher");
+  else add("Marketing Server", "Runs everything that needs a computer.", "ok", `On and checking in. Last heard from ${ago(beatAge)}.${b.disk_free_gb != null ? ` ${b.disk_free_gb} GB free.` : ""}`);
+  if (b.disk_free_gb != null && b.disk_free_gb < 5) items[items.length - 1] = { ...items[items.length - 1], k: b.disk_free_gb < 1 ? "bad" : "warn", line: `Only ${b.disk_free_gb} GB of disk space left on the Marketing Server.`, fix: "Free up space on the server." };
   // 2. the site's Claude jobs
   let j = queueSays("jobs", "Prepare or Ask Claude jobs");
-  if (!j && b.received && b.claude === false) j = ["bad", "Claude isn't installed on Adam's Server, so the Prepare buttons and Ask Claude look-ups can't run."];
+  if (!j && b.received && b.claude === false) j = ["bad", "Claude isn't installed on the Marketing Server, so the Prepare buttons and Ask Claude look-ups can't run."];
   add("Prepare buttons and Ask Claude", "Posting package, stories, Mark as posted, Ask Claude look-ups.", j ? j[0] : "ok", j ? j[1] : `Working. ${(q.jobs || {}).done_24h || 0} done in the last day.`, j ? "python tools/amp_jobs.py status; tail ~/AMP/jobs.log" : "");
   // 2b. how much Claude AMP uses (tools/usage.py; Adam 2026-12-09: track the weekly limit)
   const u = b.usage;
@@ -3814,11 +3815,11 @@ function statusItems(st) {
   }
   // 3. Schedule post
   j = queueSays("sprout", "posts");
-  if (!j && signedOut("sprout")) j = ["warn", `Sprout signed Adam's Server out ${ago(mins(si.sprout.since))}. Schedule post requests wait and go out by themselves once Adam signs in again.`];
+  if (!j && signedOut("sprout")) j = ["warn", `Sprout signed the Marketing Server out ${ago(mins(si.sprout.since))}. Schedule post requests wait and go out by themselves once Adam signs in again.`];
   add("Schedule post (Sprout)", "Schedules posts in Sprout from the Posting Package.", j ? j[0] : "ok", j ? j[1] : "Signed in to Sprout and working.", j ? "python tools/amp_browser.py login sprout (at the server)" : "");
   // 4. Yodeck
   j = queueSays("yodeck", "Yodeck requests");
-  if (!j && signedOut("yodeck")) j = ["warn", "Yodeck signed Adam's Server out and the saved password didn't sign it back in. Yodeck requests will fail until Adam signs in."];
+  if (!j && signedOut("yodeck")) j = ["warn", "Yodeck signed the Marketing Server out and the saved password didn't sign it back in. Yodeck requests will fail until Adam signs in."];
   const yodeckDue = weekdayAfter(9, 40) && !ranToday((b.checks || {}).yodeck_missing);
   if (!j && yodeckDue) j = ["warn", "Today's 9 am check for missing Yodecks hasn't run yet."];
   add("Yodeck (TV screens)", "Puts graphics on the screens, and every weekday at 9 am checks for missing ones and puts them up.", j ? j[0] : "ok", j ? j[1] : "Signed in and working.", j ? (signedOut("yodeck") ? "bash tools/sign-in-to-yodeck.sh (at the server)" : "tail ~/AMP/watcher.log") : "");
@@ -3842,7 +3843,7 @@ function statusItems(st) {
   // 8. Canva
   const canvaOut = signedOut("canva") || (b.canva_api && !b.canva_api.ok);
   add("Canva exports", "Gets graphics from Canva for Yodeck, the Events list and posts.", canvaOut ? "warn" : "ok",
-    canvaOut ? "Canva has signed Adam's Server out, so graphics from Canva can't be fetched by themselves. Claude falls back to the slower way where it can." : "Connected.",
+    canvaOut ? "Canva has signed the Marketing Server out, so graphics from Canva can't be fetched by themselves. Claude falls back to the slower way where it can." : "Connected.",
     canvaOut ? (signedOut("canva") ? "python tools/amp_browser.py login canva (at the server)" : "python tools/canva_api.py login (at the server)") : "");
   // 8a. Instagram and Facebook in AMP's browser (direct posting: posts with more than 10 photos, full-size photos;
   // Adam 2026-12-15). Both looked at most every 6 hours in the daytime (Adam 2026-12-16, after Instagram locked
@@ -3850,7 +3851,7 @@ function statusItems(st) {
   const socOut = ["instagram", "facebook"].filter(signedOut), socName = n => n[0].toUpperCase() + n.slice(1);
   add("Instagram and Facebook (posting directly)", "Posts what Sprout can't take, such as more than 10 photos, straight to Instagram and Facebook.",
     socOut.length ? "warn" : "ok",
-    socOut.length ? `${socOut.map(socName).join(" and ")} signed Adam's Server out ${ago(mins(si[socOut[0]].since))}, so posts that go out directly can't be sent until Adam signs in again. Posts through Sprout aren't affected.`
+    socOut.length ? `${socOut.map(socName).join(" and ")} signed the Marketing Server out ${ago(mins(si[socOut[0]].since))}, so posts that go out directly can't be sent until Adam signs in again. Posts through Sprout aren't affected.`
       : "Signed in.",
     socOut.length ? `python tools/amp_browser.py login ${socOut.join(" ")} (at the server), then press Post again` : "");
   // 8b. What went out (Sprout's official API, every 30 minutes; Adam 2026-12-10)
@@ -4049,7 +4050,7 @@ $("#annList").addEventListener("click", async e => {
 /* ---------- Notifications: tell people when things are done, in the browser and on phones ----------
    Two kinds (Adam 2026-12-11, docs/phone-app.md):
    - while AMP is open, the page shows one itself (notify below);
-   - when AMP is closed, Adam's Server sends one through the sign-in service to the devices of whoever asked
+   - when AMP is closed, the Marketing Server sends one through the sign-in service to the devices of whoever asked
      (tools/amp_push.py, /push/* in auth/worker.js). Both use the same tag, so a phone shows it once. */
 let swReady = null;
 function swReg() {
@@ -4233,13 +4234,13 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("mess
 });
 function appStart() { swReg(); pushKeep(); renderPush(); renderAppNote(); takeShared(); }
 
-/* ---------- Schedule post: a request file in data/sprout-queue/, picked up by the Sprout scheduler on Adam's Server ---------- */
+/* ---------- Schedule post: a request file in data/sprout-queue/, picked up by the Sprout scheduler on the Marketing Server ---------- */
 const schedSlug = post => post.toLowerCase().replace(/\([^)]*\)/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
 const schedPath = (day, post) => `data/sprout-queue/${day}--${schedSlug(post)}.json`;
 const schedBox = (day, post) => `<div class="sched" data-sched="${esc(post)}" data-day="${esc(day)}"></div>`;
 let schedTimer = null;
-// Requests are done by hand: Adam's Server runs them (the automatic 5-minute check is off, Adam 2026-11-30).
-const SCHED_HOURS = "This runs on Adam's Server, which checks for new requests every 10 seconds (while it's on). Posts go out one at a time, in the order you press the buttons.";
+// Requests are done by hand: The Marketing Server runs them (the automatic 5-minute check is off, Adam 2026-11-30).
+const SCHED_HOURS = "This runs on the Marketing Server, which checks for new requests every 10 seconds (while it's on). Posts go out one at a time, in the order you press the buttons.";
 // Where a post can go (Adam 2026-12-02): the networks it has copy for. Facebook and Instagram always; LinkedIn once requested.
 const NETS = { facebook: "Facebook", instagram: "Instagram", linkedin: "LinkedIn" };
 const netList = nets => { const n = nets.map(x => NETS[x] || x); return n.length < 2 ? n.join("") : n.slice(0, -1).join(", ") + " and " + n[n.length - 1]; };
@@ -4268,15 +4269,15 @@ async function schedGuard(box, networks) {
   if (!left.length) return { stop: `This post is already scheduled on ${netList(networks)}, so nothing was sent again.` };
   return { path, old, networks: left };
 }
-// Sprout signed AMP out (Adam 2026-12-08: "fully automated"): today's requests wait, and Adam's Server sends them
+// Sprout signed AMP out (Adam 2026-12-08: "fully automated"): today's requests wait, and the Marketing Server sends them
 // by itself once Adam has signed in again (tools/amp_queue.py). A request from an earlier day never goes out late.
 const torontoDay = d => new Date(d).toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
 const sproutWaits = r => !!r && r.status === "needs_login" && r.kind !== "order" && !!r.requested
   && torontoDay(r.requested) === torontoDay(Date.now());
-// Sign-ins on Adam's Server that only Adam can renew (Adam 2026-12-08: "make it warn me on AMP"). Each warning shows only
+// Sign-ins on the Marketing Server that only Adam can renew (Adam 2026-12-08: "make it warn me on AMP"). Each warning shows only
 // on the page it matters for (Adam 2026-12-08: not on Home): SharePoint on Add photos, Sprout on Posting Package. Saved by the 30-minute check (amp_browser.py).
 const SIGNIN_FIX = {
-  sharepoint: { name: "SharePoint", cmd: "python tools/amp_browser.py login sharepoint", why: "Microsoft wants your passkey again on Adam's Server. Uploads still get tagged; they go into SharePoint once you sign in." },
+  sharepoint: { name: "SharePoint", cmd: "python tools/amp_browser.py login sharepoint", why: "Microsoft wants your passkey again on the Marketing Server. Uploads still get tagged; they go into SharePoint once you sign in." },
   canva: { name: "Canva", cmd: "python tools/amp_browser.py login canva", why: "AMP opens a designer's Canva link as marketing@mnjcc.org before it can fetch the graphic." },
   sprout: { name: "Sprout", cmd: "python tools/amp_browser.py login sprout", why: "Schedule post requests wait until you sign in, then go out by themselves (that day only)." },
 };
@@ -4284,11 +4285,11 @@ async function showSigninNotes() {
   if (!BACKEND) return;
   const st = (await readJSON("data/server-status.json")) || {};
   const sp = $("#spNote"), spOut = st.sharepoint && st.sharepoint.signed_in === false;
-  if (sp) sp.innerHTML = spOut ? `<div class="note info" style="margin:0 0 14px"><b>You can still upload.</b> Adam's Server is signed out of SharePoint (Microsoft asks Adam to sign in again about twice a day).
+  if (sp) sp.innerHTML = spOut ? `<div class="note info" style="margin:0 0 14px"><b>You can still upload.</b> the Marketing Server is signed out of SharePoint (Microsoft asks Adam to sign in again about twice a day).
     Photos you upload are tagged and in Photo Finder in a few minutes as usual, and go into SharePoint by themselves when Adam signs in. Adam gets an email.
     ${ME && ME.admin ? `<div style="margin-top:6px"><b>Adam:</b> <code>${SIGNIN_FIX.sharepoint.cmd}</code> at the server, then close the window. Waiting photos are filed by themselves.</div>` : ""}</div>` : "";
   const cv = $("#canvaNote"), cvOut = st.canva && st.canva.signed_in === false;
-  if (cv) cv.innerHTML = cvOut ? `<div class="note wait" style="margin:0 0 14px"><b>Graphics from Canva are paused.</b> Canva has signed Adam's Server out,
+  if (cv) cv.innerHTML = cvOut ? `<div class="note wait" style="margin:0 0 14px"><b>Graphics from Canva are paused.</b> Canva has signed the Marketing Server out,
     so AMP can't fetch a graphic from its Canva link until Adam signs in again. You can still add a graphic as a file.
     ${ME && ME.admin ? `<div style="margin-top:6px"><b>Adam:</b> <code>${SIGNIN_FIX.canva.cmd}</code> at the server, sign in as marketing@mnjcc.org, then close the window.</div>` : ""}</div>` : "";
 }
@@ -4298,7 +4299,7 @@ async function showSproutNote() {
   const st = await readJSON("data/server-status.json"), sp = st && st.sprout;
   if (!sp || sp.signed_in !== false) { box.innerHTML = ""; return; }
   const when = new Date(sp.since).toLocaleString("en-CA", { weekday: "short", hour: "numeric", minute: "2-digit" });
-  box.innerHTML = `<div class="note wait" style="margin:0 0 14px"><b>Sprout has signed Adam's Server out</b> (since ${esc(when)}).
+  box.innerHTML = `<div class="note wait" style="margin:0 0 14px"><b>Sprout has signed the Marketing Server out</b> (since ${esc(when)}).
     You can still press Schedule post: your post waits and is scheduled by itself today, as soon as Adam signs in again.
     ${ME && ME.admin ? `<div style="margin-top:6px"><b>Adam:</b> Sprout ${sp.why === "human check" ? "asks for a “verify you're human” check, so" : "didn't take the saved password, so"} sign in at the server or through remote desktop:
       <code>python tools/amp_browser.py login sprout</code>, then close the window. Waiting posts go out within 5 minutes.</div>` : ""}</div>`;
@@ -4332,15 +4333,15 @@ async function readSched(path) {
   try { const f = await gh(repoPath(path)); return { sha: f.sha, req: JSON.parse(new TextDecoder().decode(b64(f.content.replace(/\s/g, "")))) }; }
   catch (e) { if (/404/.test(e.message)) return null; throw e; }
 }
-// Live progress (Adam 2026-12-01): Adam's Server writes data/progress/<request>.json at each step (tools/progress.py).
+// Live progress (Adam 2026-12-01): The Marketing Server writes data/progress/<request>.json at each step (tools/progress.py).
 const since = iso => { const s = Math.max(0, Math.round((Date.now() - new Date(iso)) / 1000)); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`; };
 function progressBox(r, p) {
   const fresh = p && r.requested && new Date(p.at) >= new Date(r.requested);
   let pct, line;
   if (fresh) { pct = Math.round(100 * p.step / p.of); line = `Step ${p.step} of ${p.of}: ${esc(p.text)}`; }
-  else if (r.status === "working") { pct = 8; line = "Adam's Server picked it up"; }
+  else if (r.status === "working") { pct = 8; line = "The Marketing Server picked it up"; }
   else {
-    pct = 3; line = "Waiting for Adam's Server: it checks every 10 seconds";
+    pct = 3; line = "Waiting for the Marketing Server: it checks every 10 seconds";
   }
   return `<div class="note info" style="flex-basis:100%"><b>${r.mode === "now" ? "Posting" : "Scheduling"}: ${pct}%</b> · ${line}
     <div class="prog" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.max(3, pct)}%"></i></div>
@@ -4395,7 +4396,7 @@ async function loadSched(root) {
   const [res] = await Promise.all([Promise.all(boxes.map(showSched)), showSproutNote()]);
   const busy = res.some(x => x === true), waiting = res.includes("wait");
   // A post that has just been scheduled or posted moves to "Posted / scheduled" by itself (Adam 2026-12-18: Moving
-  // Memory stayed under Ready to schedule until the page was reloaded). Adam's Server writes the time into posts.md in
+  // Memory stayed under Ready to schedule until the page was reloaded). The Marketing Server writes the time into posts.md in
   // the same push, so the package is read again; if a done post still has no such line, once more 15 s later.
   const unmoved = boxes.some(b => b.dataset.day === today() && (b.dataset.state || "").startsWith("done")
     && !/(Scheduled in Sprout|Posted directly|Posted):/i.test(b.closest(".card.item")?.textContent || ""));
@@ -4440,9 +4441,9 @@ document.addEventListener("click", async e => {
     loadSched(box.closest(".card") || box);
   } catch (err) { go.disabled = false; go.textContent = "Schedule post"; box.insertAdjacentHTML("afterbegin", `<div class="note bad" style="flex-basis:100%">Couldn't send that. Try again, or message Adam.</div>`); }
 });
-/* ---------- Add photos (Adam 2026-12-01): originals -> photo-drop branch, request -> data/photo-queue/, tagged on Adam's Server ---------- */
+/* ---------- Add photos (Adam 2026-12-01): originals -> photo-drop branch, request -> data/photo-queue/, tagged on the Marketing Server ---------- */
 // Videos too (Adam 2026-12-11): filed in the same SharePoint folder, never tagged. GitHub and the sign-in service take
-// about 100 MB a request, so anything over DROP_PART goes up in pieces and Adam's Server puts it back together.
+// about 100 MB a request, so anything over DROP_PART goes up in pieces and the Marketing Server puts it back together.
 const DROP_BRANCH = "photo-drop", DROP_MAX = 95 * 1024 * 1024, DROP_PART = 20 * 1024 * 1024, VIDEO_MAX = 2 * 1024 * 1024 * 1024;
 const SP_PHOTOS = "https://mnjcc.sharepoint.com/sites/MarketingDepartment/Shared%20Documents/007%20-%20Photos%20and%20Videos";
 let DROP = [], DROP_BIG = [], dropTimer = null;
@@ -4501,7 +4502,7 @@ function dropFolder() {
 }
 function dropWhere() {
   const folder = dropFolder();
-  if (folder) $("#dropWhere").textContent = `They'll go in SharePoint: 07 - Photos and Videos › ${folder.split("/").join(" › ")}. Tagging runs on Adam's Server, which checks for new uploads every 10 seconds. Stay on this page only while the photos upload; after that you can close it and follow it from any device.`;
+  if (folder) $("#dropWhere").textContent = `They'll go in SharePoint: 07 - Photos and Videos › ${folder.split("/").join(" › ")}. Tagging runs on the Marketing Server, which checks for new uploads every 10 seconds. Stay on this page only while the photos upload; after that you can close it and follow it from any device.`;
 }
 $("#dropZone").addEventListener("click", e => { if (e.target.id !== "dropFiles") $("#dropFiles").click(); });
 $("#dropZone").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#dropFiles").click(); } });
@@ -4532,7 +4533,7 @@ async function dropBranch() {
   catch (e) { if (!/422/.test(e.message)) throw e; }   // someone else made it a moment ago
 }
 const putQueue = (path, req, msg) => putRepo(path, JSON.stringify(req, null, 2) + "\n", msg);
-// Slow tag (Adam 2026-12-01): one tagging helper at a time on Adam's Server. Both tickboxes share one setting per device.
+// Slow tag (Adam 2026-12-01): one tagging helper at a time on the Marketing Server. Both tickboxes share one setting per device.
 const SLOW_KEY = "amp.slowtag", tagSpeed = () => store.get(SLOW_KEY) === "1" ? "slow" : "fast";
 document.querySelectorAll(".slowtag").forEach(b => { b.checked = tagSpeed() === "slow"; });
 document.addEventListener("change", e => {
@@ -4558,7 +4559,7 @@ $("#dropForm").addEventListener("submit", async e => {
       if (j && j.folder === folder && j.status === "done" && j.kind !== "existing") (j.files || []).forEach(x => had.add(x.name.toLowerCase() + "|" + x.bytes)); });
     const fresh = picked.filter(x => !had.has(safe(x.rel).toLowerCase() + "|" + x.file.size));
     already = picked.length - fresh.length; picked = fresh;
-  } catch (err) { /* can't tell: send everything, Adam's Server still skips the duplicates */ }
+  } catch (err) { /* can't tell: send everything, the Marketing Server still skips the duplicates */ }
   $("#dropGo").disabled = false;
   if (!picked.length) { msg.innerHTML = `<div class="note good">Nothing to send: all ${already} of these are already in from an earlier upload of this event.</div>`; return; }
   const skipNote = already ? ` ${already} already in from an earlier upload of this event, so ${already === 1 ? "it isn't" : "they aren't"} sent again.` : "";
@@ -4607,7 +4608,7 @@ $("#dropForm").addEventListener("submit", async e => {
           else shas[i] = await ghBlob(await fileB64(sends[i].blob));
           return;
         } catch (err) {   // a busy moment at GitHub: wait and try that one photo again
-          if (viaBox && /drop box 503/.test(err.message) && tries < 200) { await wait(3000); continue; }   // Adam's Server catching up
+          if (viaBox && /drop box 503/.test(err.message) && tries < 200) { await wait(3000); continue; }   // the Marketing Server catching up
           if (tries >= 5 || !/403|409|422|429|5\d\d|Failed to fetch|NetworkError/i.test(err.message)) throw err;
           await wait(2000 * (tries + 1));
         }
@@ -4638,7 +4639,7 @@ $("#dropForm").addEventListener("submit", async e => {
     req.status = "queued";
     await putQueue(qp, req, `Add photos: ${files.length} for ${ev} (queued)`);
     DROP = []; f.reset(); dropPick([]);
-    msg.innerHTML = `<div class="note good">✓ Uploaded: ${what}. Adam's Server checks every 10 seconds, picks them up, puts them in SharePoint and tags the photos${/video/.test(what) ? " (videos are only filed in SharePoint, not tagged)" : ""}.${skipNote} You can close this page; it says below when they're in Photo Finder.</div>`;
+    msg.innerHTML = `<div class="note good">✓ Uploaded: ${what}. The Marketing Server checks every 10 seconds, picks them up, puts them in SharePoint and tags the photos${/video/.test(what) ? " (videos are only filed in SharePoint, not tagged)" : ""}.${skipNote} You can close this page; it says below when they're in Photo Finder.</div>`;
     notifyAsk();
     loadDropJobs();
   } catch (err) {
@@ -4652,8 +4653,8 @@ let UNTAGGED = null;
 function photoPct(j, p) { return p && j && new Date(p.at) >= new Date(j.requested) ? p.step : null; }
 function photoBar(j, p) {
   const pct = photoPct(j, p);
-  const line = pct !== null ? esc(p.text) : j.status === "working" ? "Adam's Server picked it up"
-    : "Waiting for Adam's Server: it checks every 10 seconds";
+  const line = pct !== null ? esc(p.text) : j.status === "working" ? "The Marketing Server picked it up"
+    : "Waiting for the Marketing Server: it checks every 10 seconds";
   const v = pct !== null ? pct : j.status === "working" ? 2 : 1;
   return `<div class="note info" style="margin-top:6px"><b>Tagging: ${v}%</b> · ${line}
     <div class="prog" role="progressbar" aria-valuenow="${v}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.max(3, v)}%"></i></div>
@@ -4666,7 +4667,7 @@ async function loadUntagged(jobs, progs = {}) {
   const pctOf = folder => { const j = busyJobs.find(x => x.folder === folder) || busyJobs.find(x => x.folder === "all"); const v = j && photoPct(j, progs[j.job]); return v === null || v === undefined ? "" : ` ${v}%`; };
   const scanning = (jobs || []).some(j => j.kind === "scan" && /queued|working/.test(j.status));
   $("#scanGo").disabled = scanning;
-  $("#scanGo").textContent = scanning ? "Looking… (Adam's Server checks every 10 seconds)" : "Look for photos that aren't in Photo Finder yet";
+  $("#scanGo").textContent = scanning ? "Looking… (the Marketing Server checks every 10 seconds)" : "Look for photos that aren't in Photo Finder yet";
   const u = UNTAGGED;
   if (!u) { $("#untagged").innerHTML = ""; return; }
   const when = new Date(u.scanned).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" });
@@ -4741,7 +4742,7 @@ async function loadDropJobs() {
   const hist = VIEW.addphotos === "history";
   const jobs = hist ? all.slice(0, 40) : all.filter(j => live[j.job]);
   const seen = window.__dropSeen = window.__dropSeen || {};
-  const label = { uploading: ["info", "Uploading"], queued: ["info", "Waiting for Adam's Server"], working: ["info", "Claude is tagging"],
+  const label = { uploading: ["info", "Uploading"], queued: ["info", "Waiting for the Marketing Server"], working: ["info", "Claude is tagging"],
     done: ["good", "In Photo Finder"], failed: ["bad", "Didn't work"], waiting_signin: ["wait", "Waiting for Adam to sign in to SharePoint"] };
   jobs.forEach(j => { seen[j.job] = j.status; });   // the notification comes from Running now (loadActivity)
   // live progress for jobs that are waiting or working (Adam 2026-12-01): data/progress/<job>.json, written by drop.py
@@ -4760,7 +4761,7 @@ async function loadDropJobs() {
 }
 
 /* ---------- Running now (Adam 2026-12-01: "I should be able to see progress from any device without leaving it open").
-   Every request also gets data/progress/<name>.json (label, page, request file). Adam's Server updates it as it works
+   Every request also gets data/progress/<name>.json (label, page, request file). The Marketing Server updates it as it works
    (tools/progress.py, drop.py). Any device lists that folder, checks each request's status, shows what's still going,
    notifies when something finishes and deletes the record once it's done, so the folder only holds live work. ---------- */
 const nowIso = () => new Date().toISOString().replace(/\.\d+Z$/, "Z");
@@ -4825,8 +4826,8 @@ async function loadActivity() {
     const fresh = p.at && r.requested && Date.parse(p.at) >= Date.parse(r.requested) && p.step > 0;
     const pct = r.status === "needs_login" ? 2 : fresh ? Math.round(100 * p.step / (p.of || 100)) : r.status === "working" ? 5 : 2;
     const text = r.status === "needs_login" ? "Waiting for Sprout: goes out by itself once Adam signs in again"
-      : fresh ? p.text : r.status === "working" ? "Adam's Server is on it"
-      : r.status === "uploading" ? "Uploading from the browser" : `Waiting for Adam's Server (it checks every 10 seconds)`;
+      : fresh ? p.text : r.status === "working" ? "The Marketing Server is on it"
+      : r.status === "uploading" ? "Uploading from the browser" : `Waiting for the Marketing Server (it checks every 10 seconds)`;
     items.push({ f, p: { ...p, label: p.label || r.post || r.event || r.name || r.kind }, r, pct, text,
       page: p.page || (reqPath.includes("photo-queue") ? "addphotos" : reqPath.includes("yodeck") ? "yodeck" : "posts") });
   }));
@@ -4844,7 +4845,7 @@ function renderActivity() {
   const b = $("#actBtn");
   b.hidden = !ACT.length;
   b.textContent = `⏳ ${ACT.length} running`;
-  $("#actPanel").innerHTML = `<div class="meta" style="padding:4px 10px 8px">Running on Adam's Server or in Claude. You can close AMP: this list is the same on every device.</div>` +
+  $("#actPanel").innerHTML = `<div class="meta" style="padding:4px 10px 8px">Running on the Marketing Server or in Claude. You can close AMP: this list is the same on every device.</div>` +
     ACT.map((x, i) => `<button class="actitem" data-act="${i}"><b>${esc(x.p.label || "Request")}</b>
       <span class="meta"> · ${esc(PAGE_NAME[x.page || x.p.page] || "")}</span>
       <div class="prog" role="progressbar" aria-valuenow="${x.pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.max(3, x.pct)}%"></i></div>
@@ -4863,9 +4864,9 @@ document.addEventListener("click", e => {
 
 /* ---------- Schedule all (Adam 2026-12-01; order panel 2026-12-02): every ready post not yet scheduled, at the next
    optimal times. Lauren doesn't like two samey posts side by side on the Instagram grid (two recaps, two Jewish Life
-   posts), so the button first asks Adam's Server to look at the grid (a request with kind "order" in data/sprout-queue/,
+   posts), so the button first asks the Marketing Server to look at the grid (a request with kind "order" in data/sprout-queue/,
    docs/sprout-scheduling.md section 7) and shows the suggested order. The teammate can drag the posts into another
-   order, then signs off. One request per post, written in that order; Adam's Server does them one at a time, oldest
+   order, then signs off. One request per post, written in that order; the Marketing Server does them one at a time, oldest
    first, and tools/sprout.py never gives a post a time before the one sent ahead of it. ---------- */
 const ORDER_FRESH = 3 * 3600e3;   // a suggestion for the same posts is reused for three hours
 let ORDER = null, orderTimer = null;
@@ -4939,8 +4940,8 @@ function renderOrder() {
   else if (o.err) { k = "bad"; status = "Couldn't ask Claude for an order. Check your internet. You can still set the order yourself below."; }
   else if (!r) status = "Asking Claude to check the Instagram grid…";
   else if (rec) { k = "good"; status = `<b>Claude's suggested order.</b> ${esc(r.message || "")}`; }
-  else if (r.status === "queued" && waited > 6 * 60000) { k = "wait"; status = "Adam's Server hasn't picked this up yet. It checks every 10 seconds while it's on. You can set the order yourself below and schedule anyway."; }
-  else if (r.status === "queued") status = "Waiting for Adam's Server to look at the Instagram grid (it checks every 10 seconds). You can drag the posts into your own order in the meantime.";
+  else if (r.status === "queued" && waited > 6 * 60000) { k = "wait"; status = "The Marketing Server hasn't picked this up yet. It checks every 10 seconds while it's on. You can set the order yourself below and schedule anyway."; }
+  else if (r.status === "queued") status = "Waiting for the Marketing Server to look at the Instagram grid (it checks every 10 seconds). You can drag the posts into your own order in the meantime.";
   else if (r.status === "working") status = "Claude is looking at the Instagram grid to suggest an order. This takes a minute or two.";
   else { k = "bad"; status = esc(r.message || "Claude couldn't check the Instagram grid.") + " You can still set the order yourself below."; }
   const mine = rec && o.touched && rec.join("\n") !== o.posts.join("\n");
@@ -5054,12 +5055,12 @@ async function sendOrder(btn) {
 }
 
 
-/* ---------- Yodeck: list, missing, requests (data/yodeck*.json, run by the AMP worker on Adam's Server) ---------- */
+/* ---------- Yodeck: list, missing, requests (data/yodeck*.json, run by the AMP worker on the Marketing Server) ---------- */
 async function putRepo(path, content, message) {
   const bytes = typeof content === "string" ? new TextEncoder().encode(content) : content;
   let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   // GitHub refuses a save (409) when something else is saved at the same moment: another request from this page, or
-  // Adam's Server writing progress. That stopped "Schedule all" after its first post (2026-12-02). So: wait and try again.
+  // The Marketing Server writing progress. That stopped "Schedule all" after its first post (2026-12-02). So: wait and try again.
   for (let tries = 0; ; tries++) {
     try {
       let sha; try { sha = (await gh(repoPath(path))).sha; } catch (e) { if (!/404/.test(e.message)) throw e; }
@@ -5090,9 +5091,9 @@ async function loadYodeck() {
         <button class="btn small" data-ymiss="${i}">Put it up</button></div>`).join("")}</div>`
     : miss ? `<div class="note good">Nothing missing: every approved Yodeck is on the screens (checked ${new Date(miss.updated).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" })}).</div>` : "";
   window.__ymiss = miss && miss.items || [];
-  // older than today: the daily 9 am check hasn't run yet (Adam's Server may be off), so say so plainly
+  // older than today: the daily 9 am check hasn't run yet (the Marketing Server may be off), so say so plainly
   const stale = d => d && new Date(d).toLocaleDateString("en-CA") < new Date().toLocaleDateString("en-CA");
-  const old = (miss && stale(miss.updated)) || (inv && stale(inv.updated)) ? `<div class="note wait">This hasn't been checked yet today. AMP checks every weekday at 9:05 am while Adam's Server is on, and puts up what it finds by itself. Press “Look for missing Yodecks” to check now.</div>` : "";
+  const old = (miss && stale(miss.updated)) || (inv && stale(inv.updated)) ? `<div class="note wait">This hasn't been checked yet today. AMP checks every weekday at 9:05 am while the Marketing Server is on, and puts up what it finds by itself. Press “Look for missing Yodecks” to check now.</div>` : "";
   const lists = inv ? inv.playlists.map(p => `<details class="card" style="padding:12px 16px;margin:8px 0" ${p.name.startsWith("01") ? "open" : ""}><summary><b>${esc(p.name)}</b> · ${p.items.filter(i => !i.expired).length} showing${p.items.some(i => i.expired) ? `, ${p.items.filter(i => i.expired).length} expired` : ""}</summary>
       <table style="width:100%;border-collapse:collapse;margin-top:8px">${p.items.map(i => `<tr style="border-top:1px solid var(--line)${i.expired ? ";opacity:.55" : ""}"><td style="padding:5px 8px 5px 0;width:2em">${i.position}</td>
         <td style="padding:5px 8px">${esc(i.name || "")}${i.type === "video" ? " (video)" : ""}</td><td style="padding:5px 8px;white-space:nowrap">${i.seconds}s</td>
@@ -5129,7 +5130,7 @@ async function showYodeckJobs() {
     }
     seen[j.id] = j.status;
   }
-  // live progress (Adam 2026-12-03): Adam's Server writes data/progress/<id>.json at each step (tools/yodeck.py STEPS)
+  // live progress (Adam 2026-12-03): The Marketing Server writes data/progress/<id>.json at each step (tools/yodeck.py STEPS)
   const progs = {};
   await Promise.all(jobs.filter(j => /queued|working/.test(j.status)).map(async j => { progs[j.id] = await readJSON(`data/progress/${j.id}.json`); }));
   $("#yodeckJob").innerHTML = (hist ? `<h3>History</h3>` + (jobs.length ? "" : `<div class="empty">Nothing yet.</div>`) : "") + jobs.map(j => {
@@ -5155,11 +5156,11 @@ function yodeckBar(j, what, p) {
   if (j.status === "done") { pct = 100; k = "good"; line = esc(j.message || "Finished."); }
   else if (j.status === "failed") { pct = 100; k = "bad"; line = esc(j.message || "Try again, or message Adam."); }
   else if (fresh) { pct = Math.round(100 * p.step / p.of); line = `Step ${p.step} of ${p.of}: ${esc(p.text)}`; }
-  else if (j.status === "working") { pct = 8; line = "Adam's Server picked it up"; }
+  else if (j.status === "working") { pct = 8; line = "The Marketing Server picked it up"; }
   else {
     pct = 3; line = Date.now() - Date.parse(j.requested) > 6 * 60000
-      ? "Waiting for Adam's Server. It hasn't picked this up yet, so it may be off or asleep. It starts by itself as soon as the computer checks again; you don't need to press anything."
-      : "Waiting for Adam's Server: it checks every 10 seconds";
+      ? "Waiting for the Marketing Server. It hasn't picked this up yet, so it may be off or asleep. It starts by itself as soon as the computer checks again; you don't need to press anything."
+      : "Waiting for the Marketing Server: it checks every 10 seconds";
   }
   const label = j.status === "done" ? "✓ Done" : j.status === "failed" ? "Didn't work" : pct + "%";
   return `<div class="note ${k}"><b>${what}: ${label}</b> · ${line}
@@ -5185,7 +5186,7 @@ document.addEventListener("click", async e => {
   if (m) ack = await acknowledge(`Claude will put “${it.name}” on the ${it.orientation === "vertical" ? "two vertical screens" : "lobby 1, 2, 3 and fitness programs screens"} until ${fmtDay(it.event_date)}, and re-arrange the lobby playlists so nothing overlaps.`);
   else if (q.dataset.yq === "remove_expired") ack = await acknowledge("Claude will take every graphic that's past its end date off the TV screens. Nothing else moves.");
   if (q && (window.__ykinds || new Set()).has(q.dataset.yq)) {
-    $("#yodeckJob").insertAdjacentHTML("afterbegin", `<div class="note info">That's already been sent and is waiting for Adam's Server. Watch the bar below.</div>`); return;
+    $("#yodeckJob").insertAdjacentHTML("afterbegin", `<div class="note info">That's already been sent and is waiting for the Marketing Server. Watch the bar below.</div>`); return;
   }
   if ((m || q.dataset.yq === "remove_expired") && !ack) return;
   b.disabled = true;
@@ -6174,7 +6175,7 @@ const HELP = {
     ["Prepare today's package", "Press the button. Claude reads the day's posts in Asana and builds the package. It takes a few minutes."],
     ["Download the graphic", "Each post shows its picture with a Download button."],
     ["Check the words", "Each post shows one copy box with an Instagram / Facebook switch above it. Press Edit to change the wording, then Save. Press Copy if you're posting it yourself."],
-    ["Or let Claude schedule it", "Under a ready post, pick “Next optimal time slot” or “Post immediately” and press “Schedule post”. Claude puts it in Sprout on Adam's Server with alt text and tags. It runs on Adam's Server within a couple of minutes."],
+    ["Or let Claude schedule it", "Under a ready post, pick “Next optimal time slot” or “Post immediately” and press “Schedule post”. Claude puts it in Sprout on the Marketing Server with alt text and tags. It runs on the Marketing Server within a couple of minutes."],
     ["Mark them as posted", "Once the posts have gone out, press “Mark today's posts as posted”. That completes them in Asana."] ],
     tip: "Posts under “Not ready” are missing something, usually copy or a graphic. The note says what." },
   stories: { title: "Story Maker", lead: "The day's Instagram stories, in the order to post them.", steps: [
@@ -6200,7 +6201,7 @@ const HELP = {
     ["Green", "Working."],
     ["Yellow", "A minor issue: things still work, or they wait and catch up by themselves (for example Sprout signed out: posts wait and go out once Adam signs in)."],
     ["Red", "Something people rely on has stopped and won't fix itself. Red ones also show on the Home page. Adam is told; you don't need to do anything."] ],
-    tip: "It checks again every minute while the page is open. Adam's Server reports in every 5 minutes." },
+    tip: "It checks again every minute while the page is open. The Marketing Server reports in every 5 minutes." },
   events: { title: "Events list", lead: "Every event on the mnjcc.org calendar, and where it shows.", steps: [
     ["New events come in by themselves", "Every weekday at 8:30 am AMP reads Asana. An event whose social copy and social graphic are both approved (marked complete, or approved in a comment) goes onto the website calendar straight away, with its graphic, dates, card text and registration link. “Check for new events” does the same now."],
     ["Tick the pages", "Each event shows on the Home calendar and any other page you tick: Al Green Theatre, Adult Daytime, The Speakers Annex, LGBTQ+ at the J. AMP ticks them from Asana; change them here. A change to a live event goes on the website straight away."],
@@ -6237,7 +6238,7 @@ const HELP = {
     ["See what's up", "Each playlist lists its graphics in order and the date each one comes down."],
     ["Look for missing Yodecks", "Finds graphics approved in Asana that aren't on the screens yet. Press “Put it up” next to one to add it."],
     ["Or put one up yourself", "Pick the file, give it a name, set the event start date and choose Horizontal or Vertical, then press “Put it on the screens”."],
-    ["Wait a couple of minutes", "Adam's Server does the work and the box at the top says when it's done."] ],
+    ["Wait a couple of minutes", "The Marketing Server does the work and the box at the top says when it's done."] ],
     tip: "Horizontal graphics go on lobby screens 1, 2, 3 and the fitness programs screen; vertical ones on the two vertical screens. They come down after the event start date." },
   meta: { title: "Meta Ads", lead: "Set up a Facebook and Instagram ad the MNjcc way.", steps: [
     ["Fill in the brief", "The name, the landing page, the budget, the dates and who it's for. It saves by itself once it has a name."],

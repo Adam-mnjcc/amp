@@ -752,7 +752,7 @@ function openDetail(i) {
   $("dFacts").innerHTML = facts.filter(f => f[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
   $("dTags").innerHTML = [...(r.j || []), ...r.t].map(t => `<button>${esc(t)}</button>`).join("");
   $("dTags").querySelectorAll("button").forEach(b => b.onclick = () => { closeDetail(); $("q").value = b.textContent; run(); });
-  if (r.pd && r.pd.startsWith("server:")) {   // uploaded while SharePoint was signed out: only on Adam's Server until it's filed (2026-12-17)
+  if (r.pd && r.pd.startsWith("server:")) {   // uploaded while SharePoint was signed out: only on the Marketing Server until it's filed (2026-12-17)
     $("dOpen").href = "#"; $("dOpen").removeAttribute("target"); $("dOpen").textContent = "Waiting for SharePoint";
     $("dOpen").onclick = e => e.preventDefault();
     $("dNote").textContent = "This photo goes into SharePoint when Adam next signs in (usually within a day). Until then, ask Adam if you need the full-size original.";
