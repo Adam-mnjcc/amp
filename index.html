@@ -1627,10 +1627,13 @@ function makeShortBox(root, target) {
       let state = `<span class="badge off">Not made yet</span>`;
       if (r && !clash && r.short) state = `<span class="badge ok">Ready</span> ${copyBtn(r.short)}`;
       else if (clash) state = `<span class="badge wait">Name taken</span>`;
-      return { id: ch.send, missing: !(r && !clash && r.short), clash: !!clash,
+      return { id: ch.send, missing: !(r && !clash && r.short), clash: !!clash, line: r && !clash && r.short ? `${ch.label}: ${r.short}` : "",
         html: `<tr><td><i class="fdot" data-ch="${ch.id}"></i>${esc(ch.label)}</td><td><code>${esc(`${SHORT_DOMAIN}/${s ? path : "…-" + ch.suffix}`)}</code></td><td style="text-align:right">${t.wait ? "" : state}</td></tr>` };
     });
-    root.querySelector(".short").innerHTML = rows.map(r => r.html).join("");
+    // "Copy all" (Adam 2026-12-18): every ready short link at once, one per line with its format.
+    const ready = t.wait ? [] : rows.filter(r => r.line);
+    root.querySelector(".short").innerHTML = rows.map(r => r.html).join("")
+      + (ready.length > 1 ? `<tr><td colspan="3" style="text-align:right">${copyBtn(ready.map(r => r.line).join("\n"), `Copy all ${ready.length}`)}</td></tr>` : "");
     const todo = rows.filter(r => r.missing && !r.clash), clash = rows.some(r => r.clash), go = root.querySelector("[data-go]");
     go.dataset.channels = todo.map(r => r.id).join(",");
     go.textContent = busy ? "Making your links…" : t.wait ? t.wait : needOther ? "Say what the other format is" : !rows.length ? "Pick at least one format" : !s ? "Add a short link name"
@@ -1726,7 +1729,7 @@ function renderHistory() {
       <div class="shead"><h3>${esc(g.title)}</h3><span class="meta">${g.date ? fmtDate(g.date) : ""}</span></div>
       <div class="meta">Short link name: <code>${esc(g.campaign)}</code></div>
       <div class="dest"><a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.url)} ↗</a></div>
-      <table class="short">${g.links.map(l => `<tr><td><i class="fdot" data-ch="${esc(l.ch)}"></i>${esc(l.label)}</td><td><code>${esc(l.short.replace(/^https?:\/\//, ""))}</code></td><td style="text-align:right">${copyBtn(l.short)}</td></tr>`).join("")}</table>
+      <table class="short">${g.links.map(l => `<tr><td><i class="fdot" data-ch="${esc(l.ch)}"></i>${esc(l.label)}</td><td><code>${esc(l.short.replace(/^https?:\/\//, ""))}</code></td><td style="text-align:right">${copyBtn(l.short)}</td></tr>`).join("")}${g.links.length > 1 ? `<tr><td colspan="3" style="text-align:right">${copyBtn(g.links.map(l => `${l.label}: ${l.short}`).join("\n"), `Copy all ${g.links.length}`)}</td></tr>` : ""}</table>
       <button class="btn small quiet" data-sagain="${esc(g.campaign)}">Add another format</button>
     </div>`).join("") : `<div class="empty">Nothing matches that. Try fewer words.</div>`);
 }
@@ -2463,6 +2466,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 const PATCH_NOTES = [
   { date: "2026-12-18", changes: [
     "**Deep Link Finder: one link for a whole program.** Search a program's name (Kesher, say) and a card on top gives its Program link, which opens every course in it on one page.",
+    "**Copy all short links at once.** In Deep Link Finder and Short Link Maker, under your short links, Copy all copies every ready one with its format name (Instagram, Facebook...).",
     "**Deep Link Finder has a Copy all links button** on every card: the Course link, each session still open or coming up and the Program link, each with its name, ready to paste.",
     "**Deep Link Finder now has all three Winter Lishma courses** (Jewish Wisdom, Jewish Chant Intensive, Second Temple Period), plus Kesher's new Hebrew programs, Cookies for JCares and Basketball 5-7, which Salesforce's report had left out. A session with no sign-up dates in Salesforce now says so instead of \"Open now\": check its link before using it.",
     "**Do Not Use photos are deleted from SharePoint.** For legal reasons, a photo marked Do Not Use in Photo Finder goes to SharePoint's recycle bin 24 hours after it's marked, and leaves Photo Finder. Marked one by mistake? Press Remove Do Not Use within the 24 hours and it stays. The photos already marked have been deleted.",
