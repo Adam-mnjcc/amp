@@ -2465,6 +2465,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-18", changes: [
+    "**A post moves to Posted / scheduled by itself** as soon as Schedule post finishes, without reloading the page.",
     "**Fridays: posts can go out right up to sunset** (was an hour before, and never after 5 pm in winter). When time runs short on a Friday, Schedule post puts posts 30 minutes apart instead of an hour. Nothing ever goes out after sunset.",
     "**Photo Finder's pictures load by themselves again.** A preview that doesn't load first time is tried again on its own. If SharePoint has signed you out, a line on top says so: press Sign in to SharePoint, then come back and the pictures fill in.",
     "**Events list adds missing graphics.** An event already on the website calendar with only the grey stand-in picture gets its graphic by itself at the morning check, once the social graphic is approved.",
@@ -4356,6 +4357,7 @@ async function showSched(box) {
   // tell people when it changes from waiting to done/failed while the page is open
   const prev = (window.__schedSeen = window.__schedSeen || {})[path];
   if (r && prev && prev !== r.status && !/queued|working/.test(r.status)) {
+    if (r.status === "done") window.__pkgStale = true;   // the package's sections need reloading (loadSched)
     const post = box.dataset.sched.replace(/\s*\(\d{4}-\d\d-\d\d\)$/, "");
     /* the notification comes from Running now (loadActivity), once per device */
   }
@@ -4392,6 +4394,17 @@ async function loadSched(root) {
   const boxes = [...root.querySelectorAll("[data-sched]")];
   const [res] = await Promise.all([Promise.all(boxes.map(showSched)), showSproutNote()]);
   const busy = res.some(x => x === true), waiting = res.includes("wait");
+  // A post that has just been scheduled or posted moves to "Posted / scheduled" by itself (Adam 2026-12-18: Moving
+  // Memory stayed under Ready to schedule until the page was reloaded). Adam's Server writes the time into posts.md in
+  // the same push, so the package is read again; if a done post still has no such line, once more 15 s later.
+  const unmoved = boxes.some(b => b.dataset.day === today() && (b.dataset.state || "").startsWith("done")
+    && !/(Scheduled in Sprout|Posted directly|Posted):/i.test(b.closest(".card.item")?.textContent || ""));
+  if (root.closest("#tab-posts") && (window.__pkgStale || unmoved) && (window.__pkgTries || 0) < 3) {
+    window.__pkgStale = false; window.__pkgTries = (window.__pkgTries || 0) + 1;
+    // never while someone is typing on the page (an edit in progress would be lost)
+    setTimeout(() => { if (!typingIn(document.getElementById("tab-posts"))) refreshDay("posts").catch(() => {}); },
+      window.__pkgTries === 1 ? 3000 : 15000);
+  } else if (!unmoved && !window.__pkgStale) window.__pkgTries = 0;
   clearTimeout(schedTimer);
   // live progress every 8 seconds; a post waiting for Sprout's sign-in is checked every minute
   if (busy || waiting) schedTimer = setTimeout(() => { if (document.contains(root)) loadSched(root); }, busy ? 8000 : 60000);
