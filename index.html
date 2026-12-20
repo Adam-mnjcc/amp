@@ -2464,6 +2464,10 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
+  { date: "2026-12-20", changes: [
+    "**Every post is checked before it goes out.** The package checks the graphic, link and copy against Asana, the Deep Link Finder and mnjcc.org. Right before posting, Schedule post checks again that the graphic still matches Canva and every link opens the right page. Anything clearly wrong is held with a note saying what to fix, and nothing is posted.",
+    "**Moving Canva designs go out as videos.** If a design is animated in Canva, the post uses the video instead of a still picture.",
+  ] },
   { date: "2026-12-18", changes: [
     "**Posts list who to tag.** Every package now finds the program's own accounts, every partner and the teachers or presenters (when they have a public account), and Schedule post ends with \"Still to do by hand: tag …\" because Sprout can't add tags itself.",
     "**Yodeck checks the QR code before a graphic goes up.** It must be one of our short links and open that program's own page. If not, the graphic isn't put up and the Yodeck page says how to fix it.",
