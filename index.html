@@ -2464,6 +2464,9 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
+  { date: "2026-12-21", changes: [
+    "**Status shows when a service is down.** Adam can mark a service like Yodeck as down, and it shows red on the Status page and on Home until it's back. Today: Yodeck is down for maintenance, so TV screens can't be changed.",
+  ] },
   { date: "2026-12-20", changes: [
     "**Every post is checked before it goes out.** The package checks the graphic, link and copy against Asana, the Deep Link Finder and mnjcc.org. Right before posting, Schedule post checks again that the graphic still matches Canva and every link opens the right page. Anything clearly wrong is held with a note saying what to fix, and nothing is posted.",
     "**Moving Canva designs go out as videos.** If a design is animated in Canva, the post uses the video instead of a still picture.",
@@ -3824,11 +3827,12 @@ function statusItems(st) {
   if (!j && signedOut("sprout")) j = ["warn", `Sprout signed the Marketing Server out ${ago(mins(si.sprout.since))}. Schedule post requests wait and go out by themselves once Adam signs in again.`];
   add("Schedule post (Sprout)", "Schedules posts in Sprout from the Posting Package.", j ? j[0] : "ok", j ? j[1] : "Signed in to Sprout and working.", j ? "python tools/amp_browser.py login sprout (at the server)" : "");
   // 4. Yodeck
-  j = queueSays("yodeck", "Yodeck requests");
+  const outage = k => (b.outages || {})[k];   // marked by hand in data/outages.json on the server (Adam 2026-12-21)
+  j = outage("yodeck") ? ["bad", outage("yodeck").line || "Yodeck is down. Screens can't be changed until it's back."] : queueSays("yodeck", "Yodeck requests");
   if (!j && signedOut("yodeck")) j = ["warn", "Yodeck signed the Marketing Server out and the saved password didn't sign it back in. Yodeck requests will fail until Adam signs in."];
   const yodeckDue = weekdayAfter(9, 40) && !ranToday((b.checks || {}).yodeck_missing);
   if (!j && yodeckDue) j = ["warn", "Today's 9 am check for missing Yodecks hasn't run yet."];
-  add("Yodeck (TV screens)", "Puts graphics on the screens, and every weekday at 9 am checks for missing ones and puts them up.", j ? j[0] : "ok", j ? j[1] : "Signed in and working.", j ? (signedOut("yodeck") ? "bash tools/sign-in-to-yodeck.sh (at the server)" : "tail ~/AMP/watcher.log") : "");
+  add("Yodeck (TV screens)", "Puts graphics on the screens, and every weekday at 9 am checks for missing ones and puts them up.", j ? j[0] : "ok", j ? j[1] : "Signed in and working.", j ? (outage("yodeck") ? "When Yodeck is back: take \"yodeck\" out of data/outages.json on the server" : signedOut("yodeck") ? "bash tools/sign-in-to-yodeck.sh (at the server)" : "tail ~/AMP/watcher.log") : "");
   // 5. Events list
   j = queueSays("events", "event checks");
   if (!j && st.webflow && !st.webflow.ok) j = ["bad", "Webflow isn't taking AMP's key, so the Events list can't read or change the website calendar."];
