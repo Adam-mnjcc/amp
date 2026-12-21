@@ -336,6 +336,26 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   .app p { margin: 0; color: var(--muted); font-size: 15px; flex: 1; }
   .app .go { color: var(--t, var(--c, var(--accent))); font-weight: 500; font-size: 15px; }
 
+  /* Developer view (Adam 2026-12-21): the </> button in the header; data from web/dev-view.json inside amp.bin */
+  #devBtn { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; }
+  #devBtn[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  .devinfo { display: none; }
+  .devview #apps .app p { flex: 0 0 auto; } .devview #apps .app .devinfo { flex: 1; }
+  .devview .devinfo { display: block; margin-top: 4px; padding-top: 10px; border-top: 1px dashed var(--line); font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); }
+  .devinfo .r { display: grid; grid-template-columns: 44px 1fr; gap: 6px; margin: 0 0 5px; }
+  .devinfo .r b { color: var(--muted); font-weight: 600; text-transform: uppercase; font-size: 10.5px; letter-spacing: .04em; padding-top: 1px; }
+  .devinfo .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
+  .dk { display: inline-block; border-radius: 6px; padding: 1px 7px; font: 11px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; border: 1px solid; --k: #6b7a80; color: var(--k);
+    border-color: color-mix(in srgb, var(--k) 45%, transparent); background: color-mix(in srgb, var(--k) 10%, transparent); }
+  .dk.official { --k: #2e8b57; } .dk.internal { --k: #c98a00; } .dk.browser { --k: #d0583a; } .dk.ai { --k: #8a5cc2; } .dk.hosting { --k: #4b7bb9; }
+  [data-theme="dark"] .dk.official { --k: #5fc48d; } [data-theme="dark"] .dk.internal { --k: #e7b84a; } [data-theme="dark"] .dk.browser { --k: #ef8a6f; }
+  [data-theme="dark"] .dk.ai { --k: #b994e6; } [data-theme="dark"] .dk.hosting { --k: #789cca; }
+  #devBehind { max-width: 1100px; margin: 28px auto 0; }
+  #devBehind h2 { font-size: 20px; margin: 0 0 4px; }
+  #devBehind .legend { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0 14px; color: var(--muted); font-size: 13px; }
+  #devBehind .app { cursor: default; }
+  #devBehind .app:hover { transform: none; }
+
   /* link tools (Deep Link Finder + Short Link Maker) */
   .dl { display: grid; grid-template-columns: minmax(0, 1fr) 410px; gap: 18px; align-items: start; }
   @media (max-width: 980px) { .dl { grid-template-columns: minmax(0, 1fr); } }
@@ -744,6 +764,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
         <div id="actPanel" class="actpanel" hidden></div>
       </div>
       <button class="btn small" data-tab="account" id="acctBtn" title="Your account" aria-label="Your account">👤</button>
+      <button class="btn small" id="devBtn" type="button" hidden aria-pressed="false" title="Developer view: where each tool's data comes from and goes" aria-label="Developer view">&lt;/&gt;</button>
       <button class="btn small theme-btn" id="themeBtn" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">🌙</button>
       <button class="btn small" id="helpBtn" aria-label="Help">?<span class="hide-phone"> Help</span></button>
     </div>
@@ -765,6 +786,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
     <div id="critNote"></div>
     <div id="appNote"></div>
     <div class="apps" id="apps"></div>
+    <div id="devBehind" hidden></div>
   </section>
 
   <section id="tab-photos" class="hidden"><iframe id="photoFrame" title="Photo Finder"></iframe></section>
@@ -1149,6 +1171,37 @@ const APPS = [
 $("#apps").innerHTML = APPS.map(a => `<button class="card app" style="--c:${a.c};--t:${a.t}" data-tab="${a.id}">
   <span class="ico">${svg(a.id)}</span><h3>${a.name}</h3><p>${a.text}</p><span class="go">Open ${a.name} →</span></button>`).join("");
 
+/* ---------- Developer view (Adam 2026-12-21): for each tool, where its data comes from, where it goes and which
+   APIs and connections it uses, on its own box on Home, plus boxes for the automations that have no page. Toggled by
+   the </> button in the header (remembered on this device). The data is web/dev-view.json, inside the encrypted
+   amp.bin, so it only shows after sign-in and never sits in the public page. Licenses are marketing only. */
+let DEV = null;
+const DEV_KEY = "amp-dev";
+const DEV_KINDS = { official: "Official API", internal: "Unofficial internal API", browser: "Browser automation", ai: "Claude / AI", hosting: "Hosting / storage" };
+function devBlock(d) {
+  const r = (k, v) => v ? `<span class="r"><b>${k}</b><span>${esc(v)}</span></span>` : "";
+  return `<span class="devinfo">${r("In", d.in)}${r("Out", d.out)}${r("Runs", d.runs)}${r("Keys", d.keys)}
+    <span class="tags">${(d.conn || []).map(([n, k]) => `<span class="dk ${esc(k)}" title="${esc(DEV_KINDS[k] || k)}">${esc(n)}</span>`).join("")}</span></span>`;
+}
+function renderDev() {
+  const btn = $("#devBtn"), on = !!DEV && store.get(DEV_KEY) === "1";
+  btn.hidden = !DEV;
+  btn.setAttribute("aria-pressed", on ? "true" : "false");
+  document.documentElement.classList.toggle("devview", on);
+  document.querySelectorAll("#apps .devinfo").forEach(x => x.remove());
+  const box = $("#devBehind");
+  box.hidden = !on;
+  if (!DEV) { box.innerHTML = ""; return; }
+  document.querySelectorAll("#apps .card.app").forEach(card => {
+    const d = DEV.apps && DEV.apps[card.dataset.tab];
+    if (d) card.querySelector(".go").insertAdjacentHTML("beforebegin", devBlock(d));
+  });
+  box.innerHTML = `<h2>Behind the scenes</h2><p class="meta" style="margin:0">Automations with no page of their own. Updated ${esc(DEV.updated || "")}.</p>
+    <div class="legend">Connection kinds: ${Object.entries(DEV_KINDS).map(([k, n]) => `<span class="dk ${k}">${n}</span>`).join("")}</div>
+    <div class="apps">${(DEV.behind || []).map(b => `<div class="card app" style="--c:${b.c || "var(--teal)"}"><h3>${esc(b.name)}</h3>${devBlock(b)}</div>`).join("")}</div>`;
+}
+$("#devBtn").addEventListener("click", () => { store.set(DEV_KEY, store.get(DEV_KEY) === "1" ? "0" : "1"); renderDev(); });
+
 /* ---------- light / dark (Adam 2026-12-01): sun/moon button, remembered on this device; Photo Finder follows ---------- */
 const THEME_KEY = "amp-theme";
 const isDark = () => document.documentElement.dataset.theme
@@ -1233,7 +1286,8 @@ async function unlock() {
   AMP.key = KEY; markReady(KEY);
   const gz = await openBlob(await (await fetch("amp.bin", { cache: "no-cache" })).arrayBuffer());
   const amp = JSON.parse(await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream("gzip"))).text());
-  LINKS = amp.links; BACKEND = amp.backend || null;
+  LINKS = amp.links; BACKEND = amp.backend || null; DEV = amp.dev || null;
+  renderDev();
   renderAccount();
   index(); renderCats(); render(); shortBox.render();
   if (BACKEND) loadRegistry().then(() => { sLoaded = true; deepBox.render(); shortBox.render(); if (sView === "history") renderHistory(); }).catch(() => {});
@@ -2465,6 +2519,7 @@ const PAGE_NAMES = { home: "Home", photos: "Photo Finder", posts: "Posting Packa
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-21", changes: [
+    "**Developer view.** The </> button at the top shows, on each tool's box on Home, where its information comes from, where it goes and which services it connects to, plus boxes for the automations that run in the background. Press it again to hide it.",
     "**Status shows when a service is down.** Adam can mark a service like Yodeck as down, and it shows red on the Status page and on Home until it's back. Today: Yodeck is down for maintenance, so TV screens can't be changed.",
   ] },
   { date: "2026-12-20", changes: [
