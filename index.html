@@ -1177,7 +1177,7 @@ $("#apps").innerHTML = APPS.map(a => `<button class="card app" style="--c:${a.c}
    amp.bin, so it only shows after sign-in and never sits in the public page. Licenses are marketing only. */
 let DEV = null;
 const DEV_KEY = "amp-dev";
-const DEV_KINDS = { official: "Official API", internal: "Unofficial internal API", browser: "Browser automation", ai: "Claude / AI", hosting: "Hosting / storage" };
+const DEV_KINDS = { official: "Official API", internal: "Reverse-engineered API", browser: "Browser automation", ai: "Claude / AI", hosting: "Hosting / storage" };
 function devBlock(d) {
   const r = (k, v) => v ? `<span class="r"><b>${k}</b><span>${esc(v)}</span></span>` : "";
   return `<span class="devinfo">${r("In", d.in)}${r("Out", d.out)}${r("Runs", d.runs)}${r("Keys", d.keys)}
