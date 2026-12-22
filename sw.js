@@ -1,12 +1,11 @@
-// AMP's service worker (docs/phone-app.md). It does three small things and nothing else:
+// AMP's service worker (docs/phone-app.md). It does two small things and nothing else:
 //   1. shows notifications: the page's own "it's done" ones, and the ones the Marketing Server sends when AMP is closed
 //      (push, through the sign-in service: tools/amp_push.py, /push/* in auth/worker.js);
-//   2. opens AMP at the right page when a notification is tapped;
-//   3. on Android, takes photos and videos shared from the phone's gallery (Share → AMP) and hands them to Add photos.
-// It never caches the site and never touches the sign-in or any of AMP's data. Shared photos wait in a small holding
-// area ("amp-share") only until AMP is open and signed in, then they are removed from it.
+//   2. opens AMP at the right page when a notification is tapped.
+// It never caches the site and never touches the sign-in or any of AMP's data.
 self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
+// "amp-share" held photos shared to Add photos (removed 2026-12-22): cleared from phones that still have it.
+self.addEventListener("activate", e => e.waitUntil(Promise.all([self.clients.claim(), caches.delete("amp-share")])));
 
 self.addEventListener("push", e => {
   let d = {};
@@ -27,22 +26,4 @@ self.addEventListener("notificationclick", e => {
     open.postMessage({ amp: "goto", url });
     return open.focus();
   }));
-});
-
-// Android's share sheet sends the photos here (manifest.webmanifest "share_target").
-self.addEventListener("fetch", e => {
-  const u = new URL(e.request.url);
-  if (e.request.method !== "POST" || u.pathname !== new URL("share", self.registration.scope).pathname) return;   // everything else goes straight to the network, untouched
-  e.respondWith((async () => {
-    try {
-      const form = await e.request.formData(), cache = await caches.open("amp-share");
-      let n = 0;
-      for (const f of form.getAll("media")) {
-        if (!f || typeof f === "string" || !f.size) continue;
-        await cache.put(new Request(self.registration.scope + "shared/" + Date.now() + "-" + n++), new Response(f, { headers: {
-          "Content-Type": f.type || "application/octet-stream", "X-Name": encodeURIComponent(f.name || "photo.jpg"), "X-Modified": String(f.lastModified || Date.now()) } }));
-      }
-    } catch (err) { /* nothing usable was shared: AMP just opens on Add photos */ }
-    return Response.redirect(self.registration.scope + "#/addphotos", 303);
-  })());
 });
