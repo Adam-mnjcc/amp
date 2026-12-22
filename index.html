@@ -103,7 +103,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   .btn:disabled { opacity: .5; cursor: not-allowed; }
   /* Button kinds (docs/site-design.md): solid = the one main step, outlined = a second choice, quiet = a small extra.
      A main button that can't be pressed yet goes grey, so it reads as a hint and not as something to press. */
-  /* Main buttons take their section's colour (Adam 2026-12-09): Social purple, Website blue, TV screens orange,
+  /* Main buttons take their section's colour (Adam 2026-12-09): Social purple, Photos green, Website blue, TV screens orange,
      Info blue-grey, Home teal. --sci is the shade that passes contrast with the button text in both themes. */
   main .btn.primary:not(:disabled), main .btn.small.primary:not(:disabled) { background: var(--sci, var(--accent)); border-color: var(--sci, var(--accent)); }
   main .btn.primary:not(:disabled):hover, main .btn.small.primary:not(:disabled):hover { background: color-mix(in srgb, var(--sci, var(--accent)) 82%, var(--text)); border-color: color-mix(in srgb, var(--sci, var(--accent)) 82%, var(--text)); }
@@ -527,6 +527,20 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   .jobbox { max-width: 900px; }
   .jobbox .note { margin: 0 0 14px; font-size: 15px; }
   .jobbox .note.good { background: var(--ok-soft); color: var(--ok); }
+  /* Photo tagger */
+  .dropzone { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 28px 16px; border: 2px dashed var(--line);
+    border-radius: var(--r-lg, 12px); text-align: center; cursor: pointer; }
+  .dropzone.over, .dropzone:focus-visible { border-color: var(--sci, var(--accent)); background: var(--chip); }
+  .tglist { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+  .tgcard { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .tgcard .pic { aspect-ratio: 3 / 2; background: var(--chip); position: relative; }
+  .tgcard .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  #tab-tagger .note.good { background: var(--ok-soft); color: var(--ok); }
+  .tgcard .in { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+  .tgcard .nm { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-size: 13.5px; color: var(--muted); }
+  .tgcard .nm span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tgcard textarea { font-size: 15px !important; min-height: 72px; resize: vertical; }
+  .tgcard select { height: 42px !important; min-height: 42px !important; }
   .prog { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 10px; }
   .prog i { display: block; height: 100%; width: 3%; border-radius: 99px; background: var(--accent); transition: width 1s linear; }
   .note.good .prog i { background: var(--ok); } .prog.bad i { background: var(--bad); }
@@ -981,6 +995,35 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
     </div>
   </section>
 
+  <section id="tab-tagger" class="hidden">
+    <div class="pagehead"><div class="eyebrow">Photo tagger</div><h2>Tag a batch of photos</h2>
+      <p>Drop in up to 150 photos. Claude looks at each one and writes a description, tags and a star rating into the photo itself. Then download them and put them in SharePoint. Your photos stay on this device at full size: Claude only sees a small preview of each, and AMP keeps nothing.</p></div>
+    <div class="card pad">
+      <label id="tgDrop" class="dropzone" tabindex="0"><input type="file" id="tgFiles" multiple accept="image/jpeg,image/png,.jpg,.jpeg,.png" hidden>
+        <b>Drop photos here</b><span class="meta">or click to choose them (JPG or PNG)</span></label>
+      <div id="tgLeft" aria-live="polite"></div>
+      <div class="sched" style="align-items:flex-end;margin-top:14px">
+        <label class="fl" style="flex:1;min-width:240px">Event name <small>(optional: it's added to every photo and helps Claude)</small><input type="text" class="field" id="tgEvent" maxlength="120" placeholder="e.g. Family Chanukah Party 2026" autocomplete="off"></label>
+        <button type="button" class="btn primary" id="tgGo" disabled>Pick some photos first</button>
+      </div>
+      <div id="tgSay" aria-live="polite"></div>
+    </div>
+    <div class="card pad" id="tgDone" hidden>
+      <h3 id="tgDoneHead"></h3>
+      <p class="meta" style="margin:0 0 12px">Check them below and change anything that's off, then download. Your changes go into the photos.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn primary" id="tgZip">↓ Download tagged photos</button>
+        <button type="button" class="btn" id="tgCopy">Copy tags for SharePoint</button><button type="button" class="btn quiet" id="tgClear">Start over</button></div>
+      <div id="tgZipSay" aria-live="polite"></div>
+      <details style="margin-top:14px"><summary>Putting them in SharePoint</summary><ol style="margin:10px 0 0;padding-left:20px;line-height:1.7">
+        <li>Unzip the download and drag the photos into a <b>new, empty folder</b> for the event.</li>
+        <li>In that folder, sort by <b>Name, A to Z</b>, then press <b>Edit in grid view</b>.</li>
+        <li>Show these columns, in this order: Photo Description, Photo Tags, Photo Event, Photo Stars, Photo Ages, Photo Setting, Photo Shape.</li>
+        <li>Press <b>Copy tags for SharePoint</b> here, click the first photo's <b>Photo Description</b> box there and paste. Check that the first and last photos match, then press <b>Exit grid view</b>.</li></ol>
+        <p class="meta" style="margin:8px 0 0">The download also has the same tags in a spreadsheet, photo-tags.csv.</p></details>
+    </div>
+    <div id="tgList" class="tglist"></div>
+  </section>
+
   <section id="tab-announce" class="hidden">
     <div class="pagehead"><div class="eyebrow">Website announcement</div><h2>The bar at the top of mnjcc.org</h2>
       <p>For closures and changes people need to know about: a pool closure, an early close, a broken elevator. Write it in your own words and pick the dates. Claude makes it short and on-brand, you check it, and it goes up and comes down by itself.</p></div>
@@ -1070,6 +1113,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   <div class="helpbox"><div class="strip"></div><div class="in" id="helpIn"></div></div>
 </div>
 
+<script src="tagger.js"></script>
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
@@ -1092,6 +1136,7 @@ const ICON = {
   stories: '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',
   links: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>',
   chat: '<path d="M5 5h14v10H10l-4 4v-4H5z"/>',
+  tagger: '<path d="M4 7h3l2-2h6l2 2h3v12H4z"/><circle cx="12" cy="13" r="3.5"/>',
   yodeck: '<rect x="3" y="5" width="18" height="11" rx="1.5"/><path d="M9 20h6M12 16v4"/>',
   meta: '<path d="M4 10v4h3l6 4V6l-6 4z"/><path d="M16.5 9.5a3.5 3.5 0 0 1 0 5M19 7a7 7 0 0 1 0 10"/>',
   announce: '<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15 9h6M15 12h6M15 15h4"/>',
@@ -1108,6 +1153,7 @@ const APPS = [
   { id: "events", name: "Events list", c: "var(--b-jewish)", t: "var(--t-jewish)", text: "Every event on the mnjcc.org calendar and the pages it shows on. AMP puts new approved events on the calendar every weekday; you tick pages and pick which goes first on a busy day." },
   { id: "yodeck", name: "Yodeck", c: "var(--b-fitness)", t: "var(--t-fitness)", text: "What's on the TV screens and when each graphic comes down. Put a new graphic up, or find approved ones that aren't up yet." },
   { id: "meta", name: "Meta Ads", c: "var(--b-arts)", t: "var(--t-arts)", text: "Set up a Facebook and Instagram ad the MNjcc way: a short brief, a plan from Claude, then nine steps in Ads Manager. Every campaign is saved for the team." },
+  { id: "tagger", name: "Photo tagger", c: "var(--b-inclusion)", t: "var(--t-inclusion)", text: "Drop in a batch of photos. Claude writes a description, tags and stars into each one, and you download them ready for SharePoint." },
   { id: "chat", name: "Ask Claude", c: "var(--b-teal)", t: "var(--t-teal)", text: "A chat window on every page. Ask anything about our marketing or how AMP works: fix a story, find something in Asana or Canva, get caption ideas." },
 ];
 $("#apps").innerHTML = APPS.map(a => `<button class="card app" style="--c:${a.c};--t:${a.t}" data-tab="${a.id}">
@@ -1401,6 +1447,7 @@ Object.assign(ICON, {
 const NAV = [
   { id: "home", name: "Home", icon: "home", b: "teal", pages: [["home", "Home"]] },
   { id: "social", name: "Social", icon: "social", b: "arts", pages: [["posts", "Posting Package"], ["stories", "Story Maker"], ["meta", "Meta Ads"]] },
+  { id: "photos", name: "Photos", icon: "tagger", b: "inclusion", pages: [["tagger", "Photo tagger"]] },
   { id: "web", name: "Website and links", short: "Website", icon: "web", b: "jewish", pages: [["events", "Events list"], ["announce", "Website announcement"], ["links", "Deep Link Finder"], ["short", "Short Link Maker"]] },
   // Analytics (Beta): only Adam and Ira see it for now (Adam 2026-12-11, after Ira: "stats without context is a scary
   // sitch"). How posts did lives here too, so Social has no numbers. canSeeAnalytics() and applyAccess() below.
@@ -2066,12 +2113,12 @@ async function siteCheck() {
     const on = Date.parse(document.lastModified), lm = Date.parse(r.headers.get("last-modified") || "");
     if (!LIVE.site && on && lm && lm - on > 1000) {
       const sec0 = document.getElementById("tab-" + TAB);
-      if (!pending && !(sec0 && typingIn(sec0)) && !META_DIRTY.size) { location.reload(); return; }
+      if (!pending && !(sec0 && typingIn(sec0)) && !META_DIRTY.size && !tgOpen()) { location.reload(); return; }
     }
     if (!LIVE.site) { LIVE.site = tag; return; }
     if (tag === LIVE.site) return;
     const sec = document.getElementById("tab-" + TAB);
-    if (pending || (sec && typingIn(sec)) || META_DIRTY.size) return;
+    if (pending || (sec && typingIn(sec)) || META_DIRTY.size || tgOpen()) return;   // a photo batch lives only in this page
     location.reload();
   } catch (e) {}
 }
@@ -2421,11 +2468,12 @@ ${text}`;
 let CHAT = [];
 try { CHAT = JSON.parse(store.get("amp.chat") || "[]"); } catch {}
 const IDEAS = ["How do I make a short link?", "You forgot a story today: ", "What's due in Asana this week?", "Where's the Canva design for: ", "Give me three caption ideas for: "];
-const PAGE_NAMES = { home: "Home", posts: "Posting Package", stories: "Story Maker", links: "Deep Link Finder", short: "Short Link Maker", announce: "Website announcement", yodeck: "Yodeck", meta: "Meta Ads", results: "How posts did", analytics: "Analytics", notes: "What's new", log: "Accountability log", time: "How long things take" };
+const PAGE_NAMES = { home: "Home", posts: "Posting Package", stories: "Story Maker", links: "Deep Link Finder", short: "Short Link Maker", tagger: "Photo tagger", announce: "Website announcement", yodeck: "Yodeck", meta: "Meta Ads", results: "How posts did", analytics: "Analytics", notes: "What's new", log: "Accountability log", time: "How long things take" };
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-22", changes: [
+    "**New: Photo tagger**, under Photos. Drop in up to 150 photos and Claude writes a description, tags and stars into each one. Check them, download them and put them in SharePoint. AMP keeps no copies.",
     "**AMP tags partners for you.** A few minutes after a scheduled post goes out, AMP tags the partners listed in the package on Instagram and Facebook. LinkedIn isn't included. The package now looks up new partners' accounts online by itself.",
     "**Schedule post works with videos.** AMP now makes sure Sprout really has the photos or video before it schedules, and if one network fails it remembers which ones already went in.",
     "**Photo Finder and Add photos are gone from AMP**, along with their tags and ratings.",
@@ -5792,6 +5840,147 @@ $("#metaNew").addEventListener("click", () => { if (META.guide) { setView("meta"
 $("#metaPick").addEventListener("change", e => { const c = META.list.find(x => x.id === e.target.value); if (c) metaOpenCampaign(c); });
 window.addEventListener("beforeunload", e => { if ([...META_DIRTY].some(c => c.name.trim())) { metaSave(META.cur); e.preventDefault(); } });
 
+/* ---------- Photo tagger (Adam 2026-12-22, docs/photo-tagger.md) ----------
+   Everything stays in this page: a small preview of each photo goes to Claude through the sign-in service (/tag), and
+   web/tagger.js writes the answers into the original files and zips them. Nothing is uploaded or kept. ---------- */
+const TG = { items: [], busy: false, saved: true, seq: 0 }, TG_MAX = 150, TG_BATCH = 6, TG_LANES = 3;
+function tgOpen() { return TG.busy || (TG.items.some(x => x.t) && !TG.saved); }
+addEventListener("beforeunload", e => { if (tgOpen()) e.preventDefault(); });
+const tgPlural = n => `${n} photo${n === 1 ? "" : "s"}`;
+async function tgPreview(file) {   // what Claude sees: at most 800 px, only for this. The original is never changed by it.
+  const bm = await createImageBitmap(file), k = Math.min(1, 800 / Math.max(bm.width, bm.height)), c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(bm.width * k)); c.height = Math.max(1, Math.round(bm.height * k));
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bm, 0, 0, c.width, c.height);
+  const shape = bm.width > bm.height * 1.05 ? "landscape" : bm.height > bm.width * 1.05 ? "portrait" : "square"; bm.close();
+  let q = .8, url = c.toDataURL("image/jpeg", q);
+  while (url.length > 390000 && q > .3) url = c.toDataURL("image/jpeg", q -= .15);
+  return { url, shape };
+}
+function tgPick(files) {
+  if (TG.busy) return;
+  const all = [...files], bad = [], heic = [];
+  let over = 0;
+  for (const f of all) {
+    if (/\.(heic|heif)$/i.test(f.name)) { heic.push(f.name); continue; }
+    if (!/\.(jpe?g|png)$/i.test(f.name)) { bad.push(f.name); continue; }
+    if (TG.items.some(x => x.file.name === f.name && x.file.size === f.size && x.file.lastModified === f.lastModified)) continue;
+    if (TG.items.length >= TG_MAX) { over++; continue; }
+    TG.items.push({ id: ++TG.seq, file: f, t: null, err: "" });
+  }
+  $("#tgLeft").innerHTML = [heic.length ? `${tgPlural(heic.length)} left out: iPhone HEIC files. Save them as JPG first, then drop them in.` : "",
+    bad.length ? `${bad.length} left out: not a JPG or PNG (${esc(bad.slice(0, 3).join(", "))}${bad.length > 3 ? "…" : ""}).` : "",
+    over ? `${tgPlural(over)} left out: ${TG_MAX} at a time is the most. Do these first, then the rest.` : ""].filter(Boolean)
+    .map(x => `<div class="note wait" style="margin-top:10px">${x}</div>`).join("");
+  tgDraw();
+}
+function tgButtons() {
+  const left = TG.items.filter(x => !x.t).length, done = TG.items.length - left, go = $("#tgGo");
+  go.disabled = TG.busy || !left;
+  go.textContent = TG.busy ? "Tagging…" : !TG.items.length ? "Pick some photos first" : left ? (done ? `Tag the other ${left}` : `Tag ${left === 1 ? "this photo" : `these ${left} photos`}`) : "All tagged ✓";
+  $("#tgDone").hidden = !done || TG.busy;
+  $("#tgDoneHead").textContent = left ? `${done} of ${TG.items.length} tagged` : `${tgPlural(done)} tagged`;
+  $("#tgZip").textContent = `↓ Download ${tgPlural(done)}`;
+}
+function tgCard(x) {
+  const t = x.t, el = document.createElement("div"); el.className = "card tgcard"; el.dataset.tg = x.id;
+  el.innerHTML = `<div class="pic">${x.pv ? `<img src="${x.pv.url}" alt="${esc(t ? t.description : x.file.name)}">` : ""}</div><div class="in">
+    <div class="nm"><span title="${esc(x.file.name)}">${esc(x.file.name)}</span><button type="button" class="btn small quiet" data-tgx aria-label="Take out ${esc(x.file.name)}">Take out</button></div>
+    ${x.err ? `<div class="note bad">${esc(x.err)}</div>` : ""}
+    ${t ? `${t.check ? `<div class="note wait"><b>Look at this one before posting:</b> ${esc(t.check)}</div>` : ""}
+      <label class="fl">Description<textarea data-tgf="description" maxlength="250" rows="3">${esc(t.description)}</textarea></label>
+      <label class="fl">Tags<textarea data-tgf="tags" maxlength="250" rows="2">${esc(t.tags.join(", "))}</textarea></label>
+      <label class="fl">Stars<select data-tgf="stars">${[5, 4, 3, 2, 1].map(n => `<option value="${n}"${n === t.stars ? " selected" : ""}>${"★".repeat(n)}${"☆".repeat(5 - n)}</option>`).join("")}</select></label>` : ""}</div>`;
+  return el;
+}
+function tgDraw(only) {
+  const box = $("#tgList");
+  if (only) { const old = box.querySelector(`[data-tg="${only.id}"]`); if (old) old.replaceWith(tgCard(only)); }
+  else box.replaceChildren(...TG.items.map(tgCard));
+  tgButtons();
+}
+async function tgRun() {
+  const todo = TG.items.filter(x => !x.t); if (!todo.length || TG.busy) return;
+  TG.busy = true; TG.saved = false; let done = 0, stop = "";
+  const say = $("#tgSay"), event = $("#tgEvent").value.trim();
+  const show = () => { const p = Math.round(100 * done / todo.length); say.innerHTML = `<div class="note info" style="margin-top:14px"><b>${done} of ${todo.length} done.</b> Keep this page open.
+    <div class="prog" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.max(3, p)}%"></i></div></div>`; };
+  show(); tgButtons();
+  const lane = async () => {
+    while (todo.length > lane.at && !stop) {
+      const set = todo.slice(lane.at, lane.at += TG_BATCH), ok = [];
+      for (const x of set) {
+        x.err = "";
+        try { x.pv = x.pv || await tgPreview(x.file); ok.push(x); } catch (e) { x.err = "This photo can't be opened. It may be damaged."; }
+        tgDraw(x);
+      }
+      for (let tries = 0; ok.length && !stop; tries++) {
+        try {
+          const r = await auth("/tag", { event, images: ok.map(x => x.pv.url.slice(x.pv.url.indexOf(",") + 1)) });
+          ok.forEach((x, i) => { const p = r.photos[i]; if (p) x.t = { ...p, shape: x.pv.shape }; else x.err = "Claude missed this one. Press the Tag button to try it again."; });
+          break;
+        } catch (e) {
+          if (e.daily || e.signedOut) { stop = e.message; break; }
+          if (tries >= 3) { ok.forEach(x => { x.err = e.message; }); break; }
+          await wait(e.busy ? 15000 : 4000);
+        }
+      }
+      done += set.length; set.forEach(x => tgDraw(x)); show();
+    }
+  };
+  lane.at = 0;
+  await Promise.all(Array.from({ length: TG_LANES }, lane));
+  TG.busy = false;
+  const left = TG.items.filter(x => !x.t).length;
+  say.innerHTML = stop ? `<div class="note bad" style="margin-top:14px">${esc(stop)}</div>`
+    : left ? `<div class="note wait" style="margin-top:14px">${tgPlural(left)} didn't get tagged. The reason is on each one below. Press the button above to try again.</div>` : "";
+  tgDraw();
+  if (TG.items.some(x => x.t)) $("#tgDone").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+const tgTagged = () => { const ev = $("#tgEvent").value.trim(), list = TG.items.filter(x => x.t), names = Tagger.uniqueNames(list.map(x => x.file.name));
+  return list.map((x, i) => ({ x, name: names[i], t: { ...x.t, event: ev } })); };
+async function tgZip() {
+  const list = tgTagged(), b = $("#tgZip"), say = $("#tgZipSay"), out = [], failed = []; b.disabled = true;
+  try {
+    for (const [i, { x, name, t }] of list.entries()) {
+      b.textContent = `Writing tags… ${i + 1} of ${list.length}`;
+      try {
+        const u = new Uint8Array(await x.file.arrayBuffer()), r = Tagger.tagBytes(u, t), rest = u.subarray(r.rest);
+        out.push({ name, crc: Tagger.crc(rest, Tagger.crc(r.head)), size: r.head.length + rest.length, modified: x.file.lastModified, parts: [r.head, x.file.slice(r.rest)] });
+      } catch (e) {   // never leave a photo out of the download: it goes in as it was, and the page says so
+        failed.push(name); const u = new Uint8Array(await x.file.arrayBuffer());
+        out.push({ name, crc: Tagger.crc(u), size: u.length, modified: x.file.lastModified, parts: [x.file] });
+      }
+      if (i % 5 === 4) await wait(0);
+    }
+    const c = new TextEncoder().encode(Tagger.csv(list));
+    out.push({ name: "photo-tags.csv", crc: Tagger.crc(c), size: c.length, modified: Date.now(), parts: [c] });
+    const url = URL.createObjectURL(new Blob(Tagger.zipParts(out), { type: "application/zip" })), a = document.createElement("a");
+    a.href = url; a.download = `${($("#tgEvent").value.trim() || "Tagged photos").replace(/[\\/:*?"<>|]+/g, " ").trim()}.zip`; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10 * 60000);
+    TG.saved = true;
+    say.innerHTML = `<div class="note good" style="margin-top:12px">Your download has started: ${tgPlural(list.length)} in one .zip.</div>`
+      + (failed.length ? `<div class="note wait" style="margin-top:8px">Tags couldn't be written into ${esc(failed.join(", "))}. The photo is in the download unchanged, and its tags are in photo-tags.csv.</div>` : "");
+  } catch (e) { say.innerHTML = `<div class="note bad" style="margin-top:12px">The download didn't work (${esc(e.message)}). Your tags are still here: try again.</div>`; }
+  b.disabled = false; tgButtons();
+}
+$("#tgFiles").addEventListener("change", e => { tgPick(e.target.files); e.target.value = ""; });
+$("#tgDrop").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#tgFiles").click(); } });
+["dragenter", "dragover"].forEach(k => $("#tgDrop").addEventListener(k, e => { e.preventDefault(); $("#tgDrop").classList.add("over"); }));
+["dragleave", "drop"].forEach(k => $("#tgDrop").addEventListener(k, e => { e.preventDefault(); $("#tgDrop").classList.remove("over"); }));
+$("#tgDrop").addEventListener("drop", e => tgPick(e.dataTransfer.files));
+$("#tgGo").addEventListener("click", tgRun);
+$("#tgZip").addEventListener("click", tgZip);
+$("#tgEvent").addEventListener("input", () => { TG.saved = false; });
+$("#tgCopy").addEventListener("click", e => copyText(e.currentTarget, Tagger.tsv(tgTagged())));
+$("#tgClear").addEventListener("click", () => { if (tgOpen() && !confirm("Clear these photos? You haven't downloaded them since the last change.")) return;
+  TG.items = []; TG.saved = true; $("#tgEvent").value = ""; $("#tgSay").innerHTML = $("#tgZipSay").innerHTML = $("#tgLeft").innerHTML = ""; tgDraw(); });
+$("#tgList").addEventListener("input", e => {
+  const f = e.target.dataset.tgf, c = e.target.closest("[data-tg]"), x = c && TG.items.find(x => x.id === +c.dataset.tg); if (!f || !x || !x.t) return;
+  x.t[f] = f === "stars" ? +e.target.value : f === "tags" ? [...new Set(e.target.value.split(",").map(s => s.trim()).filter(Boolean))] : e.target.value; TG.saved = false;
+});
+$("#tgList").addEventListener("click", e => { const b = e.target.closest("[data-tgx]"); if (!b || TG.busy) return;
+  const id = +b.closest("[data-tg]").dataset.tg; TG.items = TG.items.filter(x => x.id !== id); if (TG.items.some(x => x.t)) TG.saved = false; tgDraw(); });
+
 /* ---------- help: a short picture-style guide for each page ---------- */
 const HELP = {
   home: { title: "Welcome to AMP", lead: "AMP keeps the marketing team's everyday tools in one place.", steps: [
@@ -5841,6 +6030,13 @@ const HELP = {
     ["Press Make it on-brand", "Claude makes it short and to the point, with no apologies or thank-yous: the bar is just for information. Read it, and change anything you like. “Use my words instead” puts your draft back."],
     ["Press Push to live", "Tick the box and type your name. It goes up now, or by itself on the start date, and comes down by itself after the last day."] ],
     tip: "What's up now is at the top of the page. “Change it” fixes the words, dates or link; “Take it down now” or “Cancel” removes it. Notices added straight in Webflow show there too, and also come down by themselves on their end date." },
+  tagger: { title: "Photo tagger", lead: "Descriptions, tags and stars for a batch of photos.", steps: [
+    ["Drop in your photos", "Up to 150 at a time, JPG or PNG. iPhone HEIC photos have to be saved as JPG first."],
+    ["Type the event name", "It's added to every photo and helps Claude know what it's looking at."],
+    ["Press Tag these photos", "Keep the page open while Claude looks at them. 100 photos take a few minutes."],
+    ["Check them, then download", "Change any words, tags or stars that are off. The download is one .zip with every photo at full size, tags inside."],
+    ["Put them in SharePoint", "Drag the photos into a new folder there. To fill in the library's columns too, follow “Putting them in SharePoint” on the page."] ],
+    tip: "Don't close or refresh the page before you download: AMP doesn't keep a copy." },
   short: { title: "Short Link Maker", lead: "Short links for any web page that isn't a registration page.", steps: [
     ["Paste the web address", "The full address, starting with https://"],
     ["Say what it's for", "A few words, like “Chanukah party tickets”. This names the short link."],
