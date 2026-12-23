@@ -977,7 +977,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   <section id="tab-short" class="hidden">
     <div class="pagehead"><div class="eyebrow">Short Link Maker</div><h2>Short links for any web address</h2>
       <p>For anything that isn't a registration page: an Eventbrite page, a news story, a form. Paste the address and get a short
-        <code>mnjcc.s.gy</code> link for each place it will be used.</p></div>
+        <code>go.mnjcc.org</code> link for each place it will be used.</p></div>
     <div class="netswitch" role="group" aria-label="Make links or see history" id="sView" style="margin:0 0 14px">
       <button type="button" data-sview="make" class="on" aria-pressed="true">Make links</button>
       <button type="button" data-sview="history" aria-pressed="false">History</button>
@@ -1148,7 +1148,7 @@ const APPS = [
   { id: "posts", name: "Posting Package", c: "var(--b-arts)", t: "var(--t-arts)", text: "The day's social posts: each graphic with its Facebook and Instagram copy and tracking links, ready to copy." },
   { id: "stories", name: "Story Maker", c: "var(--b-families)", t: "var(--t-families)", text: "The day's Instagram stories in posting order: copy, link and button text for each one." },
   { id: "links", name: "Deep Link Finder", c: "var(--b-jewish)", t: "var(--t-jewish)", text: "Find the registration link for any program, course or session, and make a short link for each place you'll use it." },
-  { id: "short", name: "Short Link Maker", c: "var(--b-aquatics)", t: "var(--t-aquatics)", text: "Turn any web address into short mnjcc.s.gy links that show whether people came from Instagram, Facebook, Yodeck or a flyer." },
+  { id: "short", name: "Short Link Maker", c: "var(--b-aquatics)", t: "var(--t-aquatics)", text: "Turn any web address into short go.mnjcc.org links that show whether people came from Instagram, Facebook, Yodeck or a flyer." },
   { id: "announce", name: "Website announcement", c: "var(--b-teal)", t: "var(--t-teal)", text: "Put a notice in the bar at the top of mnjcc.org, like a closure or an early close. Claude makes it short and on-brand, and it comes down by itself on the end date." },
   { id: "events", name: "Events list", c: "var(--b-jewish)", t: "var(--t-jewish)", text: "Every event on the mnjcc.org calendar and the pages it shows on. AMP puts new approved events on the calendar every weekday; you tick pages and pick which goes first on a busy day." },
   { id: "yodeck", name: "Yodeck", c: "var(--b-fitness)", t: "var(--t-fitness)", text: "What's on the TV screens and when each graphic comes down. Put a new graphic up, or find approved ones that aren't up yet." },
@@ -1595,7 +1595,7 @@ const CHANNELS = [
   { id: "a-frame", label: "A-Frame", suffix: "a-frame" },
   { id: "other", label: "Other" },
 ];
-const SHORT_DOMAIN = "mnjcc.s.gy";
+const SHORT_DOMAIN = "go.mnjcc.org";   // new links (Adam 2026-12-23); older ones stay on mnjcc.s.gy. Same as tools/short_domain.py
 // Nothing is picked to start with, on every visit (Adam 2026-12-02): the person chooses each time.
 const picked = new Set();
 let otherName = store.get("amp.other") || "";
@@ -1637,7 +1637,7 @@ function makeShortBox(root, target) {
       if (r && !clash && r.short) state = `<span class="badge ok">Ready</span> ${copyBtn(r.short)}`;
       else if (clash) state = `<span class="badge wait">Name taken</span>`;
       return { id: ch.send, missing: !(r && !clash && r.short), clash: !!clash, line: r && !clash && r.short ? `${ch.label}: ${r.short}` : "",
-        html: `<tr><td><i class="fdot" data-ch="${ch.id}"></i>${esc(ch.label)}</td><td><code>${esc(`${SHORT_DOMAIN}/${s ? path : "…-" + ch.suffix}`)}</code></td><td style="text-align:right">${t.wait ? "" : state}</td></tr>` };
+        html: `<tr><td><i class="fdot" data-ch="${ch.id}"></i>${esc(ch.label)}</td><td><code>${esc(r && !clash && r.short ? r.short.replace(/^https?:\/\//, "") : `${SHORT_DOMAIN}/${s ? path : "…-" + ch.suffix}`)}</code></td><td style="text-align:right">${t.wait ? "" : state}</td></tr>` };
     });
     // "Copy all" (Adam 2026-12-18): every ready short link at once, one per line with its format.
     const ready = t.wait ? [] : rows.filter(r => r.line);
@@ -2473,6 +2473,7 @@ const PAGE_NAMES = { home: "Home", posts: "Posting Package", stories: "Story Mak
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-23", changes: [
+    "**New short links start with go.mnjcc.org**, our own address, everywhere AMP makes them. Links you already have (mnjcc.s.gy) keep working and don't need changing.",
     "**You can search the photos in SharePoint now.** Open [the photo folder](https://mnjcc.sharepoint.com/sites/MarketingDepartment/Shared%20Documents/007%20-%20Photos%20and%20Videos) and type what you're looking for in its search box, like “kids swimming” or “seniors dancing”. Each photo has a description, tags and a star rating. Never use one that starts with “DO NOT USE”.",
   ] },
   { date: "2026-12-22", changes: [
@@ -3401,7 +3402,7 @@ function anRender() {
       <div class="an-tile flat"><span class="lab">Website, all of yesterday</span><b>${nf(we.yesterday)}</b></div></div>
     <b>Website page views by the hour</b> <span class="meta">the lighter bars are yesterday</span><div class="an-chart" id="anHours"></div>
     <div class="an-grid" style="margin-top:12px"><div><b>What people use</b> <span class="meta">page views, last 7 days</span>${anBars((we.by_device || []).map(d => ({ name: ({ desktop: "Computer", mobile_iphone: "iPhone", mobile_android_phone: "Android phone", mobile_ipad: "iPad", mobile_android_tablet: "Android tablet" }[d.name] || d.name), v: d.views })))}</div>
-    <div><b>Where the pixel counted them</b> <span class="meta">last 7 days</span>${anBars((we.by_site || []).map(d => ({ name: d.name === "mnjcc.s.gy" ? "Our short links (mnjcc.s.gy)" : d.name, v: d.views })))}
+    <div><b>Where the pixel counted them</b> <span class="meta">last 7 days</span>${anBars((we.by_site || []).map(d => ({ name: ["mnjcc.s.gy", "go.mnjcc.org"].includes(d.name) ? `Our short links (${d.name})` : d.name, v: d.views })))}
       <p class="meta" style="margin:8px 0 0">${(we.events || []).map(ev => `${nf(ev.count)} ${ev.name === "PageView" ? "page views" : ev.name === "Lead" ? "leads (a form sent)" : esc(ev.name)}`).join(" · ")} in ${a.days} days.</p></div></div>`;
   anChart($("#anHours"), hrs.map(x => `${new Date(x.h).toLocaleDateString("en-CA", { weekday: "long" })}, ${clock(x.h.slice(11, 16))}`), hrs.map(x => clock(x.h.slice(11, 16)).replace(":00", "")),
     [{ name: "Page views", c: "var(--s-web)", vals: hrs.map(x => x.views) }], { type: "bars", h: 200, dim: hrs.map(x => x.h.slice(0, 10) !== td), label: "Website page views by the hour, yesterday and today" });
@@ -3417,12 +3418,12 @@ function anRender() {
   anPosts();
   // Short links and QR codes
   const lb = anBuckets(["short_link_clicks"], R.from, R.to, by), lt = anTotal(["short_link_clicks"], R.from, R.to);
-  $("#anLinksCard").innerHTML = `<h3>Short links and QR codes</h3><span class="meta">Clicks by real people on our mnjcc.s.gy links, from short.io: ${nf(lt.v)} from ${esc(R.text)}${lt.got < lt.n ? " (short.io's numbers start October 30, 2026)" : ""}.</span>
+  $("#anLinksCard").innerHTML = `<h3>Short links and QR codes</h3><span class="meta">Clicks by real people on our short links (go.mnjcc.org and mnjcc.s.gy), from short.io: ${nf(lt.v)} from ${esc(R.text)}${lt.got < lt.n ? " (short.io's numbers start October 30, 2026)" : ""}.</span>
     <div class="an-chart" id="anLinks"></div>
     <p style="margin:14px 0 0"><b>Where the clicks came from</b> <span class="meta">always the last ${a.days} days: ${nf(li.clicks)} clicks on ${nf(li.links)} links, ${nf(li.qr_and_print)} of them from QR codes, print and TV screens</span></p>
     <div class="an-grid" style="margin-top:8px"><div><b>The kind of place</b>${anBars((li.by_medium || []).map(m => ({ name: AN_MEDIUM[m.name] || m.name, v: m.clicks })))}</div>
     <div><b>Which place exactly</b>${anBars((li.by_source || []).map(s => ({ name: s.name, v: s.clicks })))}</div>
-    <div><b>Most clicked links</b>${anBars((li.top || []).map(t => ({ name: (t.title ? t.title + " · " : "") + (t.path.replace(/^\//, "") || "mnjcc.s.gy on its own"), v: t.clicks })))}</div>
+    <div><b>Most clicked links</b>${anBars((li.top || []).map(t => ({ name: (t.title ? t.title + " · " : "") + (t.path.replace(/^\//, "") || (t.domain || "mnjcc.s.gy") + " on its own"), v: t.clicks })))}</div>
     <div><b>Campaigns</b>${anBars((li.by_campaign || []).map(s => ({ name: s.name, v: s.clicks })))}</div></div>`;
   anChart($("#anLinks"), lb.labels, lb.ticks, lb.series, { type: "bars", h: 200, partial: lb.partial, label: `Short link clicks by ${by}, ${R.text}` });
   // Meta ads
