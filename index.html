@@ -208,7 +208,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
     color: var(--text); font: inherit; font-size: 16px; font-weight: 500; }
   .drawer button:hover { background: var(--bg); }
   .drawer button.on { background: color-mix(in srgb, var(--sc) 16%, transparent); font-weight: 600; box-shadow: inset 3px 0 0 var(--sc); }
-  @media (max-width: 1100px) { .brand .word, .brand .rule { display: none; } .mainnav button { padding: 8px 10px; } }
+  @media (max-width: 1400px) { .brand .word, .brand .rule { display: none; } .mainnav button { padding: 8px 10px; } }
   @media (max-width: 900px) { .mainnav svg { display: none; } .mainnav { gap: 0; } .mainnav button { padding: 8px 9px; } .hide-phone { display: none; } }
   @media (max-width: 760px) {
     .mainnav { display: none; }
@@ -371,6 +371,8 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
   .opts { margin: 6px 0 2px 14px; border-left: 2px solid var(--accent-soft); padding-left: 10px; }
   .opts .row { padding: 3px 0; font-size: 15px; }
   .opts .hint { color: var(--muted); font-size: 13px; padding: 2px 0 4px; }
+  #tab-links .row .t .hint { display: block; color: var(--muted); font-size: 13px; font-weight: 400; margin-top: 3px; padding: 0; }
+  .trx .hint { color: var(--muted); font-size: 13px; }
   .more { background: none; border: 0; color: var(--accent); cursor: pointer; padding: 2px 0; font-size: 14px; }
   .more:hover { text-decoration: underline; }
   .more.on { font-weight: 500; text-decoration: underline; }
@@ -957,6 +959,13 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
     <div id="timeDoc" style="max-width:1000px"></div>
   </section>
 
+  <section id="tab-trec" class="hidden">
+    <div class="pagehead"><div class="eyebrow">Traction Rec Discrepancy Tracker</div><h2>What looks wrong in Traction Rec</h2>
+      <p>AMP reads every current class every 30 minutes and lists what doesn't add up. It only reads Traction Rec: nothing is changed there, and it never sees members' information.</p></div>
+    <p class="meta" id="trMeta" aria-live="polite" style="margin:0 0 12px"></p>
+    <div id="trDoc" style="max-width:1000px"></div>
+  </section>
+
   <section id="tab-links" class="hidden">
     <div class="pagehead"><div class="eyebrow">Deep Link Finder</div><h2>Registration links for any program</h2>
       <p>Search for a program, press the link you want, then make a short link for each place it will be used. The teal button on each card is the one to use. Never use a Class link in promotion.</p></div>
@@ -1141,6 +1150,7 @@ const ICON = {
   meta: '<path d="M4 10v4h3l6 4V6l-6 4z"/><path d="M16.5 9.5a3.5 3.5 0 0 1 0 5M19 7a7 7 0 0 1 0 10"/>',
   announce: '<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15 9h6M15 12h6M15 15h4"/>',
   events: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/>',
+  trec: '<path d="M9 4H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="M12 10v4.5M12 17.5v.1"/>',
   short: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
 };
 const svg = k => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
@@ -1149,6 +1159,7 @@ const APPS = [
   { id: "stories", name: "Story Maker", c: "var(--b-families)", t: "var(--t-families)", text: "The day's Instagram stories in posting order: copy, link and button text for each one." },
   { id: "links", name: "Deep Link Finder", c: "var(--b-jewish)", t: "var(--t-jewish)", text: "Find the registration link for any program, course or session, and make a short link for each place you'll use it." },
   { id: "short", name: "Short Link Maker", c: "var(--b-aquatics)", t: "var(--t-aquatics)", text: "Turn any web address into short go.mnjcc.org links that show whether people came from Instagram, Facebook, Yodeck or a flyer." },
+  { id: "trec", name: "Traction Rec Discrepancy Tracker", c: "var(--b-inclusion)", t: "var(--t-inclusion)", text: "What looks wrong in Traction Rec: a class named for the wrong day, a season that doesn't fit, sign-up closed too early. Checked every 30 minutes." },
   { id: "announce", name: "Website announcement", c: "var(--b-teal)", t: "var(--t-teal)", text: "Put a notice in the bar at the top of mnjcc.org, like a closure or an early close. Claude makes it short and on-brand, and it comes down by itself on the end date." },
   { id: "events", name: "Events list", c: "var(--b-jewish)", t: "var(--t-jewish)", text: "Every event on the mnjcc.org calendar and the pages it shows on. AMP puts new approved events on the calendar every weekday; you tick pages and pick which goes first on a busy day." },
   { id: "yodeck", name: "Yodeck", c: "var(--b-fitness)", t: "var(--t-fitness)", text: "What's on the TV screens and when each graphic comes down. Put a new graphic up, or find approved ones that aren't up yet." },
@@ -1252,6 +1263,7 @@ async function unlock() {
   renderDev();
   renderAccount();
   index(); renderCats(); render(); shortBox.render();
+  if (BACKEND) loadLiveLinks().catch(() => {});
   if (BACKEND) loadRegistry().then(() => { sLoaded = true; deepBox.render(); shortBox.render(); if (sView === "history") renderHistory(); }).catch(() => {});
   renderJobs();
   if (pending && BACKEND) watchJob();
@@ -1448,7 +1460,7 @@ const NAV = [
   { id: "home", name: "Home", icon: "home", b: "teal", pages: [["home", "Home"]] },
   { id: "social", name: "Social", icon: "social", b: "arts", pages: [["posts", "Posting Package"], ["stories", "Story Maker"], ["meta", "Meta Ads"]] },
   { id: "photos", name: "Photos", icon: "tagger", b: "inclusion", pages: [["tagger", "Photo tagger"]] },
-  { id: "web", name: "Website and links", short: "Website", icon: "web", b: "jewish", pages: [["events", "Events list"], ["announce", "Website announcement"], ["links", "Deep Link Finder"], ["short", "Short Link Maker"]] },
+  { id: "web", name: "Website and links", short: "Website", icon: "web", b: "jewish", pages: [["events", "Events list"], ["announce", "Website announcement"], ["links", "Deep Link Finder"], ["short", "Short Link Maker"], ["trec", "Traction Rec tracker"]] },
   // Analytics (Beta): only Adam and Ira see it for now (Adam 2026-12-11, after Ira: "stats without context is a scary
   // sitch"). How posts did lives here too, so Social has no numbers. canSeeAnalytics() and applyAccess() below.
   { id: "analytics", name: "Analytics", beta: true, icon: "chart", b: "fitness", pages: [["analytics", "Analytics"], ["results", "How posts did"]] },
@@ -1524,6 +1536,8 @@ function showTab(name, hist = "push") {
   if (name === "meta") loadMeta();
   if (name === "announce") loadAnnounce();
   if (name === "events") loadEvents();
+  if (name === "trec") loadTrec();
+  if (name === "links") loadLiveLinks();
   if (name === "status") loadStatus();
   if (name === "home") loadStatus(true);
   if (name === "notes") $("#notesDoc").innerHTML = PATCH_NOTES.map(n => `<div class="card" style="padding:16px 20px;margin:12px 0">
@@ -1756,12 +1770,25 @@ $("#sList").addEventListener("click", e => {
 let cat = "", sel = null, open = new Set();
 function windowOf(s) {
   const t = today();
+  if (s.off || (s.o && s.o.length && s.o.every(o => o.off))) return { k: "off", text: "Hidden in Traction Rec" };
   // No Available Online dates in Salesforce (2026-12-18: The Great Comedians, Cookies for JCares): we can't tell if it's open.
   if (!s.f && !s.t) return { k: "none", text: "No sign-up dates" };
   if (s.f && t < s.f) return { k: "wait", text: "Opens " + fmtDate(s.f) };
   if (s.t && t > s.t) return { k: "off", text: "Closed " + fmtDate(s.t) };
   return { k: "ok", text: "Open now" };
 }
+/* The live list (Adam 2026-12-23): the Marketing Server reads Traction Rec every 30 minutes (tools/tr_sync.py) and saves
+   data/tr-links.json. The list built into the site (the last exported report) is only the fallback. */
+async function loadLiveLinks() {
+  if (!BACKEND) return;
+  const j = await gh(repoPath("data/tr-links.json"), { raw: true });
+  if (!j || !(j.courses || []).length || (LINKS && LINKS.updated === j.updated)) return;
+  LINKS = j; open.clear(); index(); renderCats(); render();
+}
+const clsInfo = o => [o.a && (o.z && o.z !== o.a ? `${fmtDate(o.a)} to ${fmtDate(o.z)}` : fmtDate(o.a)), o.d && o.d.replace(/day\b/g, "days").replace(/days(?=,|$)/g, "days"), o.h && o.h.replace("-", " to "), o.g && "ages " + o.g, o.$ && (o.$ === "Free" ? "free" : o.$)].filter(Boolean).join(" · ");
+// what every class of a session has in common, so the session line can say it once
+const sesInfo = s => { const v = k => [...new Set(s.o.map(o => o[k] || ""))], one = k => v(k).length === 1 ? v(k)[0] : "";
+  return s.o.length ? clsInfo({ a: s.o.map(o => o.a).filter(Boolean).sort()[0], z: s.o.map(o => o.z).filter(Boolean).sort().pop(), d: one("d"), h: one("h"), g: one("g"), $: one("$") }) : ""; };
 const season = /\s*[-–]\s*(winter|spring|summer|fall)\s+\d{4}\b/i;
 /* Search (Adam 2026-12-02: forgiving). Capitals, accents and punctuation don't matter, small words are skipped and a
    small typo still matches. When nothing has every word, the closest matches show instead, with rare words
@@ -1859,7 +1886,7 @@ const key = (c, si, oi) => [c.i, si ?? "", oi ?? ""].join("|");
 const pickBtn = (k, label, kind = "btn small") => `<button class="${kind}${sel && sel.k === k ? " on" : ""}" data-pick="${k}">${label}</button>`;
 function render() {
   const res = search(), max = 40;
-  $("#meta").textContent = (res.loose ? `Nothing has every word you typed, so here ${res.length === 1 ? "is the closest match" : `are the ${res.length} closest matches`}` : `${res.length} of ${LINKS.courses.length} courses`) + ` · from the Salesforce report of ${fmtDate(LINKS.report_date)}`;
+  $("#meta").textContent = (res.loose ? `Nothing has every word you typed, so here ${res.length === 1 ? "is the closest match" : `are the ${res.length} closest matches`}` : `${res.length} of ${LINKS.courses.length} courses`) + (LINKS.updated ? ` · live from Traction Rec, ${trAgo(LINKS.updated)}` : ` · from the Salesforce report of ${fmtDate(LINKS.report_date)}`);
   $("#results").innerHTML = programCards(res) + res.slice(0, max).map(({ c, hit }) => {
     const p = LINKS.programs[c.p];
     const multi = streams(c).length > 1;
@@ -1871,9 +1898,9 @@ function render() {
       const showAll = open.has(ok), n = s.o.length;
       const hits = hit ? s.o.filter((o, oi) => hit.has(si + "." + oi)).length : 0;
       return `<div class="sess"><div class="row"><div class="t"><b>${esc(s.n)}</b>
-        <span class="badge ${w.k}">${w.text}</span> ${n ? `<button class="more" data-open="${ok}" aria-expanded="${showAll}">${showAll ? "Hide" : "Show"} ${n} class${n > 1 ? "es" : ""}${hits && !showAll ? ` <span class="hit">· ${hits} match${hits > 1 ? "" : "es"} your search</span>` : ""}</button>` : ""}</div>
+        <span class="badge ${w.k}">${w.text}</span> ${n ? `<button class="more" data-open="${ok}" aria-expanded="${showAll}">${showAll ? "Hide" : "Show"} ${n} class${n > 1 ? "es" : ""}${hits && !showAll ? ` <span class="hit">· ${hits} match${hits > 1 ? "" : "es"} your search</span>` : ""}</button>` : ""}${sesInfo(s) ? `<span class="hint">${esc(sesInfo(s))}</span>` : ""}</div>
         ${pickBtn(ok, "Session link", multi ? "btn small" : "btn small primary")}</div>
-        ${showAll ? `<div class="opts"><div class="hint">Classes: each is one lecture, class, date or time. For information only: never use a Class link in promotion.</div>${s.o.map((o, oi) => `<div class="row"><div class="t">${esc(o.n)}</div>${pickBtn(key(c, si, oi), "Class link", "btn small quiet")}</div>`).join("")}</div>` : ""}</div>`;
+        ${showAll ? `<div class="opts"><div class="hint">Classes: each is one lecture, class, date or time. For information only: never use a Class link in promotion.</div>${s.o.map((o, oi) => `<div class="row"><div class="t">${esc(o.n)}${o.off ? ` <span class="badge off">Hidden</span>` : ""}${clsInfo(o) ? `<span class="hint">${esc(clsInfo(o))}</span>` : ""}</div>${pickBtn(key(c, si, oi), "Class link", "btn small quiet")}</div>`).join("")}</div>` : ""}</div>`;
     }).join("");
     const head = multi
       ? `<div class="row"><div class="t"><b>${esc(c.n)}</b><span>${esc(p.cat)} · ${esc(p.n)}</span><span class="hint">Course link opens all ${streams(c).length} sessions below, so people pick theirs (in person or virtual, an age, a level, a date). Use it when your piece covers all of them; for just one, use its Session link.</span></div>${pickBtn(key(c), "Course link", "btn small primary")}</div>`
@@ -1883,7 +1910,7 @@ function render() {
         <span>${pickBtn("p" + c.p, "Program link", "more")} the whole program page</span>
         <span class="copyall">${copyBtn(allLinks(c), "Copy all links")}</span></div></div>`;
   }).join("") + (res.length > max ? `<div class="meta">Showing the first ${max}. Type more to narrow it down.</div>` : "")
-    || `<div class="empty">Nothing matches. Try one or two words from the name, or the program may be newer than the report.</div>`;
+    || `<div class="empty">Nothing matches. Try one or two words from the name, or the program may not be in Traction Rec yet.</div>`;
 }
 /* "Copy all links" (Adam 2026-12-18): every link worth using for one course, named, ready to paste: the Course link, each
    session still open or coming up, and the Program link. No Class links (never in promotion) and no closed sessions. */
@@ -1948,6 +1975,78 @@ function renderCats() {
   const cats = [...new Set(LINKS.programs.flatMap(p => p.cat.split(", ")))].sort();
   $("#cats").innerHTML = [["", "All"], ...cats.map(c => [c, c])].map(([v, l]) => `<button class="chip${cat === v ? " on" : ""}" data-cat="${esc(v)}">${esc(l)}</button>`).join("");
 }
+
+/* ---------- Traction Rec Discrepancy Tracker (Adam 2026-12-23) ----------
+   data/tr-discrepancies.json is written by the server (tools/tr_sync.py); what people set aside is in
+   data/tr-dismissed.json, written only here: {items: {key: {by, at, why, name, kind}}}. */
+const trAgo = t => { const m = Math.max(0, Math.round((Date.now() - Date.parse(t.replace(/([+-]\d\d)(\d\d)$/, "$1:$2"))) / 60000)); return m < 2 ? "just now" : m < 60 ? `${m} minutes ago` : m < 1440 ? `${Math.round(m / 60)} hour${m < 90 ? "" : "s"} ago` : `${Math.round(m / 1440)} day${m < 2160 ? "" : "s"} ago`; };
+let TREC = null, trBusy = false;
+async function loadTrec() {
+  if (!BACKEND) { $("#trDoc").innerHTML = OFFLINE; return; }
+  if (!TREC) $("#trDoc").innerHTML = `<div class="empty">Loading…</div>`;
+  try {
+    const [d, x] = await Promise.all([gh(repoPath("data/tr-discrepancies.json"), { raw: true }), gh(repoPath("data/tr-dismissed.json"), { raw: true }).catch(() => ({}))]);
+    TREC = { ...d, aside: x.items || {} };
+    if (!trBusy) renderTrec();
+  } catch (e) { $("#trDoc").innerHTML = OFFLINE; }
+}
+function trNote(x) {
+  const lines = (x.items || []).map(i => `${i.name}${x.text !== i.text ? `: ${i.text}` : ""}\n${i.sf}`);
+  return [`${x.kind}: ${x.name}`, x.items && x.text === "Each one is listed below." ? "" : x.text, `To fix: ${x.fix}`, ...lines, x.items ? "" : x.sf || "", x.asana ? `Request: ${x.asana}` : ""].filter(Boolean).join("\n");
+}
+function renderTrec() {
+  const D = TREC, live = D.open.filter(x => !D.aside[x.key]), aside = D.open.filter(x => D.aside[x.key]);
+  const old = Date.now() - Date.parse(D.updated.replace(/([+-]\d\d)(\d\d)$/, "$1:$2")) > 3 * 3600e3;
+  $("#trMeta").innerHTML = `${D.current} current classes checked · ${esc(trAgo(D.updated))}` + (old ? ` <span class="badge wait">Not checked lately: it may be out of date</span>` : "");
+  const links = i => [i.sf && `<a href="${esc(i.sf)}" target="_blank" rel="noopener">Open in Salesforce ↗</a>`, i.portal && `<a href="${esc(i.portal)}" target="_blank" rel="noopener">What members see ↗</a>`, i.asana && `<a href="${esc(i.asana)}" target="_blank" rel="noopener">Asana request ↗</a>`].filter(Boolean).join(" · ");
+  const card = x => `<div class="card trx" style="padding:14px 18px;margin:10px 0">
+    <div><span class="badge ${x.level === "fix" ? "bad" : "wait"}">${esc(x.kind)}</span> <span class="hint" style="display:inline">${esc(x.program)}</span></div>
+    <h3 style="margin:8px 0 4px;font-size:17px;overflow-wrap:anywhere">${esc(x.name)}</h3>
+    <p style="margin:0 0 4px">${esc(x.text)}</p><p class="meta" style="margin:0 0 8px"><b>To fix:</b> ${esc(x.fix)}</p>
+    ${x.items ? `<details style="margin:0 0 8px"><summary>Show all ${x.items.length}</summary><ul style="margin:8px 0;padding-left:20px">${x.items.map(i => `<li style="margin:6px 0;overflow-wrap:anywhere">${esc(i.name)}${i.text !== x.text ? `<br><span class="meta">${esc(i.text)}</span>` : ""}<br><span class="meta">${links(i)}</span></li>`).join("")}</ul></details>` : `<p class="meta" style="margin:0 0 10px">${links(x)}</p>`}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${copyBtn(trNote(x), "Copy a note")}<button class="btn small quiet" data-traside="${x.key}">Not a problem</button><span class="hint" style="display:inline">Since ${fmtDate(x.since.slice(0, 10))}</span></div>
+    <div data-trform="${x.key}"></div></div>`;
+  const sec = (title, sub, xs) => `<h3 style="margin:26px 0 2px;font-size:20px">${title} (${xs.length})</h3><p class="meta" style="margin:0">${sub}</p>${xs.map(card).join("") || `<div class="empty">Nothing here.</div>`}`;
+  const fold = (title, xs, row) => xs.length ? `<details style="margin:22px 0 0"><summary><b>${title} (${xs.length})</b></summary>${xs.map(row).join("")}</details>` : "";
+  $("#trDoc").innerHTML = sec("Needs fixing", "These would mislead someone signing up.", live.filter(x => x.level === "fix")) +
+    sec("Worth a look", "These may be fine. If one is, press “Not a problem”.", live.filter(x => x.level !== "fix")) +
+    fold("Set aside", aside, x => { const a = D.aside[x.key]; return `<p style="margin:10px 0"><b>${esc(x.name)}</b>: ${esc(x.kind.toLowerCase())}. “${esc(a.why)}” <span class="meta">${esc(a.by)}, ${fmtDate(a.at.slice(0, 10))}</span> <button class="btn small quiet" data-trback="${x.key}">Bring back</button></p>`; }) +
+    fold("Recently fixed", D.fixed || [], x => `<p style="margin:10px 0"><b>${esc(x.name)}</b>: ${esc(x.kind.toLowerCase())} <span class="meta">fixed ${fmtDate(x.fixed.slice(0, 10))}</span></p>`);
+}
+async function trSave(change, message) {
+  const path = "data/tr-dismissed.json";
+  for (let i = 0; ; i++) {
+    const f = await gh(repoPath(path));
+    const j = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(f.content.replace(/\s/g, "")), c => c.charCodeAt(0))));
+    j.items = j.items || {}; change(j.items);
+    const bytes = new TextEncoder().encode(JSON.stringify(j, null, 1));
+    let bin = ""; for (let k = 0; k < bytes.length; k += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(k, k + 0x8000));
+    try {
+      await gh("/contents/" + path, { method: "PUT", body: { message: message.slice(0, 120), content: btoa(bin), sha: f.sha, branch: "main" } });
+      TREC.aside = j.items; return;
+    } catch (e) { if (i >= 2) throw e; }     // someone saved at the same moment: read it again and retry
+  }
+}
+$("#trDoc").addEventListener("click", async e => {
+  const a = e.target.closest("[data-traside]"), b = e.target.closest("[data-trback]"), ok = e.target.closest("[data-trok]"), no = e.target.closest("[data-trno]");
+  if (a) {
+    trBusy = true;
+    const box = $(`[data-trform="${a.dataset.traside}"]`);
+    box.innerHTML = `<form style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><label style="flex:1 1 240px"><span class="meta">Why isn't it a problem?</span><input class="field" maxlength="200" placeholder="e.g. hidden on purpose, no registration needed"></label><button type="button" class="btn small primary" data-trok="${a.dataset.traside}" style="align-self:end">Save</button><button type="button" class="btn small quiet" data-trno style="align-self:end">Cancel</button><span class="meta" role="status"></span></form>`;
+    box.querySelector("form").addEventListener("submit", ev => { ev.preventDefault(); box.querySelector("[data-trok]").click(); });
+    box.querySelector("input").focus();
+  }
+  if (no) { trBusy = false; renderTrec(); }
+  if (ok) {
+    const form = ok.closest("form"), why = form.querySelector("input").value.trim(), say = form.querySelector("[role=status]");
+    if (!why) { say.textContent = "Say why in a few words, so the others know."; return; }
+    ok.disabled = true; say.textContent = "Saving…";
+    const x = TREC.open.find(i => i.key === ok.dataset.trok);
+    try { await trSave(m => { m[x.key] = { by: whoAmI(), at: new Date().toISOString(), why, name: x.name, kind: x.kind }; }, `Traction Rec tracker: ${x.name} set aside by ${whoAmI()}`); trBusy = false; renderTrec(); }
+    catch (err) { ok.disabled = false; say.textContent = "That didn't save. Check your internet and press Save again."; }
+  }
+  if (b) { b.disabled = true; try { await trSave(m => { delete m[b.dataset.trback]; }, "Traction Rec tracker: brought one back"); renderTrec(); } catch (err) { b.disabled = false; b.textContent = "Didn't save, try again"; } }
+});
 
 /* ---------- Posting Package + Story Maker: read the day's file from the private repo ---------- */
 const DAYS = { posts: { dir: "posts/packages", sel: "#postDay", meta: "#postMeta", out: "#postDoc", loaded: false },
@@ -2076,7 +2175,7 @@ document.addEventListener("click", async e => {
    refreshOpenPage() then offers "Show the changes" instead. ---------- */
 const PAGE_PATHS = { posts: ["posts/packages/"], stories: ["stories/daily/", "stories/docs/not-needed.md"], yodeck: ["data/yodeck"],
   log: ["data/accountability-log.json"], results: ["data/post-performance.json"],
-  analytics: ["data/analytics"], meta: ["data/meta-ads/"], events: ["data/events"], short: ["data/shortlinks.json"], links: ["data/shortlinks.json"] };
+  analytics: ["data/analytics"], meta: ["data/meta-ads/"], events: ["data/events"], short: ["data/shortlinks.json"], links: ["data/shortlinks.json", "data/tr-links.json"], trec: ["data/tr-"] };
 const LIVE = { sha: "", busy: false, site: "" };
 async function liveCheck() {
   if (LIVE.busy || document.hidden || !BACKEND || !getToken()) return;
@@ -2468,11 +2567,13 @@ ${text}`;
 let CHAT = [];
 try { CHAT = JSON.parse(store.get("amp.chat") || "[]"); } catch {}
 const IDEAS = ["How do I make a short link?", "You forgot a story today: ", "What's due in Asana this week?", "Where's the Canva design for: ", "Give me three caption ideas for: "];
-const PAGE_NAMES = { home: "Home", posts: "Posting Package", stories: "Story Maker", links: "Deep Link Finder", short: "Short Link Maker", tagger: "Photo tagger", announce: "Website announcement", yodeck: "Yodeck", meta: "Meta Ads", results: "How posts did", analytics: "Analytics", notes: "What's new", log: "Accountability log", time: "How long things take" };
+const PAGE_NAMES = { home: "Home", posts: "Posting Package", stories: "Story Maker", links: "Deep Link Finder", trec: "Traction Rec Discrepancy Tracker", short: "Short Link Maker", tagger: "Photo tagger", announce: "Website announcement", yodeck: "Yodeck", meta: "Meta Ads", results: "How posts did", analytics: "Analytics", notes: "What's new", log: "Accountability log", time: "How long things take" };
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-23", changes: [
+    "**New: Traction Rec Discrepancy Tracker**, under Website and links. Every 30 minutes AMP looks through Traction Rec for things that would mislead people, like a class named for the wrong day. Copy a note for whoever fixes it, or mark it as not a problem.",
+    "**Deep Link Finder is live from Traction Rec.** It refreshes every 30 minutes instead of waiting for an exported report, and shows each session's dates, times, ages and price.",
     "**Every post is checked against Traction Rec before it goes out.** AMP compares the dates, days, times, ages and price in the copy and the graphic with the program's registration record. If something doesn't match, the post is held and AMP says what to fix.",
     "**New short links start with go.mnjcc.org**, our own address, everywhere AMP makes them. Links you already have (mnjcc.s.gy) keep working and don't need changing.",
     "**You can search the photos in SharePoint now.** Open [the photo folder](https://mnjcc.sharepoint.com/sites/MarketingDepartment/Shared%20Documents/007%20-%20Photos%20and%20Videos) and type what you're looking for in its search box, like “kids swimming” or “seniors dancing”. Each photo has a description, tags and a star rating. Never use one that starts with “DO NOT USE”.",
@@ -3823,6 +3924,10 @@ function statusItems(st) {
   const signedOut = k => si[k] && si[k].signed_in === false;
   const items = [];
   const add = (name, what, k, line, fix) => items.push({ name, what, k, line, fix });
+  // Traction Rec (Adam 2026-12-23)
+  if (b.trec) { const m = mins(b.trec.updated);
+    add("Traction Rec", "Feeds the Deep Link Finder, the discrepancy tracker and the check before each post.", m === null || m > 1440 ? "bad" : m > 180 ? "warn" : "ok",
+      m === null ? "It has never been read." : `Last read ${ago(m)}. ${b.trec.fix} thing${b.trec.fix === 1 ? "" : "s"} to fix on the tracker.`, m === null || m > 180 ? "On the server: python tools/tr_sync.py, then tail ~/AMP/tr-sync.log" : ""); }
   // 1. the server itself
   if (!b.received) add("Marketing Server", "Runs everything that needs a computer.", "bad", "The Marketing Server has never checked in with the Status page.", "Check that the amp-watcher service is running on the server.");
   else if (beatAge > 30) add("Marketing Server", "Runs everything that needs a computer.", "bad", `The Marketing Server last checked in ${ago(beatAge)}. Nothing that needs it will run: Schedule post, Yodeck, Events list checks, the Prepare buttons and Ask Claude look-ups.`, "Check the server is on and online, then: systemctl --user status amp-watcher");
@@ -6005,6 +6110,12 @@ const HELP = {
     ["Copy each piece", "Copy the words, the link for the link sticker, and the button text."],
     ["Post, then mark as posted", "Stories count as approved by Lauren once they're ready for her. If she changes or turns one down, untick its “Approved by Lauren” box; only ticked stories get posted. When they're up, press “Mark today's stories as posted”."] ],
     tip: "The link goes in Instagram's link sticker. The button text is what the sticker should say. A story that isn't needed? Press “Story not needed” next to it and say why: it leaves the day's set and Claude won't suggest that kind of story again." },
+  trec: { title: "Traction Rec Discrepancy Tracker", lead: "See what looks wrong in Traction Rec before our members do.", steps: [
+    ["Start with “Needs fixing”", "These would mislead someone: a class named for the wrong day or time, a season that doesn't fit its dates, sign-up that closed before the program starts."],
+    ["Pass it on", "Press “Copy a note” and send it to whoever fixes it, usually Colin. It says what's wrong and has the link to the record."],
+    ["Not a problem?", "Press “Not a problem” and say why. It leaves the list for everyone and stays under “Set aside”, where you can bring it back."],
+    ["Fixed ones leave by themselves", "AMP looks at Traction Rec again every 30 minutes. Once something is corrected, it moves to “Recently fixed”."] ],
+    tip: "“Worth a look” may be fine: a class can be hidden on purpose, or a program may have no registration at all." },
   links: { title: "Deep Link Finder", lead: "Get a registration link that opens the exact program.", steps: [
     ["Search for the program", "Type part of its name, a category or a date."],
     ["Press the teal button", "Course link when the program has more than one session to choose from (in person and virtual, several ages, levels or dates): it opens them all and people pick theirs. Session link for a one-off event or a series with one kind of sign-up. “Show classes” lists single lectures or dates: for information only, never in promotion."],
