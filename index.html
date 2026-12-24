@@ -5189,9 +5189,8 @@ function phoneDraw() {
     if (away) h += `<div class="note wait">Your home server hasn't answered since ${esc(new Date(s.seen).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" }))}. Check that it's on.</div>`;
     else if (left.length) h += `<p class="meta">Unlock your phone first and leave it alone until AMP is done.</p>
       ${left.map(n => `<label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" data-phonestory="${esc(n)}"${PHONE.picked && !PHONE.picked.has(n) ? "" : " checked"}> ${esc(n)}</label>`).join("")}
-      <label style="display:flex;gap:10px;align-items:center;min-height:44px;border-top:1px solid var(--line);margin-top:6px"><input type="checkbox" id="phoneShare"> <span><b>Let AMP press Share</b><br><span class="meta">Off: AMP makes each story, then waits for you to press Share on the phone.</span></span></label>
       <button class="btn primary" data-phone="start" style="margin-top:8px"${pending ? " disabled" : ""}>Post these on my phone</button>
-      <p class="meta" style="margin:8px 0 0">AMP checks each story once it's up. If one is wrong, AMP deletes it and tells you.</p>`;
+      <p class="meta" style="margin:8px 0 0">AMP shares each story by itself and checks it once it's up. If one is wrong, AMP deletes it and tells you.</p>`;
   }
   card.innerHTML = h + say; card.classList.remove("hidden");
   if (busy || PHONE.code) PHONE.timer = setTimeout(async () => {
@@ -5222,7 +5221,11 @@ document.addEventListener("click", async e => {
       const stories = [...document.querySelectorAll("[data-phonestory]:checked")].map(x => x.dataset.phonestory);
       if (pending) throw new Error("Claude is still busy with something else. Wait for it to finish, then try again.");
       if (!stories.length) throw new Error("Tick at least one story.");
-      await auth("/phone/start", { day: PHONE.day, stories, share: $("#phoneShare").checked ? "amp" : "adam" });
+      // one sign-off for the set, in the accountability log; AMP then shares each story itself (Adam 2026-12-24)
+      const day = PHONE.day, ack = await acknowledge(`Claude will make and share ${stories.length === 1 ? "this story" : `these ${stories.length} stories`} on your phone, on Instagram and Facebook: ${stories.join(", ")}. It checks each one once it's up and deletes any that's wrong.`);
+      if (!ack) { phoneDraw(); return; }
+      if (!await logAck({ ...ack, kind: "phone_stories", day, stories })) throw new Error("Couldn't save your sign-off, so nothing was started. Try again in a minute.");
+      await auth("/phone/start", { day, stories });
       if (!await ask("stories_phone")) { await auth("/phone/stop"); throw new Error("Couldn't start. Try again in a minute."); }
     }
     PHONE.st = await auth("/phone/state");
