@@ -5190,7 +5190,7 @@ function phoneDraw() {
     else if (left.length) h += `<p class="meta">Unlock your phone first and leave it alone until AMP is done.</p>
       ${left.map(n => `<label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" data-phonestory="${esc(n)}"${PHONE.picked && !PHONE.picked.has(n) ? "" : " checked"}> ${esc(n)}</label>`).join("")}
       <button class="btn primary" data-phone="start" style="margin-top:8px"${pending ? " disabled" : ""}>Post these on my phone</button>
-      <p class="meta" style="margin:8px 0 0">AMP shares each story by itself and checks it once it's up. If one is wrong, AMP deletes it and tells you.</p>`;
+      <p class="meta" style="margin:8px 0 0">AMP shares each story by itself and checks it once it's up. If one is wrong, AMP takes it off Instagram if Meta allows it, and always tells you what's left to delete.</p>`;
   }
   card.innerHTML = h + say; card.classList.remove("hidden");
   if (busy || PHONE.code) PHONE.timer = setTimeout(async () => {
@@ -5222,7 +5222,7 @@ document.addEventListener("click", async e => {
       if (pending) throw new Error("Claude is still busy with something else. Wait for it to finish, then try again.");
       if (!stories.length) throw new Error("Tick at least one story.");
       // one sign-off for the set, in the accountability log; AMP then shares each story itself (Adam 2026-12-24)
-      const day = PHONE.day, ack = await acknowledge(`Claude will make and share ${stories.length === 1 ? "this story" : `these ${stories.length} stories`} on your phone, on Instagram and Facebook: ${stories.join(", ")}. It checks each one once it's up and deletes any that's wrong.`);
+      const day = PHONE.day, ack = await acknowledge(`Claude will make and share ${stories.length === 1 ? "this story" : `these ${stories.length} stories`} on your phone, on Instagram and Facebook: ${stories.join(", ")}. It checks each one once it's up. If one is wrong, it takes it off Instagram if Meta allows it, and tells you what's left to delete.`);
       if (!ack) { phoneDraw(); return; }
       if (!await logAck({ ...ack, kind: "phone_stories", day, stories })) throw new Error("Couldn't save your sign-off, so nothing was started. Try again in a minute.");
       await auth("/phone/start", { day, stories });
