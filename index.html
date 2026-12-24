@@ -826,6 +826,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
       <a class="btn quiet" data-insta="story-camera" target="_blank" rel="noopener">Open Instagram ↗</a>
       <button class="btn finish" data-n="3" data-prepare="stories_posted" data-only="main">Mark today's stories as posted</button><span class="meta" id="storyMeta"></span></div>
     <div class="jobbox" id="storyJob"></div>
+    <div class="card pad hidden" id="phoneCard" style="max-width:900px;margin:0 0 16px"></div>
     <div class="card pad hidden" id="wxCard">
       <h3 style="margin-top:0">Temperature sticker</h3>
       <p class="meta" style="margin:0 0 10px">Instagram's own temperature sticker isn't showing for us, so make one here. It shows Toronto's low tonight, what it feels like and an icon for the weather, as a picture you add to a story.</p>
@@ -2101,7 +2102,7 @@ async function loadDay(kind, day) {
   d.day = day;
   if (day === today() && !d.hasToday) {   // nothing has been run for today: the page stays blank
     $(d.out).innerHTML = `<div class="empty">Nothing has been prepared for today yet. Press “${kind === "posts" ? "Prepare today's package" : "Get today's stories ready for Lauren"}” to start.<br>Earlier days are under History.</div>`;
-    if (kind === "stories") { renderJobs(); wxShow(false); }
+    if (kind === "stories") { renderJobs(); wxShow(false); phoneShow("", ""); }
     return;
   }
   $(d.out).innerHTML = `<div class="empty">Loading…</div>`;
@@ -2115,7 +2116,7 @@ async function loadDay(kind, day) {
 function showDayText(kind, day, text) {
   const d = DAYS[kind];
   if (kind === "posts") { $(d.out).innerHTML = renderPackage(text, `${d.dir}/${day}`); netSwitches($(d.out)); loadMedia($(d.out)); loadSched($(d.out)); }
-  else { $(d.out).innerHTML = renderStories(text); renderJobs(); wxShow(day === today() && /^## .*fill a bag/im.test(text)); }
+  else { $(d.out).innerHTML = renderStories(text); renderJobs(); wxShow(day === today() && /^## .*fill a bag/im.test(text)); phoneShow(day, text); storyColours(day); }
   sentCard(kind, day);
 }
 /* After Claude finishes something (Ask Claude, a story draft, a review, any button's job), the page that is open shows
@@ -2241,6 +2242,7 @@ const JOBS = {
   stories_lauren: { kind: "stories", box: "#storyJob", doing: "Claude is getting today's stories ready for Lauren", usual: 180 },
   stories_posting: { kind: "stories", box: "#storyJob", doing: "Claude is getting today's stories ready to post", usual: 150 },
   stories_posted: { kind: "stories", box: "#storyJob", doing: "Claude is marking today's stories as posted in Asana", usual: 120, ask: () => "Mark today's stories as posted? " + POSTED },
+  stories_phone: { kind: "stories", box: "#storyJob", doing: "Claude is posting stories on your phone", usual: 900 },   // Adam's license only (PHONE below)
   // one post at a time (Adam 2026-12-01): a targeted chat request, so no new job type is needed
   post_done: { kind: "posts", box: "#postJob", doing: "Claude is marking that post as posted in Asana", usual: 90, via: "chat" },
   // "Request LinkedIn copy" under a post (Adam 2026-12-02): LinkedIn isn't the norm, so it's only written when asked for
@@ -2328,7 +2330,7 @@ function finishJob(ok, text) {
   clearActive(`job-${job}${pending.id ? "-" + pending.id : ""}.json`);
   pending = null; session.del("amp.job");
   const DONE = { posts: "Posting package ready", posts_posted: "Posts marked as posted", stories_lauren: "Stories ready for Lauren",
-    stories_posting: "Stories ready to post", stories_posted: "Stories marked as posted", stories_draft: "Your story drafts are in", stories_review: "Claude has reviewed your edits", stories_feedback: "Lauren's feedback is saved", meta_plan: "Your Meta ad plan is ready", meta_asana: "Ad Request sent to Asana", chat: "Claude replied" };
+    stories_posting: "Stories ready to post", stories_posted: "Stories marked as posted", stories_phone: "Your stories are up", stories_draft: "Your story drafts are in", stories_review: "Claude has reviewed your edits", stories_feedback: "Lauren's feedback is saved", meta_plan: "Your Meta ad plan is ready", meta_asana: "Ad Request sent to Asana", chat: "Claude replied" };
   notify(ok ? (DONE[job] || "Done") : "That didn't work", text, doneTag);
   if (job === "chat") { say("claude", text, ok); ["posts", "stories"].forEach(k => { if (TAB !== k) DAYS[k].loaded = false; }); }
   else if (job === "meta_asana") { lastResult[j.box] = { ok, text }; metaAsanaIn(reqId, ok, text); }
@@ -2571,6 +2573,10 @@ const PAGE_NAMES = { home: "Home", posts: "Posting Package", stories: "Story Mak
 // Patch notes: newest first, plain words for the team. Add an entry every time the site or how it works changes.
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
+  { date: "2026-12-24", changes: [
+    "**Story Maker shows which post to share and two matching colours**, one for behind the words and one for the button, so there's less fiddling with Instagram's colour picker.",
+    "**For Adam only: stories posted on his phone by AMP.** It's being tested. Nothing changes for anyone else.",
+  ] },
   { date: "2026-12-23", changes: [
     "**The temperature sticker's icon now matches the weather**: snow, rain, thunder, wind, fog, cloud or a clear night's moon.",
     "**New: Traction Rec Discrepancy Tracker**, under Website and links. Every 30 minutes AMP looks through Traction Rec for things that would mislead people, like a class named for the wrong day. Copy a note for whoever fixes it, or mark it as not a problem.",
@@ -5148,6 +5154,82 @@ After: ${s.newCopy.replace(/\n/g, " / ")} | CTA: ${s.newCta || "(none)"}`).join(
 }
 document.addEventListener("submit", e => { const f = e.target.closest("[data-msgform]"); if (!f) return; e.preventDefault(); storyEditGo(f, false); });
 document.addEventListener("click", e => { const b = e.target.closest("[data-msgreview]"); if (b) storyEditGo(b.closest("[data-msgform]"), true); });
+/* ---------- Post stories on Adam's phone (Adam 2026-12-24; docs/story-auto-posting.md) ----------
+   Adam's license only: the page hides it from everyone else and the sign-in service refuses them (/phone/*).
+   Claude on the Marketing Server drives; a small relay on Adam's home server does the tapping. */
+const PHONE = { names: [], day: "", st: null, code: "", say: "", timer: null, picked: null };
+const PHONE_SAY = { waiting: "Waiting its turn", building: "Making it", sharing: "Being shared", shared: "Up, being checked", checked: "✓ Up and checked", deleted: "Deleted: it failed the check", failed: "Didn't work", skipped: "Skipped" };
+const phoneBusy = () => !!PHONE.st && !!PHONE.st.run && !["done", "stopped", "failed"].includes(PHONE.st.run.state);
+async function phoneShow(day, text) {
+  const card = $("#phoneCard"), mine = !!ME && ME.admin && day === today();
+  const ready = /^Status:.*ready to post/im.test(text);
+  clearTimeout(PHONE.timer); PHONE.day = day;
+  if (!mine) { card.classList.add("hidden"); return; }
+  // the same sections the page shows as stories: they have their own Lauren, copy or link line
+  PHONE.names = text.split(/\n## /).slice(1).map(p => [p.split("\n")[0].trim(), p]).filter(([n, p]) => /^- (Lauren|Copy|Link):/im.test(p)
+    && /^- Lauren:\s*approved/im.test(p) && !/^(block for lauren|posting\b|prep for posting|notes\b|summary\b)/i.test(n)).map(([n]) => n);
+  if (!ready) PHONE.names = [];
+  try { PHONE.st = await auth("/phone/state"); } catch (e) { card.classList.add("hidden"); return; }
+  if (PHONE.day !== day) return;
+  phoneDraw();
+}
+function phoneDraw() {
+  const card = $("#phoneCard"), s = PHONE.st, run = s && s.run && s.run.day === PHONE.day ? s.run : null, busy = phoneBusy();
+  clearTimeout(PHONE.timer);
+  if (!s || (s.connected && !busy && !run && !PHONE.names.length)) { card.classList.add("hidden"); return; }
+  const away = s.connected && Date.now() - s.seen > 5 * 60000, say = PHONE.say ? `<p class="meta" role="status">${esc(PHONE.say)}</p>` : "";
+  let h = `<h3 style="margin-top:0">Post stories on my phone</h3>`;
+  if (!s.connected) h += PHONE.code
+    ? `<p>Type this code on your home server. It works once, for 10 minutes.</p><p style="font-size:26px;letter-spacing:3px;margin:6px 0"><b>${esc(PHONE.code)}</b></p>`
+    : `<p class="meta">Only you can see this. Your home server isn't connected to AMP yet.</p><button class="btn" data-phone="pair">Connect my home server</button>`;
+  else if (busy) h += `<p><b>${s.run.state === "waiting" ? esc(s.run.note) : "AMP is using your phone."}</b> Leave Instagram open and don't use the phone until it's done.</p>${phoneRows(s.run)}<button class="btn danger" data-phone="stop" style="margin-top:10px">Stop now</button>`;
+  else {
+    if (run) h += `<p><b>${run.state === "done" ? "Finished." : run.state === "stopped" ? "Stopped." : "It didn't finish."}</b> ${esc(run.note)}</p>${phoneRows(run)}`;
+    const left = PHONE.names.filter(n => !run || !run.stories.some(x => x.name === n && (["sharing", "shared", "checked"].includes(x.state) || x.note === "already live")));
+    if (away) h += `<div class="note wait">Your home server hasn't answered since ${esc(new Date(s.seen).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" }))}. Check that it's on.</div>`;
+    else if (left.length) h += `<p class="meta">Unlock your phone first and leave it alone until AMP is done.</p>
+      ${left.map(n => `<label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" data-phonestory="${esc(n)}"${PHONE.picked && !PHONE.picked.has(n) ? "" : " checked"}> ${esc(n)}</label>`).join("")}
+      <label style="display:flex;gap:10px;align-items:center;min-height:44px;border-top:1px solid var(--line);margin-top:6px"><input type="checkbox" id="phoneShare"> <span><b>Let AMP press Share</b><br><span class="meta">Off: AMP makes each story, then waits for you to press Share on the phone.</span></span></label>
+      <button class="btn primary" data-phone="start" style="margin-top:8px"${pending ? " disabled" : ""}>Post these on my phone</button>
+      <p class="meta" style="margin:8px 0 0">AMP checks each story once it's up. If one is wrong, AMP deletes it and tells you.</p>`;
+  }
+  card.innerHTML = h + say; card.classList.remove("hidden");
+  if (busy || PHONE.code) PHONE.timer = setTimeout(async () => {
+    if (TAB === "stories" && !document.hidden) try { PHONE.st = await auth("/phone/state"); if (PHONE.st.connected) PHONE.code = ""; } catch (e) {}
+    phoneDraw();
+  }, 5000);
+}
+// Under each story: the post to share and two colours from its cover, for the words and the button (tools/story_media.py)
+async function storyColours(day) {
+  const j = await readJSON(`data/story-media/${day}.json`).catch(() => null);
+  if (!j || DAYS.stories.day !== day) return;
+  const chip = (t, c) => c ? `<span style="display:inline-flex;gap:6px;align-items:center"><span style="width:22px;height:22px;border-radius:6px;border:1px solid var(--line);background:${/^#[0-9A-F]{6}$/i.test(c.hex) ? c.hex : "none"}"></span>${t}</span>` : "";
+  document.querySelectorAll("#storyDoc .stories .item").forEach(el => {
+    const s = j.stories.find(x => el.querySelector("h3").textContent.replace(/^\d+\. /, "") === x.name);
+    if (!s || !s.post || el.querySelector("[data-colours]")) return;
+    el.insertAdjacentHTML("beforeend", `<div class="meta" data-colours style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:10px">${s.colours ? chip("Behind the words", s.colours.box) + chip("Button", s.colours.button) : ""}<a href="${esc(s.post)}" target="_blank" rel="noopener">Post to share ↗</a></div>`);
+  });
+}
+const phoneRows = run => `<div>${run.stories.map(x => `<div class="approverow"><span>${esc(x.name)}</span><span>${esc(PHONE_SAY[x.state] || x.state)}${x.note ? `<br><span class="meta">${esc(x.note)}</span>` : ""}</span></div>`).join("")}</div>`;
+document.addEventListener("change", e => { if (e.target.closest("[data-phonestory]")) PHONE.picked = new Set([...document.querySelectorAll("[data-phonestory]:checked")].map(b => b.dataset.phonestory)); });
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-phone]"); if (!b) return;
+  const what = b.dataset.phone; b.disabled = true; PHONE.say = "";
+  try {
+    if (what === "pair") PHONE.code = (await auth("/phone/pair")).code;
+    else if (what === "stop") await auth("/phone/stop");
+    else {
+      const stories = [...document.querySelectorAll("[data-phonestory]:checked")].map(x => x.dataset.phonestory);
+      if (pending) throw new Error("Claude is still busy with something else. Wait for it to finish, then try again.");
+      if (!stories.length) throw new Error("Tick at least one story.");
+      await auth("/phone/start", { day: PHONE.day, stories, share: $("#phoneShare").checked ? "amp" : "adam" });
+      if (!await ask("stories_phone")) { await auth("/phone/stop"); throw new Error("Couldn't start. Try again in a minute."); }
+    }
+    PHONE.st = await auth("/phone/state");
+  } catch (err) { PHONE.say = err.message; }
+  phoneDraw();
+});
+
 /* ---------- Temperature sticker (Story Maker) ----------
    Instagram's own temperature sticker isn't offered to us (Adam 2026-12-10), so AMP draws one. The forecast comes
    from Open-Meteo (free, no key, asked straight from the browser) for the J's address; the picture is made on
