@@ -2102,7 +2102,7 @@ async function loadDay(kind, day) {
   d.day = day;
   if (day === today() && !d.hasToday) {   // nothing has been run for today: the page stays blank
     $(d.out).innerHTML = `<div class="empty">Nothing has been prepared for today yet. Press “${kind === "posts" ? "Prepare today's package" : "Get today's stories ready for Lauren"}” to start.<br>Earlier days are under History.</div>`;
-    if (kind === "stories") { renderJobs(); wxShow(false); phoneShow("", ""); }
+    if (kind === "stories") { renderJobs(); wxShow(false); phoneShow(day, ""); }   // Adam can connect the phone on a day with no stories yet
     return;
   }
   $(d.out).innerHTML = `<div class="empty">Loading…</div>`;
