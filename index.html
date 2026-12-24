@@ -828,7 +828,7 @@ try { localStorage.removeItem("mnjcc_photo_pass"); sessionStorage.removeItem("am
     <div class="jobbox" id="storyJob"></div>
     <div class="card pad hidden" id="wxCard">
       <h3 style="margin-top:0">Temperature sticker</h3>
-      <p class="meta" style="margin:0 0 10px">Instagram's own temperature sticker isn't showing for us, so make one here. It shows Toronto's low tonight, with what it feels like, as a picture you add to a story.</p>
+      <p class="meta" style="margin:0 0 10px">Instagram's own temperature sticker isn't showing for us, so make one here. It shows Toronto's low tonight, what it feels like and an icon for the weather, as a picture you add to a story.</p>
       <div style="margin:14px 0"><canvas id="wxCanvas" width="900" height="360" style="width:100%;max-width:560px;height:auto;border-radius:24px;background:repeating-conic-gradient(var(--line) 0 25%, transparent 0 50%) 0 0/16px 16px"></canvas></div>
       <div class="daybar" style="margin:0"><button class="btn primary" id="wxCopy">Copy sticker</button><button class="btn" id="wxSave">Save to my photos</button><span class="meta" id="wxMeta" aria-live="polite"></span></div>
       <p class="meta" style="margin:10px 0 0">It's a picture, so the number is from the forecast at the moment you make it. <b>On your phone:</b> press <b>Copy sticker</b>, open the story, tap the sticker icon and choose Paste. Or press <b>Save to my photos</b> (choose Save Image), then add it as a photo sticker.</p>
@@ -2572,6 +2572,7 @@ const PAGE_NAMES = { home: "Home", posts: "Posting Package", stories: "Story Mak
 // Keep these short (Adam 2026-12-02): a high-level summary, a couple of bullets for each change, newest day first.
 const PATCH_NOTES = [
   { date: "2026-12-23", changes: [
+    "**The temperature sticker's icon now matches the weather**: snow, rain, thunder, wind, fog, cloud or a clear night's moon.",
     "**New: Traction Rec Discrepancy Tracker**, under Website and links. Every 30 minutes AMP looks through Traction Rec for things that would mislead people, like a class named for the wrong day. Copy a note for whoever fixes it, or mark it as not a problem.",
     "**Deep Link Finder is live from Traction Rec.** It refreshes every 30 minutes instead of waiting for an exported report, and shows each session's dates, times, ages and price.",
     "**Every post is checked against Traction Rec before it goes out.** AMP compares the dates, days, times, ages and price in the copy and the graphic with the program's registration record. If something doesn't match, the post is held and AMP says what to fix.",
@@ -5159,13 +5160,46 @@ function wxTonight(d) {
   const from = now > day + "T18:00" ? now : day + "T18:00", to = next.toISOString().slice(0, 10) + "T08:00";
   const ix = d.hourly.time.map((t, i) => (t >= from && t <= to) ? i : -1).filter(i => i >= 0);
   if (!ix.length) return null;
-  return [Math.min(...ix.map(i => d.hourly.temperature_2m[i])), Math.min(...ix.map(i => d.hourly.apparent_temperature[i]))];
+  return [Math.min(...ix.map(i => d.hourly.temperature_2m[i])), Math.min(...ix.map(i => d.hourly.apparent_temperature[i])), wxKind(d.hourly, ix)];
+}
+/* The sticker's icon follows tonight's weather (Adam 2026-12-23), over the same hours as the low. The first that fits:
+   thunder in any hour; snow or rain in 2 hours or more (whichever has more, snow on a tie); gusts of 50 km/h or more;
+   fog in 4 hours or more; overcast more than half the night; otherwise a clear night's moon. WMO weather codes. */
+function wxKind(h, ix) {
+  const hours = f => ix.filter(i => f((h.weather_code || [])[i])).length;
+  const snow = hours(c => (c >= 71 && c <= 77) || c === 85 || c === 86), rain = hours(c => (c >= 51 && c <= 67) || (c >= 80 && c <= 82));
+  if (hours(c => c >= 95)) return "storm";
+  if (Math.max(snow, rain) >= 2) return snow >= rain ? "snow" : "rain";
+  if (ix.some(i => (h.wind_gusts_10m || [])[i] >= 50)) return "wind";
+  if (hours(c => c === 45 || c === 48) >= 4) return "fog";
+  return hours(c => c === 3) > ix.length / 2 ? "cloud" : "moon";
+}
+const WX_ICON = { snow: 159, moon: 140, cloud: 168, rain: 168, storm: 168, wind: 172, fog: 172 };   // widths, for centring
+function wxIcon(x, kind, cx, cy, back) {
+  x.strokeStyle = x.fillStyle = "#fff"; x.lineWidth = 12; x.lineCap = x.lineJoin = "round";
+  const line = (...p) => { x.beginPath(); x.moveTo(cx + p[0], cy + p[1]); for (let i = 2; i < p.length; i += 2) x.lineTo(cx + p[i], cy + p[i + 1]); x.stroke(); };
+  const disc = (dx, dy, r) => { x.beginPath(); x.arc(cx + dx, cy + dy, r, 0, 2 * Math.PI); x.fill(); };
+  const cloud = dy => { disc(-46, dy + 14, 38); disc(-4, dy - 12, 52); disc(46, dy + 14, 38); x.fillRect(cx - 46, cy + dy + 10, 92, 42); };
+  if (kind === "snow") for (let a = 0; a < 6; a++) {
+    x.save(); x.translate(cx, cy); x.rotate(a * Math.PI / 3);
+    x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -86); x.moveTo(0, -52); x.lineTo(-24, -76); x.moveTo(0, -52); x.lineTo(24, -76); x.stroke(); x.restore();
+  } else if (kind === "cloud") cloud(6);
+  else if (kind === "rain") { cloud(-26); for (const d of [-40, 4, 48]) line(d, 48, d - 14, 82); }
+  else if (kind === "storm") {
+    cloud(-26); x.beginPath(); [[14, 4], [-26, 58], [0, 58], [-12, 98], [34, 42], [8, 42], [24, 4]].forEach(([a, b], i) => x[i ? "lineTo" : "moveTo"](cx + a, cy + b)); x.closePath();
+    x.strokeStyle = back; x.lineWidth = 16; x.stroke(); x.fill();
+  } else if (kind === "wind") {   // three gusts with curled ends
+    const gust = (from, to, y, r, up) => { x.beginPath(); x.moveTo(cx + from, cy + y); x.lineTo(cx + to, cy + y);
+      x.arc(cx + to, cy + y + (up ? -r : r), r, up ? Math.PI / 2 : -Math.PI / 2, up ? -Math.PI * 0.9 : Math.PI * 0.9, up); x.stroke(); };
+    gust(-80, -14, -26, 22, true); gust(-80, 54, 6, 26, true); gust(-60, 14, 38, 22, false);
+  } else if (kind === "fog") { line(-56, -48, 56, -48); line(-80, -16, 40, -16); line(-40, 16, 80, 16); line(-56, 48, 56, 48); }
+  else { disc(4, 0, 70); x.fillStyle = back; disc(38, -26, 62); }   // moon: a disc of the background over a white one
 }
 async function wxLoad() {
   if (!document.getElementById("wxCanvas") || WX.loading) return;
   WX.loading = true;
   try {
-    const u = `https://api.open-meteo.com/v1/forecast?latitude=${WX.lat}&longitude=${WX.lon}&current=temperature_2m&hourly=temperature_2m,apparent_temperature&timezone=America%2FToronto&forecast_days=2`;
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${WX.lat}&longitude=${WX.lon}&current=temperature_2m&hourly=temperature_2m,apparent_temperature,weather_code,wind_gusts_10m&timezone=America%2FToronto&forecast_days=2`;
     const r = await fetch(u); if (!r.ok) throw 0; WX.data = await r.json();
     wxDraw();
   } catch { document.getElementById("wxMeta").textContent = "Couldn't get the weather. Check your connection and reload the page."; }
@@ -5204,17 +5238,9 @@ function wxDraw() {
   ls();
   const textH = lines.reduce((h, l, k) => h + l.up + l.down + (k < lines.length - 1 ? l.gap : 0), 0);
   const textW = Math.max(...lines.map(l => l.w));
-  const ICON = t[0] <= 0 ? 172 : 140, GAP = 64;   // snowflake 2×86 wide; the crescent about 140
+  const ICON = WX_ICON[t[2]], GAP = 64;
   const left = (W - (ICON + GAP + textW)) / 2, cy = H / 2, cx = left + ICON / 2;
-  // a snowflake at or below freezing, a crescent moon above it
-  x.strokeStyle = "#fff"; x.lineWidth = 12; x.lineCap = "round";
-  if (t[0] <= 0) for (let a = 0; a < 6; a++) {
-    x.save(); x.translate(cx, cy); x.rotate(a * Math.PI / 3);
-    x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -86); x.moveTo(0, -52); x.lineTo(-24, -76); x.moveTo(0, -52); x.lineTo(24, -76); x.stroke(); x.restore();
-  } else {   // a white disc with a teal one over it, shifted so the crescent's visible part is centred on cx
-    x.fillStyle = "#fff"; x.beginPath(); x.arc(cx + 4, cy, 70, 0, 2 * Math.PI); x.fill();
-    x.fillStyle = TEAL; x.beginPath(); x.arc(cx + 38, cy - 26, 62, 0, 2 * Math.PI); x.fill();
-  }
+  wxIcon(x, t[2], cx, cy, TEAL);
   x.textAlign = "left"; x.textBaseline = "alphabetic";
   let y = (H - textH) / 2;
   const tx = left + ICON + GAP;
